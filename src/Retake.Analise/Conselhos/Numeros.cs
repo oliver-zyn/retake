@@ -35,7 +35,7 @@ internal static class Numeros
 
     /// <summary>
     /// Os das últimas partidas, cada um ao lado do que ele é em todas. Só diz que mudou quando a margem da diferença fica de um
-    /// lado do zero.
+    /// lado do zero e a diferença aparece no número escrito.
     /// </summary>
     /// <param name="avaliador">O das últimas partidas.</param>
     /// <param name="todas">A banca de todas.</param>
@@ -59,15 +59,19 @@ internal static class Numeros
 
         var antigas = todas.Historico.Partidas.Count - quantas;
         var margem = crua.Vezes(numero.Unidade.Fator());
-        var mudou = antigas >= Banca.MinimoDePartidas && margem.SeparaDoAcaso;
+        var deTodas = comparacao.Referencia * numero.Unidade.Fator();
+        var aparece = numero.Unidade.Arredondar(numero.Valor) != numero.Unidade.Arredondar(deTodas);
+        var mudou = antigas >= Banca.MinimoDePartidas && margem.SeparaDoAcaso && aparece;
         var sinal = !mudou ? Sinal.Igual : margem.De > 0 == numero.MaiorEMelhor ? Sinal.Forte : Sinal.Fraco;
         return new Sempre(
-            comparacao.Referencia * numero.Unidade.Fator(),
+            deTodas,
             sinal,
             Vereditos.DeSempre(sinal),
             antigas < Banca.MinimoDePartidas
                 ? $"Só {(antigas == 1 ? "1 partida fica" : $"{antigas} partidas ficam")} de fora destas {quantas}: é pouco para ver mudança."
-                : Vereditos.DetalheDeSempre(sinal, margem, numero.Unidade));
+                : margem.SeparaDoAcaso && !aparece
+                    ? "A diferença para o de sempre é pequena demais para aparecer no número."
+                    : Vereditos.DetalheDeSempre(sinal, margem, numero.Unidade));
     }
 
     private static Numero Montar(Avaliacao a, string significado, UnidadeNaTela unidade) => new(
