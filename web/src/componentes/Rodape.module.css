@@ -1,0 +1,17 @@
+.rodape {
+  display: grid;
+  gap: var(--e-3);
+  margin-top: var(--e-9);
+  padding: var(--e-5) max(var(--margem), calc((100% - var(--largura)) / 2)) var(--e-7);
+  border-top: 1px solid var(--cor-linha);
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+.rodape p {
+  max-width: 90ch;
+}
+
+.rodape .aviso {
+  margin: 8px 0 12px;
+}

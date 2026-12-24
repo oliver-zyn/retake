@@ -1,0 +1,67 @@
+/* O corte é feito no fundo, não com recorte: assim o contorno de foco aparece inteiro. */
+.botao {
+  --fundo: var(--cor-acao);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: var(--e-2) var(--e-6);
+  border: 0;
+  background: linear-gradient(-45deg, transparent var(--corte-p), var(--fundo) calc(var(--corte-p) + 0.7px));
+  color: var(--cor-sobre-acao);
+  font-family: var(--fonte-titulo);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.principal:hover {
+  --fundo: var(--cor-acao-forte);
+}
+
+.sobreVermelho {
+  --fundo: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+.sobreVermelho:hover {
+  --fundo: var(--cor-plano-alto);
+}
+
+.secundario {
+  border: 2px solid var(--cor-contorno);
+  background: none;
+  color: var(--cor-texto);
+}
+
+.secundario:hover {
+  border-color: var(--cor-texto);
+}
+
+.largo {
+  width: 100%;
+  min-height: 68px;
+  font-size: 1.625rem;
+}
+
+.botao:disabled {
+  --fundo: var(--cor-plano-alto);
+  color: var(--cor-texto-2);
+  cursor: progress;
+}
+
+@media (max-width: 620px) {
+  .botao {
+    width: 100%;
+    padding: var(--e-2) var(--e-4);
+  }
+
+  .largo {
+    min-height: 60px;
+  }
+}

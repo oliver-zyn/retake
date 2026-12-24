@@ -1,0 +1,21 @@
+.dica {
+  position: fixed;
+  z-index: 20;
+  max-width: 250px;
+  padding: 8px 12px;
+  background: var(--cor-dica, var(--cor-texto));
+  color: var(--cor-fundo);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: none;
+}
+
+.dica b {
+  display: block;
+  font-size: var(--t-texto);
+}
+
+.dica span {
+  display: block;
+}

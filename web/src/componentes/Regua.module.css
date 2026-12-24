@@ -1,0 +1,55 @@
+.regua {
+  position: relative;
+  min-width: 120px;
+  height: 28px;
+}
+
+.regua::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--cor-linha);
+}
+
+.meio {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--cor-outros);
+}
+
+.faixa {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  background: var(--cor-texto-3);
+  opacity: 0.55;
+}
+
+.aberta {
+  border: 1px dashed var(--cor-texto-3);
+  background: none;
+  opacity: 1;
+}
+
+.regua .voce {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+}
+
+@media (forced-colors: active) {
+  .meio,
+  .faixa {
+    forced-color-adjust: none;
+  }
+}

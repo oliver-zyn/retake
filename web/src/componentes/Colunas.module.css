@@ -1,0 +1,138 @@
+.quadro {
+  --altura: 230px;
+  --calha: 0px;
+}
+
+.prova {
+  --altura: 380px;
+}
+
+/* Espaço à direita para o nome da linha da meta. */
+.comMeta {
+  --calha: 72px;
+}
+
+.colunas {
+  position: relative;
+  display: flex;
+  height: var(--altura);
+  padding-right: var(--calha);
+}
+
+.coluna {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.barra {
+  position: absolute;
+  left: 50%;
+  width: min(56px, 46%);
+  border: var(--borda-da-barra, 0);
+  background: var(--cor-outros);
+  transform: translateX(-50%);
+}
+
+.destaque {
+  background: var(--cor-fraco);
+}
+
+[data-usando] .coluna:not(.ativa) .barra,
+[data-usando] .coluna:not(.ativa) .haste {
+  opacity: 0.55;
+}
+
+.haste {
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--cor-texto);
+}
+
+.haste::before,
+.haste::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  width: 12px;
+  height: 2px;
+  background: inherit;
+}
+
+.haste::before {
+  top: 0;
+}
+
+.haste::after {
+  bottom: 0;
+}
+
+.valor {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  padding: 0 6px;
+  background: var(--fundo-do-valor, var(--cor-fundo));
+  font-family: var(--fonte-titulo);
+  /* Com a letra do aparelho aumentada, dois números vizinhos se cruzariam. */
+  font-size: min(1.75rem, 7.2vw);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.zero {
+  position: absolute;
+  right: var(--calha);
+  left: 0;
+  height: 1px;
+  background: var(--cor-contorno);
+}
+
+.meta {
+  position: absolute;
+  right: var(--calha);
+  left: 0;
+  border-top: 2px dashed var(--cor-texto-2);
+}
+
+.meta em {
+  position: absolute;
+  bottom: -7px;
+  left: 100%;
+  margin-left: 8px;
+  font-size: var(--t-menor);
+  font-style: normal;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.eixo {
+  display: flex;
+  margin-top: 8px;
+  padding-right: var(--calha);
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.eixo > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.eixo b {
+  display: block;
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .barra {
+    forced-color-adjust: none;
+  }
+}
