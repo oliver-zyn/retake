@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -19,6 +20,7 @@ internal sealed class Servidor : IAsyncDisposable
     private readonly string _pasta = Path.Combine(Path.GetTempPath(), "retake-testes", Guid.NewGuid().ToString("N"));
     private readonly Dictionary<string, string?> _valores;
     private readonly Func<Limites, Limites>? _limites;
+    private readonly ConcurrentBag<Navegador> _navegadores = [];
     private WebApplication? _app;
 
     private Servidor(HenrikDeMentira henrik, Relogio relogio, Dictionary<string, string?> valores, Func<Limites, Limites>? limites)
@@ -98,12 +100,20 @@ internal sealed class Servidor : IAsyncDisposable
         where T : notnull => _app!.Services.GetRequiredService<T>();
 
     /// <summary>Outro navegador, com os próprios cookies.</summary>
-    public Navegador Navegador(string? ip = null) => new(this, ip);
+    public Navegador Navegador(string? ip = null)
+    {
+        var navegador = new Navegador(this, ip);
+        _navegadores.Add(navegador);
+        return navegador;
+    }
 
     public async ValueTask DisposeAsync()
     {
         if (_app is not null)
             await Desligar();
+
+        foreach (var navegador in _navegadores)
+            navegador.Dispose();
 
         await Henrik.DisposeAsync();
         if (Directory.Exists(_pasta))
@@ -150,11 +160,25 @@ internal sealed record Resposta(HttpStatusCode Codigo, JsonNode? Corpo, HttpResp
     }
 }
 
-internal sealed class Navegador(Servidor servidor, string? ip)
+internal sealed class Navegador : IDisposable
 {
     private static readonly TimeSpan Paciencia = TimeSpan.FromSeconds(60);
 
+    private readonly Servidor _servidor;
+    private readonly HttpClient _http;
+
+    public Navegador(Servidor servidor, string? ip)
+    {
+        _servidor = servidor;
+        _http = new HttpClient(new HttpClientHandler { CookieContainer = Cookies, AllowAutoRedirect = false });
+        if (ip is not null)
+            Cabecalhos.Add("X-Forwarded-For", ip);
+    }
+
     public CookieContainer Cookies { get; } = new();
+
+    /// <summary>Vão em todos os pedidos, como os que o proxy escreve.</summary>
+    public HttpRequestHeaders Cabecalhos => _http.DefaultRequestHeaders;
 
     private static CancellationToken Parar => TestContext.Current.CancellationToken;
 
@@ -174,12 +198,8 @@ internal sealed class Navegador(Servidor servidor, string? ip)
 
     public async Task<Resposta> Pedir(HttpMethod metodo, string caminho, HttpContent? corpo = null)
     {
-        using var http = new HttpClient(new HttpClientHandler { CookieContainer = Cookies, AllowAutoRedirect = false });
-        using var pedido = new HttpRequestMessage(metodo, new Uri(servidor.Endereco, caminho)) { Content = corpo };
-        if (ip is not null)
-            pedido.Headers.Add("X-Forwarded-For", ip);
-
-        var resposta = await http.SendAsync(pedido, Parar);
+        using var pedido = new HttpRequestMessage(metodo, new Uri(_servidor.Endereco, caminho)) { Content = corpo };
+        var resposta = await _http.SendAsync(pedido, Parar);
         var texto = await resposta.Content.ReadAsStringAsync(Parar);
         var json = resposta.Content.Headers.ContentType?.MediaType == "application/json" ? JsonNode.Parse(texto) : null;
         return new Resposta(resposta.StatusCode, json, resposta, texto);
@@ -198,6 +218,8 @@ internal sealed class Navegador(Servidor servidor, string? ip)
         Assert.True(resposta.Codigo == HttpStatusCode.OK, resposta.Texto);
         return await EsperarPronto(conta);
     }
+
+    public void Dispose() => _http.Dispose();
 
     private static async Task<Resposta> Tentar(Func<Task<Resposta>> perguntar, Func<Resposta, bool> chegou)
     {
