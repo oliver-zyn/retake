@@ -91,7 +91,9 @@ public class AcompanhamentoTestes
     {
         var velha = new Medida(Hoje.AddMinutes(1), 10, 20);
         var recentes = Historico.Criar(Partidas.Skip(215), Simulador.Eu);
-        var esperadas = recentes.Partidas.Count(p => p.PosicaoNaSessao == 1);
+
+        // A mais antiga só parece a primeira da sessão: o histórico foi cortado ali
+        var esperadas = recentes.Partidas.Skip(1).Count(p => p.PosicaoNaSessao == 1);
 
         var meta = new Acompanhamento(recentes).Atualizar(Assumida with { Depois = [velha] });
 
@@ -174,4 +176,28 @@ public class AcompanhamentoTestes
     {
         Depois = [.. Enumerable.Range(0, medidas).Select(i => new Medida(Hoje.AddDays(i + 1), valor(i) * 20, 20))],
     };
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(30)]
+    public void Com_o_historico_andando_so_a_primeira_de_verdade_conta_e_a_janela_cheia_nao_muda(int partidasPorAnalise)
+    {
+        var todas = Simulador.Partidas(1, 520, Relatorios.FrioNaPrimeira);
+        var primeiras = Historico.Criar(todas, Simulador.Eu).Partidas
+            .Where(p => p.PosicaoNaSessao == 1 && p.Inicio > todas[199].Inicio)
+            .Select(p => p.Inicio)
+            .Take(20);
+        var meta = Assumida with { AssumidaEm = todas[199].Inicio };
+        MetaAssumida? cheia = null;
+
+        for (var fim = 200; fim <= todas.Count; fim += partidasPorAnalise)
+        {
+            meta = new Acompanhamento(Historico.Criar(todas.Skip(fim - 200).Take(200), Simulador.Eu)).Atualizar(meta);
+            if (meta.Depois.Count == meta.Janela)
+                cheia ??= meta;
+        }
+
+        Assert.Equal(primeiras, meta.Depois.Select(m => m.Data));
+        Assert.Equal(cheia!.Depois, meta.Depois);
+    }
 }

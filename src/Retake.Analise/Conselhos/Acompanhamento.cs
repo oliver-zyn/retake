@@ -23,17 +23,17 @@ public sealed class Acompanhamento
 
     /// <summary>
     /// Refaz as medidas de depois da meta. As de partidas que já saíram do histórico ficam como estavam: a janela tem de
-    /// poder se completar mesmo que demore.
+    /// poder se completar mesmo que demore. Janela cheia não muda mais: o veredito já foi dado.
     /// </summary>
     public MetaAssumida Atualizar(MetaAssumida meta)
     {
-        if (meta.AssumidaEm is not { } desde || _historico.Partidas.Count == 0
-            || Candidatos.ComId(meta.PontoId, _historico) is not { } candidato)
+        if (meta.AssumidaEm is not { } desde || meta.Depois.Count >= meta.Janela
+            || Candidatos.ComId(meta.PontoId, _historico) is not { } candidato
+            || ComecoDoQueDaParaMedir(candidato) is not { } comeco)
             return meta;
 
-        var maisAntiga = _historico.Partidas[0].Inicio;
-        var guardadas = meta.Depois.Where(m => m.Data < maisAntiga);
-        var novas = Medir(candidato).Where(m => m.Data > desde);
+        var guardadas = meta.Depois.Where(m => m.Data < comeco);
+        var novas = Medir(candidato).Where(m => m.Data > desde && m.Data >= comeco);
         return meta with { Depois = [.. guardadas.Concat(novas).Take(meta.Janela)] };
     }
 
@@ -80,6 +80,15 @@ public sealed class Acompanhamento
         RotuloJanela = meta.RotuloJanela,
         Antes = [.. Medir(candidato).TakeLast(meta.Janela)],
     };
+
+    /// <summary>
+    /// O histórico corta uma sessão no meio, e a partida em que ele começa parece a primeira dela. Quem depende da posição na
+    /// sessão só é medido a partir da seguinte.
+    /// </summary>
+    private DateTimeOffset? ComecoDoQueDaParaMedir(Candidato candidato) =>
+        (candidato.Recorte.Dimensao is Dimensao.Sessao
+            ? _historico.Partidas.Skip(1).FirstOrDefault(p => p.PosicaoNaSessao == 1)
+            : _historico.Partidas is [var maisAntiga, ..] ? maisAntiga : null)?.Inicio;
 
     /// <summary>Uma medida por partida em que a situação do candidato apareceu, em ordem de data.</summary>
     internal IEnumerable<Medida> Medir(Candidato candidato)
