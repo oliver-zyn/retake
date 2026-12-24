@@ -1,4 +1,4 @@
-import { Fortes } from '../componentes/Fortes';
+import { Pontos } from '../componentes/Pontos';
 import { ParaLer } from '../componentes/ParaLer';
 import { Titulo } from '../componentes/Titulo';
 import type { Relatorio } from '../dados';
@@ -14,7 +14,7 @@ export function Nada({ relatorio }: { relatorio: Relatorio }) {
           novo.
         </p>
       </div>
-      <Fortes titulo="Continue fazendo" pontos={relatorio.manter} />
+      <Pontos titulo="Continue fazendo" pontos={relatorio.manter} />
       <ParaLer relatorio={relatorio} />
     </>
   );

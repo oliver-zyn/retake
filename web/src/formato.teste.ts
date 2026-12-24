@@ -9,7 +9,6 @@ import {
   elos,
   hora,
   margemDaDiferenca,
-  margemDoValor,
   periodo,
   valor,
   valorCurto,
@@ -23,6 +22,7 @@ describe('valor', () => {
     [-0.04, 'saldo', '0,0'],
     [73, 'porcento', '73,0%'],
     [0.857, 'porRound', '0,86'],
+    [2.44, 'porPartida', '2,4'],
     [148.6, 'inteiro', '149'],
     [1.0, 'razao', '1,00'],
     [12345, 'inteiro', '12.345'],
@@ -46,7 +46,7 @@ it('diferença sempre leva sinal, menos no zero', () => {
   expect(diferenca(-0.11, 'razao')).toBe('−0,11');
   expect(diferenca(0, 'porcento')).toBe('0,0');
   expect(margemDaDiferenca([-0.4, 2.3], 'porcento')).toBe('de −0,4 a +2,3');
-  expect(margemDoValor([10, 20.5], 'porcento')).toBe('de 10,0% a 20,5%');
+  expect(margemDaDiferenca([4.4, 10], 'porcento')).toBe('de +4,4 a +10,0');
 });
 
 it('concorda no singular e no plural', () => {

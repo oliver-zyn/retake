@@ -3,86 +3,94 @@
 }
 
 .armas li {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(160px, 4fr) minmax(210px, 1fr);
-  gap: 4px var(--e-5);
-  align-items: center;
-  min-height: 64px;
   border-top: 1px solid var(--cor-linha);
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 1ch;
+  gap: var(--e-1) var(--e-4);
+  align-items: center;
+  padding: var(--e-3) 0;
+  text-decoration: none;
+}
+
+.linha:hover .nome b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* Sem HS% a linha não abre. */
+div.linha:hover .nome b {
+  text-decoration: none;
+}
+
+.linha::after {
+  grid-row: 1;
+  grid-column: 5;
+}
+
+.linha small {
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+  line-height: 1.25;
 }
 
 .nome b {
   font-weight: 600;
 }
 
-.nome small {
+.nome small,
+.medida small {
   display: block;
-  color: var(--cor-texto-2);
-  font-size: var(--t-menor);
-  line-height: 1.25;
 }
 
-.trilho {
-  position: relative;
-  height: 18px;
-  background: var(--cor-plano-alto);
-}
-
-.barra {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--cor-outros);
-}
-
-.recomendada .barra {
-  background: var(--cor-forte);
-}
-
-/* A média dos outros com a mesma arma. */
-.media {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--cor-texto);
-}
-
-.taxas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--e-3);
-  align-items: baseline;
-}
-
-.taxas b {
+.medida b {
+  display: block;
   font-family: var(--fonte-titulo);
   font-size: 2.125rem;
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.1;
 }
 
-.taxas small,
-.poucos {
+.aberta {
+  display: grid;
+  gap: var(--e-3);
+  max-width: 62ch;
+  padding-bottom: var(--e-5);
+}
+
+.como p {
+  max-width: 62ch;
+  padding-bottom: var(--e-3);
   color: var(--cor-texto-2);
-  font-size: var(--t-menor);
-}
-
-.nota {
-  margin-top: var(--e-4);
 }
 
 @media (max-width: 1000px) {
-  .armas li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    padding: var(--e-3) 0;
+  .linha {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 1ch;
+    align-items: start;
   }
 
-  .trilho {
-    flex: 0 0 100%;
-    order: 1;
-    margin: var(--e-2) 0;
+  .linha::after {
+    grid-column: 3;
+  }
+
+  .nome {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--e-3);
+    align-items: baseline;
+    grid-column: 1 / 3;
+  }
+
+  /* Sem a linha dita, a medida de quem não abre cairia na coluna do sinal de abrir. */
+  .medida {
+    grid-row: 2;
+  }
+
+  .veredito {
+    grid-column: 1 / 3;
   }
 }

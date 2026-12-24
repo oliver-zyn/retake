@@ -1,22 +1,25 @@
-.fortes {
+.pontos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--e-7) var(--e-8);
+  gap: 0 var(--e-8);
 }
 
-.fortes li {
-  display: grid;
-  grid-template-columns: minmax(150px, auto) minmax(0, 1fr);
-  gap: var(--e-5);
-  align-items: start;
+.pontos li {
+  padding: var(--e-4) 0 var(--e-5);
+  border-top: 2px solid var(--cor-contorno);
 }
 
-.valor {
-  min-width: 2.35em;
-}
-
-.fortes h3 {
+.pontos h3 {
   margin-bottom: var(--e-2);
+}
+
+.pontos p {
+  max-width: 62ch;
+}
+
+.custo {
+  margin-top: var(--e-1);
+  font-weight: 600;
 }
 
 .pe {
@@ -24,18 +27,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--e-5);
-  margin-top: var(--e-2);
 }
 
 @media (max-width: 1000px) {
-  .fortes {
+  .pontos {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 620px) {
-  .fortes li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--e-3);
   }
 }

@@ -1,5 +1,5 @@
 import { BuscarNovas } from '../componentes/BuscarNovas';
-import { Fortes } from '../componentes/Fortes';
+import { Pontos } from '../componentes/Pontos';
 import { ParaLer } from '../componentes/ParaLer';
 import { Titulo } from '../componentes/Titulo';
 import { Trilha } from '../componentes/Trilha';
@@ -41,7 +41,7 @@ export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
       </div>
       {relatorio && (
         <>
-          <Fortes titulo="O que já aparece" pontos={relatorio.manter} />
+          <Pontos titulo="O que já aparece" pontos={relatorio.manter} />
           <ParaLer
             relatorio={relatorio}
             nota={`${partidas(jogadas)}, ${contagem(relatorio.amostra.vitorias, 'vitória', 'vitórias')}, ${contagem(relatorio.amostra.rounds, 'round', 'rounds')}.`}

@@ -1,46 +1,107 @@
-import type { MelhorArma as Dados } from '../dados';
-import { contagem, valorCurto } from '../formato';
+import type { MelhorArma, Mira } from '../dados';
+import { contagem, valor, valorCurto } from '../formato';
+import { Marca } from './Icones';
+import { alcanceDe, Regua } from './Regua';
 import { Secao } from './Secao';
-import estilo from './MelhorArma.module.css';
+import estilo from './Armas.module.css';
 
-/** Só para ler: responde "Vandal ou Phantom?" e não entra na ordem do que consertar. */
-export function MelhorArma({ escolha, nota = '' }: { escolha: Dados; nota?: string }) {
-  const { titulo, frase, recomendada, armas, conta, comoContamos } = escolha;
+type Duelos = MelhorArma['armas'][number];
+type Hs = Mira['armas'][number];
+
+interface Props {
+  escolha: MelhorArma;
+  mira: Mira;
+  nota?: string;
+}
+
+interface PropsDaArma {
+  duelos: Duelos;
+  hs?: Hs | undefined;
+  recomendada: boolean;
+}
+
+/** Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Não entra na ordem do que consertar. */
+export function Armas({ escolha, mira, nota = '' }: Props) {
+  const alcance = alcanceDe(mira.armas.map(a => a.margemDaDiferenca));
   return (
-    <Secao titulo="Vandal ou Phantom?" nota={nota}>
-      <h3>{titulo}</h3>
-      <p className={`lead ${estilo.frase}`}>{frase}</p>
+    <Secao titulo="Armas" nota={nota}>
+      <h3>Vandal ou Phantom? {escolha.titulo}</h3>
+      <p className={`lead ${estilo.frase}`}>{escolha.frase}</p>
       <ul className={estilo.armas}>
-        {armas.map(({ arma, duelos, taxa, outros }) => (
-          <li key={arma} className={arma === recomendada ? estilo.recomendada : ''}>
-            <span className={estilo.nome}>
-              <b>{arma}</b>
-              <small>{contagem(duelos, 'duelo', 'duelos')}</small>
-            </span>
-            {taxa === null ? (
-              <span className={estilo.poucos}>poucos duelos ainda</span>
-            ) : (
-              <>
-                <span className={estilo.trilho} aria-hidden="true">
-                  <i className={estilo.barra} style={{ width: `${taxa}%` }} />
-                  {outros !== null && <i className={estilo.media} style={{ left: `${outros}%` }} />}
-                </span>
-                <span className={estilo.taxas}>
-                  <b>{valorCurto(taxa, 'porcento')}</b>
-                  {outros !== null && <small>os outros nove, {valorCurto(outros, 'porcento')}</small>}
-                </span>
-              </>
-            )}
-          </li>
-        ))}
+        {escolha.armas.map(duelos => {
+          const hs = mira.armas.find(a => a.arma === duelos.arma);
+          const recomendada = duelos.arma === escolha.recomendada;
+          return (
+            <li key={duelos.arma}>
+              {hs ? (
+                <details>
+                  <summary className={estilo.linha}>
+                    <Arma {...{ duelos, hs, recomendada }} />
+                  </summary>
+                  <div className={estilo.aberta}>
+                    <Regua
+                      diferenca={hs.valor - hs.media}
+                      margem={hs.margemDaDiferenca}
+                      sinal={hs.sinal}
+                      alcance={alcance}
+                    />
+                    <p className="apoio menor">
+                      HS% em {contagem(hs.kills, 'kill', 'kills')}. {hs.detalhe} No desenho, o traço do meio é a média,
+                      e à direita dele é melhor.
+                    </p>
+                  </div>
+                </details>
+              ) : (
+                <div className={estilo.linha}>
+                  <Arma {...{ duelos, recomendada }} />
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      <p className={`apoio menor ${estilo.nota}`}>{comoContamos}</p>
-      {conta && (
-        <details>
-          <summary>Ver a margem de erro</summary>
-          <p className="apoio">{conta}</p>
-        </details>
-      )}
+      {mira.faltam && <p className="apoio respiro">{mira.faltam}</p>}
+      <details className={estilo.como}>
+        <summary>Como contamos</summary>
+        <p>{escolha.comoContamos}</p>
+        {escolha.conta && <p>{escolha.conta}</p>}
+        {mira.armas.length > 0 && <p>{mira.comoContamos}</p>}
+      </details>
     </Secao>
+  );
+}
+
+function Arma({ duelos: { arma, duelos, taxa, outros }, hs, recomendada }: PropsDaArma) {
+  return (
+    <>
+      <span className={estilo.nome}>
+        <b>{arma}</b>
+        {recomendada && <small>recomendada</small>}
+        <small>{contagem(duelos, 'duelo', 'duelos')}</small>
+      </span>
+      <span className={estilo.medida}>
+        {taxa === null ? (
+          <small>poucos duelos ainda</small>
+        ) : (
+          <>
+            <b>{valorCurto(taxa, 'porcento')}</b>
+            <small>dos duelos</small>
+            {outros !== null && <small>outros {valorCurto(outros, 'porcento')}</small>}
+          </>
+        )}
+      </span>
+      {hs && (
+        <>
+          <span className={estilo.medida}>
+            <b>{valor(hs.valor, 'porcento')}</b>
+            <small>de HS%</small>
+            <small>média {valor(hs.media, 'porcento')}</small>
+          </span>
+          <span className={estilo.veredito}>
+            <Marca sinal={hs.sinal} decorativa /> <small>HS%</small> {hs.veredito}
+          </span>
+        </>
+      )}
+    </>
   );
 }

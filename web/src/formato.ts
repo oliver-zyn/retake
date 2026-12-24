@@ -1,6 +1,6 @@
 import type { Margem, Relatorio, Unidade } from './dados/contrato';
 
-const CASAS: Record<Unidade, number> = { saldo: 1, porcento: 1, porRound: 2, inteiro: 0, razao: 2 };
+const CASAS: Record<Unidade, number> = { saldo: 1, porcento: 1, porRound: 2, porPartida: 1, inteiro: 0, razao: 2 };
 
 function numero(v: number, casas: number, sinal: 'auto' | 'exceptZero'): string {
   const formato = new Intl.NumberFormat('pt-BR', {
@@ -28,10 +28,6 @@ export function diferenca(v: number, unidade: Unidade): string {
 
 export function margemDaDiferenca([menor, maior]: Margem, unidade: Unidade): string {
   return `de ${diferenca(menor, unidade)} a ${diferenca(maior, unidade)}`;
-}
-
-export function margemDoValor([menor, maior]: Margem, unidade: Unidade): string {
-  return `de ${valor(menor, unidade)} a ${valor(maior, unidade)}`;
 }
 
 export function inteiro(v: number): string {
