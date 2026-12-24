@@ -43,7 +43,17 @@ internal sealed class Acompanhado(string id, PastaDoJogador pasta, Ficha ficha)
 
     public void Apagar(Action<PastaDoJogador> apagar)
     {
-        Apagado = true;
-        apagar(Pasta);
+        try
+        {
+            apagar(Pasta);
+            Apagado = true;
+        }
+        catch
+        {
+            // Parte pode ter saído antes da falha
+            Salvas.Clear();
+            Salvas.UnionWith(Pasta.Partidas());
+            throw;
+        }
     }
 }

@@ -16,8 +16,6 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     private readonly Dictionary<string, Acompanhado> _porId = [];
     private readonly Dictionary<string, Acompanhado> _porApelido = [];
 
-    private string Raiz => Path.Combine(disco.Raiz, "jogadores");
-
     public IReadOnlyList<Acompanhado> Todos
     {
         get
@@ -31,7 +29,7 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     public void Abrir()
     {
         disco.Abrir();
-        foreach (var pasta in Directory.CreateDirectory(Raiz).EnumerateDirectories())
+        foreach (var pasta in new DirectoryInfo(disco.Raiz).EnumerateDirectories())
         {
             var doJogador = new PastaDoJogador(pasta.FullName, disco);
             if (doJogador.LerFicha() is { } ficha)
@@ -84,7 +82,7 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
             }
             else
             {
-                var pasta = new PastaDoJogador(Path.Combine(Raiz, id), disco);
+                var pasta = new PastaDoJogador(Path.Combine(disco.Raiz, id), disco);
                 var ficha = new Ficha
                 {
                     Puuid = conta.Id.Valor,
@@ -116,17 +114,20 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
         }
     }
 
-    /// <summary>Depois disto ninguém mais o acha, e nada mais é gravado na pasta dele.</summary>
+    /// <summary>
+    /// Depois disto ninguém mais o acha, e nada mais é gravado na pasta dele. Se um arquivo não sai, ele continua aqui, para
+    /// dar para apagar de novo.
+    /// </summary>
     public void Apagar(Acompanhado jogador, Action<PastaDoJogador> apagar)
     {
         lock (_trava)
         {
+            lock (jogador.Trava)
+                jogador.Apagar(apagar);
+
             _porId.Remove(jogador.Id);
             foreach (var apelido in _porApelido.Where(a => a.Value == jogador).Select(a => a.Key).ToArray())
                 _porApelido.Remove(apelido);
-
-            lock (jogador.Trava)
-                jogador.Apagar(apagar);
         }
 
         // Fora das travas: quem estava esperando continua na hora, e vai querer uma delas
@@ -141,7 +142,7 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     {
         lock (_trava)
         {
-            var soltas = new DirectoryInfo(Raiz).EnumerateDirectories()
+            var soltas = new DirectoryInfo(disco.Raiz).EnumerateDirectories()
                 .Where(p => !_porId.ContainsKey(p.Name)
                     && p.EnumerateFiles("*", SearchOption.AllDirectories).All(a => a.LastWriteTimeUtc < paradasDesde))
                 .ToArray();

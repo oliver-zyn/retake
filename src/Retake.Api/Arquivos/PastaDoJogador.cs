@@ -75,7 +75,15 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
         disco.Apagar(ArquivoDaPartida(nome, SemComprimir));
     }
 
-    public void ApagarTudo() => disco.ApagarPasta(pasta);
+    /// <summary>
+    /// A ficha sai por último: enquanto ela existe, também depois de reiniciar, dá para achar o jogador e terminar de apagar.
+    /// </summary>
+    public void ApagarTudo()
+    {
+        disco.ApagarPasta(PastaDasMetas);
+        ApagarOQueDaParaBaixarDeNovo();
+        disco.ApagarPasta(pasta);
+    }
 
     /// <summary>
     /// Apaga tudo menos as metas dos outros navegadores. O site não tem senha: sem esta exceção, qualquer um apagaria a meta
@@ -90,9 +98,7 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
             return;
         }
 
-        disco.Apagar(ArquivoDaFicha);
-        disco.Apagar(ArquivoDoRelatorio);
-        disco.ApagarPasta(PastaDasPartidas);
+        ApagarOQueDaParaBaixarDeNovo();
     }
 
     /// <summary>O id vem de fora e vira nome de arquivo: o que não parece um id é trocado por um resumo dele.</summary>
@@ -104,6 +110,13 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
     /// </summary>
     public static string Resumir(string segredo) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(segredo)))[..32];
+
+    private void ApagarOQueDaParaBaixarDeNovo()
+    {
+        disco.Apagar(ArquivoDoRelatorio);
+        disco.ApagarPasta(PastaDasPartidas);
+        disco.Apagar(ArquivoDaFicha);
+    }
 
     private string ArquivoDasMetas(string navegador) => Path.Combine(PastaDasMetas, navegador + SemComprimir);
 

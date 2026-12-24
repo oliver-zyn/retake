@@ -48,7 +48,7 @@ internal static partial class Aplicacao
 
         servicos.AddSingleton(_ => configuracao);
         servicos.AddSingleton(TimeProvider.System);
-        servicos.AddSingleton(_ => new Disco(configuracao.Dados));
+        servicos.AddSingleton(_ => new Disco(Path.Combine(configuracao.Dados, "jogadores")));
         servicos.AddSingleton(_ => new Fila(configuracao.Limites.TamanhoDaFila));
         servicos.AddSingleton<IFonteDePartidas>(s => CriarFonte(configuracao, s.GetRequiredService<TimeProvider>()));
         servicos.AddSingleton<Registro>();

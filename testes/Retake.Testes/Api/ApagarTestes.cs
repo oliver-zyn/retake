@@ -1,4 +1,6 @@
 using System.Net;
+using System.Runtime.Versioning;
+using Retake.Api.Jogadores;
 
 namespace Retake.Testes.Api;
 
@@ -52,7 +54,7 @@ public class ApagarTestes
         await navegador.Apagar(Fulano);
         servidor.Henrik.Interferir = null;
 
-        await Espera.Ate(() => servidor.Servico<Retake.Api.Jogadores.Fila>().Quantas == 0, "a desistência");
+        await Espera.Ate(() => servidor.Servico<Fila>().Quantas == 0, "a desistência");
         Assert.Empty(servidor.Arquivos);
         Assert.Equal("semAutorizacao", (await navegador.Painel(Fulano)).Erro);
     }
@@ -70,10 +72,10 @@ public class ApagarTestes
 
         // Primeiro com a análise lendo as partidas, depois com ela já fazendo a conta
         await Task.Delay(milissegundosDepois, TestContext.Current.CancellationToken);
-        Assert.True(servidor.Servico<Retake.Api.Jogadores.Analista>().Ocupado);
+        Assert.True(servidor.Servico<Analista>().Ocupado);
         await navegador.Apagar(Fulano);
 
-        await Espera.Ate(() => !servidor.Servico<Retake.Api.Jogadores.Analista>().Ocupado, "a análise parar");
+        await Espera.Ate(() => !servidor.Servico<Analista>().Ocupado, "a análise parar");
         Assert.Empty(servidor.Arquivos);
         Assert.DoesNotContain(servidor.Log, l => l.StartsWith("Error", StringComparison.Ordinal));
     }
@@ -89,5 +91,106 @@ public class ApagarTestes
 
         Assert.Equal((HttpStatusCode.Forbidden, "semAutorizacao"), (recusa.Codigo, recusa.Erro));
         Assert.Equal(3, servidor.Salvas());
+    }
+
+    [Theory]
+    [InlineData("jogador.json")]
+    [InlineData("relatorio.json")]
+    [InlineData(".json.gz")]
+    public async Task Se_um_arquivo_esta_preso_a_segunda_tentativa_apaga_o_que_faltou(string preso)
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 25);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim(Fulano);
+        var arquivo = Path.Combine(servidor.Dados, servidor.Arquivos.First(a => a.EndsWith(preso, StringComparison.Ordinal)));
+
+        using (Prender(arquivo))
+            Assert.Equal(HttpStatusCode.InternalServerError, (await navegador.Apagar(Fulano)).Codigo);
+
+        // Também se o servidor reiniciar entre uma tentativa e a outra
+        await servidor.Desligar();
+        await servidor.Ligar();
+        Assert.Equal(HttpStatusCode.NoContent, (await navegador.Apagar(Fulano)).Codigo);
+        Assert.Empty(servidor.Arquivos);
+        await servidor.Desligar();
+        await servidor.Ligar();
+        Assert.Empty(servidor.Servico<Registro>().Todos);
+    }
+
+    [Fact]
+    public async Task Apagar_que_falhou_pode_ser_repetido_na_hora()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 25);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim(Fulano);
+        var ficha = Path.Combine(servidor.Dados, servidor.Arquivos.Single(a => a.EndsWith("jogador.json", StringComparison.Ordinal)));
+
+        using (Prender(ficha))
+            Assert.Equal(HttpStatusCode.InternalServerError, (await navegador.Apagar(Fulano)).Codigo);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await navegador.Apagar(Fulano)).Codigo);
+        Assert.Empty(servidor.Arquivos);
+        Assert.Equal("semAutorizacao", (await navegador.Painel(Fulano)).Erro);
+    }
+
+    [Fact]
+    public async Task Apagar_e_pedir_de_novo_um_nick_que_ainda_esta_na_fila_comeca_outra_busca()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 3);
+        servidor.Henrik.ForaDoAr = true;
+        var navegador = servidor.Navegador();
+        await servidor.Relogio.Correr(navegador.Analisar(Fulano), segundosPorPasso: 1);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await navegador.Apagar(Fulano)).Codigo);
+        Assert.Equal(0, servidor.Servico<Fila>().Quantas);
+
+        servidor.Henrik.ForaDoAr = false;
+        var pronto = await servidor.Relogio.Correr(Pedir(), segundosPorPasso: 1);
+        Assert.Equal((HttpStatusCode.OK, "semRelatorio"), (pronto.Codigo, pronto.Situacao));
+
+        async Task<Resposta> Pedir()
+        {
+            await navegador.Analisar(Fulano);
+            return await navegador.Esperar(Fulano, r => r.Erro is not null || r.Situacao == "semRelatorio");
+        }
+    }
+
+    [Fact]
+    public async Task Um_navegador_desiste_e_a_busca_continua_para_o_outro()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 3);
+        servidor.Henrik.ForaDoAr = true;
+        var (desiste, fica) = (servidor.Navegador(), servidor.Navegador());
+        await servidor.Relogio.Correr(Task.WhenAll(desiste.Analisar(Fulano), fica.Analisar(Fulano)), segundosPorPasso: 1);
+
+        await desiste.Apagar(Fulano);
+        servidor.Henrik.ForaDoAr = false;
+
+        Assert.Equal("semRelatorio", (await servidor.Relogio.Correr(fica.EsperarPronto(Fulano), segundosPorPasso: 1)).Situacao);
+        Assert.Equal("semAutorizacao", (await desiste.Painel(Fulano)).Erro);
+    }
+
+    /// <summary>Faz o sistema recusar que o arquivo seja apagado: cada um tem o seu jeito.</summary>
+    private static IDisposable Prender(string arquivo) => OperatingSystem.IsWindows()
+        ? new FileStream(arquivo, FileMode.Open, FileAccess.Read, FileShare.Read)
+        : new PastaTrancada(Path.GetDirectoryName(arquivo)!);
+
+    [UnsupportedOSPlatform("windows")]
+    private sealed class PastaTrancada : IDisposable
+    {
+        private readonly string _pasta;
+        private readonly UnixFileMode _antes;
+
+        public PastaTrancada(string pasta)
+        {
+            (_pasta, _antes) = (pasta, File.GetUnixFileMode(pasta));
+            File.SetUnixFileMode(pasta, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+
+        public void Dispose() => File.SetUnixFileMode(_pasta, _antes);
     }
 }

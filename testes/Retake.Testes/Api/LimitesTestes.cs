@@ -184,4 +184,46 @@ public class LimitesTestes
         Assert.Equal("semAutorizacao", (await sumido.Painel(Fulano)).Erro);
         Assert.Equal(HttpStatusCode.OK, (await fiel.Painel("Beltrano#0001")).Codigo);
     }
+
+    [Fact]
+    public async Task Quem_esta_na_fila_ja_tem_o_espaco_reservado()
+    {
+        await using var servidor = await Servidor.Abrir(limites: l => l with { TetoDeDisco = 3 * Limites.Mega, EspacoPorJogador = 2 * Limites.Mega });
+        servidor.Henrik.CriarOco(Fulano, 3);
+        servidor.Henrik.ForaDoAr = true;
+        await servidor.Relogio.Correr(servidor.Navegador().Analisar(Fulano), segundosPorPasso: 1);
+
+        Assert.Empty(servidor.Arquivos);
+        Assert.Equal("semEspaco", (await servidor.Navegador().Analisar("Beltrano#0001")).Erro);
+    }
+
+    [Fact]
+    public async Task Meta_de_um_jogador_apagado_tambem_sai_depois_de_30_dias()
+    {
+        await using var servidor = await Servidor.Abrir();
+        var solta = Path.Combine(servidor.Dados, "jogadores", new string('a', 32), "metas", new string('b', 32) + ".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(solta)!);
+        await File.WriteAllTextAsync(solta, "{}", TestContext.Current.CancellationToken);
+
+        servidor.Relogio.Pular(TimeSpan.FromDays(29));
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(solta));
+
+        servidor.Relogio.Pular(TimeSpan.FromDays(2));
+        await Espera.Ate(() => !servidor.Pastas.Any(), "a faxina");
+    }
+
+    [Fact]
+    public async Task So_a_pasta_dos_jogadores_e_varrida_ao_abrir()
+    {
+        await using var servidor = await Servidor.Abrir();
+        await servidor.Desligar();
+        var alheio = Path.Combine(servidor.Dados, "outra-coisa", "planilha.tmp");
+        Directory.CreateDirectory(Path.GetDirectoryName(alheio)!);
+        await File.WriteAllTextAsync(alheio, "não é do Retake", TestContext.Current.CancellationToken);
+        await servidor.Ligar();
+
+        Assert.True(File.Exists(alheio));
+        Assert.Equal(0, servidor.Servico<Retake.Api.Arquivos.Disco>().Usado);
+    }
 }
