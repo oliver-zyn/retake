@@ -83,6 +83,8 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
 
 test('só com o teclado: erro, correção e nick que não existe', async ({ page }) => {
   await page.goto('/');
+  // A página carrega antes de a tela ser desenhada, e um Tab na página vazia não leva a lugar nenhum.
+  await expect(titulo(page)).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused();
   await page.keyboard.press('Tab');

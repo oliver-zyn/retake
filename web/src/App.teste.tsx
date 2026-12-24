@@ -408,6 +408,20 @@ describe('busca e falhas', () => {
   });
   const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
+  it('nick que não existe, descoberto só na consulta seguinte, também leva o foco ao campo', async () => {
+    const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const fonte = fonteCom(buscando(0), { conta: null });
+    await abrirEm('/', fonte);
+    await clicar.type(screen.getByLabelText('Seu nick e tag'), 'Exemplo#9999');
+    await clicar.click(screen.getByRole('checkbox'));
+    await clicar.keyboard('{Enter}');
+    expect(screen.getByRole('main')).toHaveFocus();
+    fonte.responder({ situacao: 'naoEncontrado' });
+    await passar(5000);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Esse nick não existe');
+    expect(screen.getByLabelText('Seu nick e tag')).toHaveFocus();
+  });
+
   it('acompanha a busca até o relatório ficar pronto', async () => {
     const fonte = fonteCom(buscando(64));
     await abrirEm('/relatorio', fonte);
