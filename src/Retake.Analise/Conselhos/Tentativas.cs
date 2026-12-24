@@ -37,8 +37,8 @@ internal static class Tentativas
     private const double ParteQueTemDeSobrar = 1 / 3.0;
 
     /// <summary>
-    /// As metades são das partidas em que a situação aparece, e não do calendário: um agente jogado só em dezembro
-    /// também tem uma metade antiga.
+    /// As metades são das partidas em que a situação aparece, e não do calendário: um agente que ele só começou a jogar
+    /// no fim também tem uma metade antiga.
     /// </summary>
     public static ResultadoDaTentativa Metades(Banca banca, Avaliacao avaliacao)
     {

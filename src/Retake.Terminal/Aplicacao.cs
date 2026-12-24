@@ -68,6 +68,9 @@ public static class Aplicacao
     /// <summary>Grava ao lado e troca no fim: quem estiver lendo o arquivo nunca vê um relatório pela metade.</summary>
     private static void Gravar(string arquivo, string conteudo)
     {
+        if (Path.GetDirectoryName(Path.GetFullPath(arquivo)) is not { } pasta || !Directory.Exists(pasta))
+            throw new ErroDeUso("Não deu para gravar o JSON: a pasta não existe.");
+
         var temporario = arquivo + ".tmp";
         try
         {

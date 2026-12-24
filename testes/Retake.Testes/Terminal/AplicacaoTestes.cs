@@ -35,7 +35,7 @@ public sealed class AplicacaoTestes : IDisposable
     [Fact]
     public void Imprime_metricas_e_recortes_nas_tres_reguas()
     {
-        Assert.Equal(0, Executar(Partidas, "--conta", Conta));
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--tabelas"));
 
         Assert.StartsWith("6 partidas, 12 rounds, de 10/01/2026 a 15/01/2026. 6 vitórias.", _saida.ToString());
         Assert.Matches(@"(?m)^ADR +140,0 +12 +140,0 +0,0 \[0,0; 0,0\]", _saida.ToString());
@@ -59,7 +59,7 @@ public sealed class AplicacaoTestes : IDisposable
     public void Aceita_o_puuid_por_variavel_de_ambiente()
     {
         var codigo = Aplicacao.Executar(
-            [Partidas],
+            [Partidas, "--tabelas"],
             nome => nome == "RETAKE_PUUID" ? PartidaEmJson.Puuids[0] : null,
             TimeZoneInfo.Utc,
             _saida,
@@ -73,7 +73,7 @@ public sealed class AplicacaoTestes : IDisposable
     {
         Gravar("quebrada.json", "{");
 
-        Assert.Equal(0, Executar(Partidas, "--conta", Conta));
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--tabelas"));
 
         Assert.StartsWith("6 partidas", _saida.ToString());
         Assert.Contains("quebrada.json ficou de fora", _erros.ToString());
@@ -86,7 +86,7 @@ public sealed class AplicacaoTestes : IDisposable
         using var preso = new FileStream(
             Path.Combine(Partidas, "presa.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        Assert.Equal(0, Executar(Partidas, "--conta", Conta));
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--tabelas"));
 
         Assert.StartsWith("6 partidas", _saida.ToString());
         Assert.Contains("presa.json ficou de fora", _erros.ToString());
@@ -97,7 +97,7 @@ public sealed class AplicacaoTestes : IDisposable
     {
         File.WriteAllText(Conta, File.ReadAllText(Conta), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
-        Assert.Equal(0, Executar(Partidas, "--conta", Conta));
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--tabelas"));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class AplicacaoTestes : IDisposable
         // 21h30 do dia 9 no Brasil
         Gravar("noite.json", PartidaEmJson.Nova("noite", "2026-01-10T00:30:00.000Z").ToJsonString());
 
-        Executar(Partidas, "--conta", Conta);
+        Executar(Partidas, "--conta", Conta, "--tabelas");
 
         Assert.StartsWith("7 partidas, 14 rounds, de 09/01/2026 a 15/01/2026.", _saida.ToString());
     }
@@ -123,7 +123,7 @@ public sealed class AplicacaoTestes : IDisposable
             Gravar($"{i}.json", json.ToJsonString());
         }
 
-        Executar(Partidas, "--conta", Conta);
+        Executar(Partidas, "--conta", Conta, "--tabelas");
 
         Assert.Matches(@"(?m)^ADR +190,0 +12 +140,0 +\+50,0 \[\+50,0; \+50,0\]\*", _saida.ToString());
         Assert.Matches(@"(?m)^HS% +0,250 +48 +0,250 +0,000 \[0,000; 0,000\] ", _saida.ToString());
@@ -138,6 +138,70 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.DoesNotContain("Saldo, por recorte", _saida.ToString());
     }
 
+    [Fact]
+    public void Sem_opcao_nenhuma_imprime_o_relatorio()
+    {
+        GravarPartidas(20);
+
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta));
+
+        Assert.StartsWith("20 partidas ranked, 40 rounds, 20 vitórias. De 10/01/2026 a 29/01/2026. Ascendant 2.", _saida.ToString());
+        Assert.Contains("Faltam 80 partidas para os conselhos", _saida.ToString());
+        Assert.DoesNotContain("CONSERTE PRIMEIRO", _saida.ToString());
+        Assert.Matches(@"(?m)^ACS +250 +250", _saida.ToString());
+        Assert.Matches(@"(?m)^Phantom +25,0% +25,0% .* 160 tiros", _saida.ToString());
+        Assert.Matches(@"(?m)^Haven +20V +0D", _saida.ToString());
+    }
+
+    [Fact]
+    public void Com_json_grava_tambem_o_relatorio_no_arquivo()
+    {
+        GravarPartidas(20);
+        var arquivo = Path.Combine(_pasta.FullName, "relatorio.json");
+        File.WriteAllText(arquivo, "um relatório antigo");
+
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--json", arquivo));
+
+        var json = JsonNode.Parse(File.ReadAllText(arquivo))!;
+        Assert.Equal((1, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
+        Assert.Contains("NÚMEROS", _saida.ToString());
+        Assert.False(File.Exists(arquivo + ".tmp"));
+    }
+
+    [Fact]
+    public void Menos_de_vinte_partidas_e_erro_e_nao_grava_nada()
+    {
+        GravarPartidas(19);
+        var arquivo = Path.Combine(_pasta.FullName, "relatorio.json");
+
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--json", arquivo));
+
+        Assert.Equal("Há 19 partidas ranked. O relatório precisa de pelo menos 20.", _erros.ToString().Trim());
+        Assert.Empty(_saida.ToString());
+        Assert.False(File.Exists(arquivo));
+    }
+
+    [Fact]
+    public void Json_que_nao_da_para_gravar_e_erro()
+    {
+        GravarPartidas(20);
+
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--json", Path.Combine(_pasta.FullName, "nao-existe", "r.json")));
+
+        Assert.Contains("Não deu para gravar", _erros.ToString());
+    }
+
+    [Fact]
+    public void Relatorio_nao_leva_puuid_nick_nem_tag_de_ninguem()
+    {
+        GravarPartidas(20);
+        var arquivo = Path.Combine(_pasta.FullName, "relatorio.json");
+
+        Executar(Partidas, "--conta", Conta, "--json", arquivo);
+
+        Assert.DoesNotContain("inventado", _saida.ToString() + _erros + File.ReadAllText(arquivo));
+    }
+
     public static TheoryData<string[], string> UsosErrados => new()
     {
         { [], "Falta a pasta" },
@@ -146,6 +210,7 @@ public sealed class AplicacaoTestes : IDisposable
         { ["PASTA", "--conta", "conta-que-nao-existe.json"], "Não deu para abrir" },
         { ["PASTA", "--conta"], "Falta o valor de --conta" },
         { ["PASTA", "--conta", ""], "Falta o valor de --conta" },
+        { ["PASTA", "--conta", "CONTA", "--json"], "Falta o valor de --json" },
         { ["PASTA", "--conta", "CONTA", "--recortes", "sorte"], "Métrica desconhecida" },
         { ["PASTA", "outra"], "a mais ou desconhecido" },
     };
@@ -166,12 +231,18 @@ public sealed class AplicacaoTestes : IDisposable
     {
         File.WriteAllText(Conta, """{ "puuid": "outra-pessoa" }""");
 
-        Assert.Equal(1, Executar(Partidas, "--conta", Conta));
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--tabelas"));
         Assert.Contains("Nenhuma partida ranked", _erros.ToString());
     }
 
     private int Executar(params string[] args) =>
         Aplicacao.Executar(args, _ => null, Brasil, _saida, _erros);
+
+    private void GravarPartidas(int quantas)
+    {
+        for (var i = 0; i < quantas; i++)
+            Gravar($"{i}.json", PartidaEmJson.Nova($"p{i}", $"2026-01-{10 + i}T20:00:00.000Z").ToJsonString());
+    }
 
     private void Gravar(string nome, string conteudo) => File.WriteAllText(Path.Combine(Partidas, nome), conteudo);
 }

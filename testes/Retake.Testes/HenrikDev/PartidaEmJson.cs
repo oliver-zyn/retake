@@ -50,6 +50,7 @@ internal static class PartidaEmJson
         ["tag"] = "tag",
         ["team_id"] = i < 5 ? "Red" : "Blue",
         ["agent"] = new JsonObject { ["name"] = "Sova" },
+        ["tier"] = new JsonObject { ["id"] = 22, ["name"] = "Ascendant 2" },
         ["ability_casts"] = new JsonObject
         {
             ["grenade"] = 1,
@@ -75,8 +76,12 @@ internal static class PartidaEmJson
         ["player"] = Referencia(jogador),
         ["ability_casts"] = new JsonObject { ["grenade"] = null, ["ability_1"] = null, ["ability_2"] = null },
         ["damage_events"] = new JsonArray(new JsonObject { ["damage"] = 100 }, new JsonObject { ["damage"] = 40 }),
-        ["stats"] = new JsonObject { ["headshots"] = 1, ["bodyshots"] = 2, ["legshots"] = 1 },
-        ["economy"] = new JsonObject { ["loadout_value"] = 3900 },
+        ["stats"] = new JsonObject { ["score"] = 250, ["headshots"] = 1, ["bodyshots"] = 2, ["legshots"] = 1 },
+        ["economy"] = new JsonObject
+        {
+            ["loadout_value"] = 3900,
+            ["weapon"] = new JsonObject { ["name"] = "Phantom", ["type"] = "Weapon" },
+        },
         ["was_afk"] = false,
     };
 
@@ -88,7 +93,7 @@ internal static class PartidaEmJson
         ["victim"] = Referencia(5),
         ["assistants"] = new JsonArray(Referencia(1)),
         ["location"] = new JsonObject { ["x"] = 1000, ["y"] = -500 },
-        ["weapon"] = new JsonObject { ["name"] = "Vandal", ["type"] = "Weapon" },
+        ["weapon"] = new JsonObject { ["name"] = "Phantom", ["type"] = "Weapon" },
         ["player_locations"] = new JsonArray(new JsonObject
         {
             ["player"] = Referencia(0),

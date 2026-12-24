@@ -47,7 +47,7 @@ public static class Conselheiro
         };
     }
 
-    private static List<Avaliacao> EscolherOQueConsertar(IReadOnlyList<Avaliacao> avaliacoes)
+    internal static List<Avaliacao> EscolherOQueConsertar(IReadOnlyList<Avaliacao> avaliacoes)
     {
         var fracos = UmPorHistoria(
             avaliacoes.Where(a => a is { Certeza: not null, Forte: false, Candidato.Fraco: not null }),
@@ -59,7 +59,7 @@ public static class Conselheiro
         return [.. certos.Concat(deOlho).Take(MaximoAConsertar)];
     }
 
-    private static List<Avaliacao> EscolherOQueManter(
+    internal static List<Avaliacao> EscolherOQueManter(
         IReadOnlyList<Avaliacao> avaliacoes, List<Avaliacao> consertar, bool soCertezaAlta)
     {
         var jaContadas = consertar.Select(a => a.Candidato.Historia).ToHashSet();

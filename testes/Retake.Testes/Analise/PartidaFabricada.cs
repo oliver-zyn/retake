@@ -15,6 +15,7 @@ public sealed class PartidaFabricada
 
     private readonly Dictionary<string, string?> _agentes = [];
     private readonly Dictionary<string, int> _habilidades = [];
+    private readonly Dictionary<string, Elo> _elos = [];
     private readonly List<Round> _rounds = [];
     private string _id = Guid.NewGuid().ToString();
     private DateTimeOffset _inicio = new(2026, 1, 10, 20, 0, 0, TimeSpan.Zero);
@@ -22,6 +23,7 @@ public sealed class PartidaFabricada
     private string _mapa = "Haven";
     private bool _ranked = true;
     private bool _semMim;
+    private Time? _vencedor = Time.Red;
 
     public PartidaFabricada ComId(string id) => Com(() => _id = id);
 
@@ -35,6 +37,13 @@ public sealed class PartidaFabricada
     public PartidaFabricada SemMim() => Com(() => _semMim = true);
 
     public PartidaFabricada Agente(string jogador, string? agente) => Com(() => _agentes[jogador] = agente);
+
+    /// <summary>Quem não é mencionado fica sem elo.</summary>
+    public PartidaFabricada Elo(string jogador, int ordem) =>
+        Com(() => _elos[jogador] = new Elo(ordem, $"Elo {ordem}"));
+
+    /// <summary>Sem isto, quem ganha é o Red, seja qual for o placar. Nulo é empate.</summary>
+    public PartidaFabricada VencidaPor(Time? vencedor) => Com(() => _vencedor = vencedor);
 
     public PartidaFabricada Habilidades(string jogador, int total) => Com(() => _habilidades[jogador] = total);
 
@@ -61,7 +70,7 @@ public sealed class PartidaFabricada
         Duracao = _duracao,
         Mapa = _mapa,
         Ranked = _ranked,
-        Vencedor = Time.Red,
+        Vencedor = _vencedor,
         Jogadores = [.. Red.Where(j => !_semMim || j != "eu").Select(j => Jogador(j, Time.Red)), .. Blue.Select(j => Jogador(j, Time.Blue))],
         Rounds = _rounds,
     };
@@ -72,6 +81,7 @@ public sealed class PartidaFabricada
         Time = time,
         Agente = _agentes.GetValueOrDefault(id, "Sova"),
         HabilidadesUsadas = _habilidades.TryGetValue(id, out var total) ? total : null,
+        Elo = _elos.GetValueOrDefault(id),
     };
 
     private PartidaFabricada Com(Action mudar)
@@ -102,7 +112,7 @@ public sealed class RoundFabricado(int numero, Time vencedor, string[] jogadores
         return this;
     }
 
-    public RoundFabricado Kill(double segundo, string? autor, string vitima, string? assistencia = null)
+    public RoundFabricado Kill(double segundo, string? autor, string vitima, string? assistencia = null, string? arma = null)
     {
         var morto = new JogadorId(vitima);
         var local = _vivos.GetValueOrDefault(morto);
@@ -112,6 +122,7 @@ public sealed class RoundFabricado(int numero, Time vencedor, string[] jogadores
             Instante = TimeSpan.FromSeconds(segundo),
             Autor = autor is null ? null : new JogadorId(autor),
             Vitima = morto,
+            Arma = arma,
             Assistentes = assistencia is null ? [] : [new JogadorId(assistencia)],
             LocalDaVitima = local,
             Posicoes = new Dictionary<JogadorId, Posicao>(_vivos),
@@ -139,6 +150,10 @@ public sealed class RoundFabricado(int numero, Time vencedor, string[] jogadores
 
     public RoundFabricado Tiros(string jogador, int naCabeca, int acertados) =>
         Mudar(jogador, a => a with { TirosNaCabeca = naCabeca, TirosAcertados = acertados });
+
+    public RoundFabricado Score(string jogador, int score) => Mudar(jogador, a => a with { Score = score });
+
+    public RoundFabricado Arma(string jogador, string? arma) => Mudar(jogador, a => a with { Arma = arma });
 
     public RoundFabricado Compra(string jogador, int? valor) => Mudar(jogador, a => a with { ValorDaCompra = valor });
 

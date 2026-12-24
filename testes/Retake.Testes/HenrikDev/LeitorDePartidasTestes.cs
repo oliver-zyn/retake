@@ -28,6 +28,31 @@ public class LeitorDePartidasTestes
     }
 
     [Fact]
+    public void Le_o_score_a_arma_da_compra_a_da_kill_e_o_elo()
+    {
+        var json = PartidaEmJson.Nova();
+        json["kills"]![0]!["weapon"]!["name"] = "Vandal";
+
+        var partida = json.Ler();
+        var atuacao = partida.Rounds[0].Atuacoes[0];
+
+        Assert.Equal((250, "Phantom"), (atuacao.Score, atuacao.Arma));
+        Assert.Equal("Vandal", partida.Rounds[0].Kills[0].Arma);
+        Assert.Equal(new Elo(22, "Ascendant 2"), partida.Jogadores[0].Elo);
+    }
+
+    [Fact]
+    public void Unrated_nao_e_um_elo()
+    {
+        var json = PartidaEmJson.Nova();
+        json["players"]![0]!["tier"] = new JsonObject { ["id"] = 0, ["name"] = "Unrated" };
+        json["players"]![1]!["tier"] = null;
+        json["players"]![2]!["tier"] = new JsonObject { ["id"] = 3, ["name"] = "Iron 1" };
+
+        Assert.Equal([null, null, new Elo(3, "Iron 1")], json.Ler().Jogadores.Take(3).Select(j => j.Elo));
+    }
+
+    [Fact]
     public void Cem_unidades_do_mapa_sao_um_metro()
     {
         var kill = PartidaEmJson.Nova().Ler().Rounds[0].Kills[0];

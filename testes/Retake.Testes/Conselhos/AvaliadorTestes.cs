@@ -1,0 +1,223 @@
+using Retake.Analise;
+using Retake.Analise.Conselhos;
+using static Retake.Testes.Conselhos.Sinteticas;
+
+namespace Retake.Testes.Conselhos;
+
+/// <summary>Cada regra que faz um candidato virar conselho, perder certeza ou cair.</summary>
+public class AvaliadorTestes
+{
+    [Fact]
+    public void Diferenca_que_resiste_a_tudo_tem_certeza_alta()
+    {
+        var fraco = Avaliar(PorDia(40, _ => 80), Adr);
+        var forte = Avaliar(PorDia(40, _ => 120), Adr);
+
+        Assert.Equal((Certeza.Alta, Sinal.Fraco), (fraco.Certeza, fraco.Sinal));
+        Assert.Equal((Certeza.Alta, Sinal.Forte), (forte.Certeza, forte.Sinal));
+        Assert.All(fraco.Tentativas, t => Assert.Equal(Desfecho.Resistiu, t.Desfecho));
+    }
+
+    [Fact]
+    public void Sem_diferenca_nao_ha_o_que_dizer()
+    {
+        var igual = Avaliar(PorDia(40, _ => 100), Adr);
+
+        Assert.Equal((null, Sinal.Igual), (igual.Certeza, igual.Sinal));
+        Assert.Empty(igual.Tentativas);
+    }
+
+    [Fact]
+    public void Quando_menor_e_melhor_o_lado_se_inverte()
+    {
+        var menos = Avaliar(PorDia(40, _ => 80), Adr with { MaiorEMelhor = false });
+
+        Assert.Equal(Sinal.Forte, menos.Sinal);
+    }
+
+    [Theory]
+    [InlineData(-5, null)] // vira na metade nova
+    [InlineData(6, Certeza.Media)] // aponta para o mesmo lado, mas bem menor
+    [InlineData(20, Certeza.Alta)]
+    public void Tem_de_repetir_nas_duas_metades(int naMetadeNova, Certeza? esperada)
+    {
+        var avaliacao = Avaliar(PorDia(60, i => i < 30 ? 140 : 100 + naMetadeNova), Adr);
+
+        Assert.Equal(esperada, avaliacao.Certeza);
+        if (esperada == Certeza.Media)
+            Assert.Equal(Desfecho.NaoFechou, avaliacao.Tentativa("Repete").Desfecho);
+    }
+
+    [Fact]
+    public void As_metades_sao_das_partidas_em_que_a_situacao_aparece()
+    {
+        // Ele só pega Neon na segunda metade do calendário, dia sim, dia não
+        var historico = PorDia(80, i => DeNeon(i) ? 80 : 110, (p, i) => p.Agente("eu", DeNeon(i) ? "Neon" : "Jett"));
+
+        var neon = Avaliar(historico, Adr with { Recorte = Recorte.ComAgente("Neon"), Regua = Regua.SiMesmo });
+
+        Assert.Equal(Desfecho.Resistiu, neon.Tentativa("Repete").Desfecho);
+
+        static bool DeNeon(int i) => i >= 40 && i % 2 == 0;
+    }
+
+    [Fact]
+    public void Cai_quando_quem_joga_com_o_mesmo_agente_faz_igual()
+    {
+        // Abaixo da partida, mas igual ao adversário que também joga de Sage
+        var historico = PorDia(40, _ => 80, (p, i) => p.Agente("eu", "Sage").Agente("b1", "Sage"));
+        var comSageIgual = PorDia(40, _ => 80, (p, i) => p.Agente("eu", "Sage").Agente("b1", "Sage")
+            .Round(Time.Red, r => r.Dano("eu", 80).Dano("b1", 60).Dano("b2", 140)));
+
+        Assert.Equal(Certeza.Alta, Avaliar(historico, Adr).Certeza);
+
+        var caiu = Avaliar(comSageIgual, Adr);
+        Assert.Null(caiu.Certeza);
+        Assert.Equal(Desfecho.Derrubou, caiu.Tentativa("É por causa do agente").Desfecho);
+    }
+
+    [Fact]
+    public void Quanto_mais_se_testa_menos_certeza()
+    {
+        // Sozinha, a diferença passa; entre centenas de testados, uma assim aparece por sorte
+        var historico = PorDia(40, i => i % 2 == 0 ? 99 : 107);
+
+        Assert.Equal(Certeza.Alta, Avaliar(historico, Adr).Certeza);
+        Assert.Equal(Certeza.Media, Avaliar(historico, Adr, outrosTestados: 19).Certeza);
+        Assert.Equal(Certeza.Baixa, Avaliar(historico, Adr, outrosTestados: 199).Certeza);
+    }
+
+    [Fact]
+    public void Sessao_cai_quando_a_explicacao_e_o_horario()
+    {
+        // Ele rende menos de manhã, e é de manhã que quase toda sessão começa. À noite, a primeira é igual às outras.
+        var quando = (int i) => Inicio.Date.AddDays(i / 3).AddHours((i % 3) switch { 0 => 8, 1 => 20, _ => 20.8 });
+        var historico = Montar(120, i => i % 3 == 0 ? 80 : 110, i => new DateTimeOffset(quando(i), TimeSpan.Zero));
+
+        var primeira = Avaliar(historico, NaPrimeira with { OutrasTentativas = [Tentativas.MesmoHorario] });
+
+        Assert.Null(primeira.Certeza);
+        Assert.Equal(Desfecho.Derrubou, primeira.Tentativa("É o horário").Desfecho);
+    }
+
+    [Fact]
+    public void Sessao_cai_quando_a_explicacao_e_o_agente()
+    {
+        // Abre a sessão quase sempre de Sage, e é de Sage que ele rende menos
+        var historico = EmDuplas(120, i => EDeSage(i) ? 80 : 110, (p, i) => p.Agente("eu", EDeSage(i) ? "Sage" : "Jett"));
+
+        var primeira = Avaliar(historico, NaPrimeira);
+
+        Assert.Null(primeira.Certeza);
+        Assert.Equal(Desfecho.Derrubou, primeira.Tentativa("É por causa do agente").Desfecho);
+
+        static bool EDeSage(int i) => i % 2 == 0 ? i % 10 != 0 : i % 10 == 1;
+    }
+
+    [Fact]
+    public void Sessao_que_muda_com_a_pausa_nao_resiste()
+    {
+        // Entre as duas do dia há 90 min: são duas sessões com 60, uma só com 120. Só a primeira do dia vai mal.
+        var historico = Montar(120, i => i % 4 == 0 ? 60 : 110, i => Inicio.AddDays(i / 4).AddMinutes((i % 4) switch
+        {
+            0 => 0,
+            1 => 45,
+            2 => 45 + 40 + 90,
+            _ => 45 + 40 + 90 + 45,
+        }));
+
+        var primeira = Avaliar(historico, NaPrimeira with { OutrasTentativas = [Tentativas.OutrasPausas] });
+
+        Assert.Equal(Desfecho.Resistiu, primeira.Tentativa("Depende da pausa").Desfecho);
+
+        // Ao contrário, só a segunda sessão do dia vai mal: com 120 min ela deixa de existir, e a diferença vira
+        var naSegunda = Montar(120, i => i % 4 == 2 ? 60 : 110, i => historico.Partidas[i].Inicio);
+
+        var caiu = Avaliar(naSegunda, NaPrimeira with { OutrasTentativas = [Tentativas.OutrasPausas] });
+
+        Assert.Null(caiu.Certeza);
+        Assert.Equal(Desfecho.Derrubou, caiu.Tentativa("Depende da pausa").Desfecho);
+    }
+
+    [Fact]
+    public void Agente_cai_quando_a_explicacao_e_a_primeira_da_sessao()
+    {
+        var historico = EmDuplas(
+            120, i => i % 2 == 0 ? 80 : 110, (p, i) => p.Agente("eu", i % 2 == 0 && i % 10 != 0 ? "Sage" : "Jett"));
+
+        var sage = Avaliar(historico, Adr with
+        {
+            Recorte = Recorte.ComAgente("Sage"),
+            Regua = Regua.SiMesmo,
+            OutrasTentativas = [Tentativas.ForaDaPrimeira],
+        });
+
+        Assert.Null(sage.Certeza);
+        Assert.Equal(Desfecho.Derrubou, sage.Tentativa("É por cair na primeira").Desfecho);
+    }
+
+    [Theory]
+    [InlineData(0, Certeza.Alta, nameof(Desfecho.Resistiu))] // só toma FD
+    [InlineData(6, null, nameof(Desfecho.Derrubou))] // toma mais FD, mas faz ainda mais FB
+    public void FD_so_e_defeito_se_ele_nao_compensa_com_FB(int fbACadaDez, Certeza? certeza, string desfecho)
+    {
+        // A cada dez rounds de ataque, dois começam com a morte dele; os aliados não tomam nenhuma FD
+        var historico = PorDia(40, _ => 100, (p, _) =>
+        {
+            for (var i = 0; i < 10; i++)
+            {
+                var (autor, vitima) = i < 2 ? ("b1", "eu") : i < 2 + fbACadaDez ? ("eu", "b2") : ($"r{2 + i % 4}", $"b{1 + i % 5}");
+                p.Round(Time.Red, r => r.Kill(10, autor, vitima));
+            }
+
+            return p;
+        });
+        var fd = Candidatos.Para(historico).Single(c => c.Id == "fd-ataque");
+
+        var avaliacao = Avaliar(historico, fd);
+
+        Assert.Equal(desfecho, avaliacao.Tentativa("É só estilo").Desfecho.ToString());
+        Assert.Equal(certeza, avaliacao.Certeza);
+    }
+
+    [Theory]
+    [InlineData(9, 0)]
+    [InlineData(10, 1)]
+    public void So_julga_com_dez_partidas_na_situacao(int partidas, int julgados)
+    {
+        var historico = PorDia(40, _ => 100, (p, i) => p.Agente("eu", i < partidas ? "Neon" : "Jett"));
+        var neon = Adr with { Recorte = Recorte.ComAgente("Neon"), Regua = Regua.SiMesmo };
+
+        Assert.Equal(julgados, new Avaliador(new Banca(historico, TimeZoneInfo.Utc)).Avaliar([neon]).Count);
+    }
+
+    [Theory]
+    [InlineData(9, "Partida")]
+    [InlineData(10, "MesmoElo")]
+    public void A_regua_do_elo_pede_dez_partidas_com_alguem_do_mesmo_elo(int comMesmoElo, string esperada)
+    {
+        // b1 está no elo dele e causa 150; os outros, em outro elo, causam 100
+        var historico = PorDia(30, _ => 100, (p, i) => p
+            .Elo("eu", 20).Elo("b1", i < comMesmoElo ? 20 : 21)
+            .Round(Time.Red, r => r.Dano("eu", 100).Dano("b1", 200)));
+
+        var avaliacao = Avaliar(historico, Adr with { Regua = Regua.MesmoElo });
+
+        Assert.Equal(esperada, avaliacao.Regua.ToString());
+        if (esperada == "MesmoElo")
+            Assert.InRange(avaliacao.Referencia, 145, 155);
+    }
+
+    [Fact]
+    public void Custo_e_a_diferenca_vezes_o_peso_do_candidato()
+    {
+        var avaliacao = Avaliar(PorDia(40, _ => 80), Adr);
+
+        Assert.Equal(-avaliacao.Diferenca, avaliacao.Custo, 9);
+    }
+
+    /// <summary>Duas partidas coladas por dia, sempre no mesmo horário.</summary>
+    private static Historico EmDuplas(
+        int quantas, Func<int, double> meu, Func<Testes.Analise.PartidaFabricada, int, Testes.Analise.PartidaFabricada> mudar) =>
+        Montar(quantas, meu, i => Inicio.AddDays(i / 2).AddMinutes(45 * (i % 2)), mudar);
+}

@@ -1,0 +1,58 @@
+using Retake.Analise.Conselhos;
+
+namespace Retake.Testes.Conselhos;
+
+/// <summary>O algoritmo inteiro contra partidas em que se sabe a resposta.</summary>
+public class SimulacaoTestes
+{
+    public static TheoryData<string> Defeitos => [.. PorDefeito.Keys];
+
+    private static readonly Dictionary<string, Perfil> PorDefeito = new()
+    {
+        ["primeira-da-sessao"] = Relatorios.FrioNaPrimeira,
+        ["quarta-da-sessao-em-diante"] = new() { QuedaDaQuartaEmDiante = 0.8 },
+        ["agente-neon"] = new() { AgenteRuim = "Neon", QuedaNoAgente = 0.9 },
+        ["mira-vandal"] = new() { HeadshotsAMenos = 0.09 },
+        ["fd-ataque"] = new() { EntradasPerdidas = 0.12 },
+        ["morte-isolada"] = new() { IsoladoAMais = 0.25 },
+        ["trade-feito"] = new() { TradesPerdidos = 0.8 },
+        ["retake"] = new() { QuedaNoRetake = 2 },
+        ["duelo-longe"] = new() { QuedaDeLonge = 0.9 },
+        ["compra-fraca"] = new() { CompraFracaAMais = 0.25 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Defeitos))]
+    public void Acha_o_defeito_plantado_e_o_poe_em_primeiro(string id)
+    {
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, PorDefeito[id]);
+
+        Assert.Equal((id, Certeza.Alta, Sinal.Fraco), PrimeiroDe(relatorio));
+    }
+
+    [Fact]
+    public void Sem_defeito_quase_nunca_ha_conselho_de_certeza_alta()
+    {
+        const int historicos = 200;
+        var comConselho = Enumerable.Range(0, historicos)
+            .AsParallel()
+            .Count(i => Conselheiro
+                .Relatar(Simulador.Historico(1000 + i, partidas: 100), TimeZoneInfo.Utc)
+                .Consertar.Any(p => p.Certeza == Certeza.Alta));
+
+        Assert.InRange(comConselho, 0, historicos * 5 / 100);
+    }
+
+    [Fact]
+    public void Quem_e_melhor_em_tudo_tem_pontos_a_manter_e_nada_com_certeza_a_consertar()
+    {
+        var relatorio = Relatorios.De(semente: 2, partidas: 200, new Perfil { Habilidade = 0.6 });
+
+        Assert.DoesNotContain(relatorio.Consertar, p => p.Certeza == Certeza.Alta);
+        Assert.Contains(relatorio.Manter, p => p.Certeza == Certeza.Alta);
+        Assert.All(relatorio.Numeros.Where(n => n.Id is "adr" or "acs" or "kd"), n => Assert.Equal(Sinal.Forte, n.Sinal));
+    }
+
+    private static (string, Certeza, Sinal) PrimeiroDe(Relatorio relatorio) =>
+        relatorio.Consertar is [var primeiro, ..] ? (primeiro.Id, primeiro.Certeza, primeiro.Sinal) : ("nada", default, default);
+}

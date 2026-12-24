@@ -30,7 +30,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         Mapas(relatorio.Mapas);
 
         saida.WriteLine();
-        saida.WriteLine("* a diferença resistiu às tentativas de derrubar. ? parece diferença, mas ainda pode ser acaso.");
+        saida.WriteLine("* a margem de 95% fica de um lado só do zero. ? parece diferença, mas ainda pode ser acaso.");
         Paragrafo("Saldo é quanto suas kills e mortes mexeram na chance de o time vencer, em rounds a cada 100.", "");
     }
 
@@ -55,7 +55,8 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         Paragrafo(p.Frase);
         Paragrafo(
             $"{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
-            + $"Diferença entre {ComSinal(p.Unidade, p.MargemDaDiferenca.De)} e {ComSinal(p.Unidade, p.MargemDaDiferenca.Ate)}. "
+            + $"Diferença entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
+            + $"{(p.Unidade == UnidadeNaTela.Porcento ? " pontos" : "")}. "
             + $"{(p.Sinal == Sinal.Forte ? "Ganho" : "Custo")}: {Valor(UnidadeNaTela.Saldo, p.Custo)} a cada 100 rounds jogados.");
         Paragrafo($"Certeza {Nome(p.Certeza)}. {p.PorQueNaoMais}".TrimEnd());
 
@@ -173,11 +174,10 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         _ => "baixa",
     };
 
-    private static string ComSinal(UnidadeNaTela unidade, double valor) => ComSinal(valor, unidade);
-
     private static string ComSinal(double valor, UnidadeNaTela unidade)
     {
-        var texto = Valor(unidade, valor);
+        // Entre porcentagens a diferença é em pontos, e um "%" ali pareceria outra conta
+        var texto = Valor(unidade, valor).TrimEnd('%');
         return texto.Any(c => c is >= '1' and <= '9') && valor > 0 ? "+" + texto : texto;
     }
 

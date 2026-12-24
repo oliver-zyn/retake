@@ -35,7 +35,7 @@ internal static class Apoios
 
     /// <summary>Um candidato da mesma história, que por isso não vira outro ponto.</summary>
     public static Apoio DaMesmaHistoria(Avaliacao outro) => new(
-        $"{outro.Candidato.Nome} aponta para o mesmo lado." + RessalvaDe(outro.Comparacao),
+        $"{outro.Candidato.Nome}: a mesma história." + RessalvaDe(outro.Comparacao),
         outro.Valor,
         outro.Referencia,
         outro.RotuloDoValor,
