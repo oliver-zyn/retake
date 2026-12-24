@@ -14,7 +14,7 @@ function placar({ vitorias, derrotas, empates }: Mapa): string {
 }
 
 /** Só para ler: sem cor de forte ou fraco, porque melhor e pior mapa aqui são dado, não julgamento. */
-export function Mapas({ mapas }: { mapas: Dados }) {
+export function Mapas({ mapas, nota = '' }: { mapas: Dados; nota?: string }) {
   const lista = mapas.lista.filter(m => jogadas(m) > 0);
   if (lista.length === 0) return null;
 
@@ -24,10 +24,11 @@ export function Mapas({ mapas }: { mapas: Dados }) {
     { rotulo: 'Pior', mapa: achar(mapas.pior) },
   ].flatMap(({ rotulo, mapa }) => (mapa ? [{ rotulo, mapa }] : []));
   const maisJogado = Math.max(...lista.map(jogadas));
+  const porque = mapas.faltam ?? 'Ainda não dá para dizer qual é o melhor e qual é o pior.';
   const temEmpate = lista.some(m => m.empates > 0);
 
   return (
-    <Secao titulo="Mapas" nota={destaques.length === 0 && 'Ainda não dá para dizer qual é o melhor e qual é o pior.'}>
+    <Secao titulo="Mapas" nota={destaques.length === 0 ? `${nota} ${porque}`.trim() : nota}>
       {destaques.length > 0 && (
         <ul className={estilo.destaques}>
           {destaques.map(({ rotulo, mapa }) => (

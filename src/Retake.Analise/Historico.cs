@@ -21,6 +21,9 @@ public sealed class Historico
     private readonly PartidaDoHistorico[] _partidas;
     private readonly Dictionary<Recorte, Serie?[]> _series = [];
 
+    /// <summary>De onde saem as somas, quando este é só o fim de outro.</summary>
+    private readonly Historico? _inteiro;
+
     private Historico(PartidaDoHistorico[] partidas, JogadorId jogador)
     {
         _jogador = jogador;
@@ -35,6 +38,15 @@ public sealed class Historico
 
         for (var i = 0; i < _partidas.Length; i++)
             Somar(i, linhas[i]);
+    }
+
+    private Historico(Historico inteiro, int ultimas)
+    {
+        _inteiro = inteiro;
+        _jogador = inteiro._jogador;
+        _partidas = inteiro._partidas[^ultimas..];
+        Lugares = inteiro.Lugares;
+        Chances = inteiro.Chances;
     }
 
     /// <summary>Em ordem de data.</summary>
@@ -59,14 +71,20 @@ public sealed class Historico
         return new Historico([.. ComPosicaoNaSessao(doJogador, jogador).Where(p => p.Dados.Ranked)], jogador);
     }
 
+    /// <summary>
+    /// Só as últimas partidas, sem reler nem somar nada. A posição na sessão e a tabela de chances continuam as do histórico
+    /// inteiro: a terceira partida do dia não vira a primeira por ser a mais velha que sobrou.
+    /// </summary>
+    internal Historico Ultimas(int quantas) => new(this, quantas);
+
     /// <param name="filtro">Quais partidas analisar. Sem ele, todas.</param>
     public Resultado Analisar(Func<PartidaDoHistorico, bool>? filtro = null)
     {
         int[] escolhidas = [.. Enumerable.Range(0, _partidas.Length).Where(i => filtro is null || filtro(_partidas[i]))];
         var reguas = new Reguas(_partidas, new Sorteio(escolhidas, _partidas.Length));
 
-        var medicoes = _series
-            .SelectMany(recorte => Metricas.Todas.Select(m => (Recorte: recorte.Key, Metrica: m, Serie: SerieDe(m, recorte.Key))))
+        var medicoes = (_inteiro ?? this)._series.Keys
+            .SelectMany(recorte => Metricas.Todas.Select(m => (Recorte: recorte, Metrica: m, Serie: SerieDe(m, recorte))))
             .Where(x => x.Serie is not null)
             .AsParallel()
             .AsOrdered()
@@ -78,8 +96,9 @@ public sealed class Historico
     }
 
     /// <summary>Nula quando ninguém tem amostra dessa métrica nesse recorte.</summary>
-    internal Serie? SerieDe(Metrica metrica, Recorte recorte) =>
-        _series.GetValueOrDefault(recorte)?[IndiceDaMedida[metrica]];
+    internal Serie? SerieDe(Metrica metrica, Recorte recorte) => _inteiro is null
+        ? _series.GetValueOrDefault(recorte)?[IndiceDaMedida[metrica]]
+        : _inteiro.SerieDe(metrica, recorte)?.Ultimas(_partidas.Length);
 
     private static IEnumerable<PartidaDoHistorico> ComPosicaoNaSessao(IEnumerable<Partida> emOrdem, JogadorId jogador)
     {

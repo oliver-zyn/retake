@@ -1,0 +1,43 @@
+.opcoes {
+  display: grid;
+  /* Em letras, e não em px: com o texto aumentado, as opções descem em vez de vazar. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: var(--e-2);
+  max-width: 46em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcoes label {
+  display: flex;
+  gap: var(--e-2);
+  align-items: center;
+  min-height: 48px;
+  padding: var(--e-2) var(--e-3);
+  border: 1px solid var(--cor-contorno);
+  cursor: pointer;
+}
+
+.opcoes label:hover {
+  background: var(--cor-plano-alto);
+}
+
+.opcoes label:has(:checked) {
+  border-color: var(--cor-texto);
+  background: var(--cor-plano-alto);
+  box-shadow: inset 0 0 0 1px var(--cor-texto);
+  font-weight: 600;
+}
+
+.opcoes input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--cor-texto);
+}
+
+.resumo {
+  margin: var(--e-5) 0 var(--e-2);
+}

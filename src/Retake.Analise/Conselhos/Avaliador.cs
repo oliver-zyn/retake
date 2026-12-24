@@ -3,11 +3,20 @@ namespace Retake.Analise.Conselhos;
 /// <summary>Mede os candidatos, tenta derrubar cada um e diz com que certeza os que ficaram podem ser ditos.</summary>
 internal sealed class Avaliador(Banca banca)
 {
+    /// <param name="candidatos">Todos contam no desconto por ter procurado muito.</param>
+    /// <param name="interessa">Quais julgar, que é a parte demorada. Sem ele, todos.</param>
     /// <returns>Só os que têm amostra para julgar, inclusive os que caíram.</returns>
-    public IReadOnlyList<Avaliacao> Avaliar(IEnumerable<Candidato> candidatos)
+    public IReadOnlyList<Avaliacao> Avaliar(IEnumerable<Candidato> candidatos, Func<Candidato, bool>? interessa = null)
     {
         var medidos = candidatos.Where(banca.TemAmostra).AsParallel().AsOrdered().Select(Medir).OfType<Avaliacao>().ToArray();
-        return [.. medidos.AsParallel().AsOrdered().Select(a => Julgar(a with { Testados = medidos.Length }))];
+        return
+        [
+            .. medidos
+                .Where(a => interessa is null || interessa(a.Candidato))
+                .AsParallel()
+                .AsOrdered()
+                .Select(a => Julgar(a with { Testados = medidos.Length })),
+        ];
     }
 
     private Avaliacao? Medir(Candidato candidato)

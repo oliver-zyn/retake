@@ -10,13 +10,11 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
 
     private static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
 
-    public void Imprimir(Relatorio relatorio)
+    /// <param name="relatorio">O de todas as partidas.</param>
+    /// <param name="corte">De onde tirar os números. Nulo para os de todas.</param>
+    public void Imprimir(Relatorio relatorio, Corte? corte = null)
     {
-        var a = relatorio.Amostra;
-        var elos = a.EloMenor == a.EloMaior ? a.EloMenor : $"{a.EloMenor} a {a.EloMaior}";
-        saida.WriteLine(string.Create(
-            Brasil,
-            $"{a.Partidas} partidas ranked, {a.Rounds:N0} rounds, {a.Vitorias} vitórias. De {a.De:dd/MM/yyyy} a {a.Ate:dd/MM/yyyy}. {elos}."));
+        Amostra(relatorio.Amostra);
         saida.WriteLine();
         Paragrafo(relatorio.Resumo, "");
 
@@ -24,11 +22,30 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             Pontos("CONSERTE PRIMEIRO", relatorio.Consertar, "Nada a consertar.");
 
         Pontos("CONTINUE FAZENDO", relatorio.Manter, "Nada se separou do acaso ainda.");
-        MelhorArma(relatorio.MelhorArma);
-        Mira(relatorio.Mira);
-        Mapas(relatorio.Mapas);
-        Numeros(relatorio.Numeros);
-        Explicacoes(relatorio.Explicacoes);
+        if (corte is not null)
+        {
+            Secao($"ÚLTIMAS {corte.Partidas} PARTIDAS");
+            Paragrafo(relatorio.Filtro.Nota, "");
+            Amostra(corte.Amostra);
+            Paragrafo(corte.Resumo, "");
+        }
+
+        Numeros(corte?.Numeros ?? relatorio.Numeros, corte?.NumerosQueFaltam);
+        MelhorArma(corte?.MelhorArma ?? relatorio.MelhorArma);
+        Mira(corte?.Mira ?? relatorio.Mira);
+        Mapas(corte?.Mapas ?? relatorio.Mapas);
+        Explicacoes([
+            .. corte?.Explicacoes ?? [],
+            .. relatorio.Explicacoes.Where(e => corte is null || relatorio.Numeros.All(n => n.Id != e.Id)),
+        ]);
+    }
+
+    private void Amostra(AmostraDoRelatorio a)
+    {
+        var elos = a.EloMenor == a.EloMaior ? a.EloMenor : $"{a.EloMenor} a {a.EloMaior}";
+        saida.WriteLine(string.Create(
+            Brasil,
+            $"{a.Partidas} partidas ranked, {a.Rounds:N0} rounds, {a.Vitorias} vitórias. De {a.De:dd/MM/yyyy} a {a.Ate:dd/MM/yyyy}. {elos}."));
     }
 
     private void Pontos(string titulo, IReadOnlyList<Ponto> pontos, string seNaoHouver)
@@ -85,7 +102,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             Paragrafo($"Treino: {treino.Titulo}. {treino.Frase}");
     }
 
-    private void Numeros(IReadOnlyList<Numero> numeros)
+    private void Numeros(IReadOnlyList<Numero> numeros, string? faltam)
     {
         Secao("NÚMEROS");
         saida.WriteLine($"{"",-16}{"você",8}{"outros",9}");
@@ -93,7 +110,12 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         {
             saida.WriteLine($"{n.Nome,-16}{Valor(n.Unidade, n.Valor),8}{Valor(n.Unidade, n.Outros),9}   {n.Veredito}. {n.Significado}");
             Paragrafo(n.Detalhe, new string(' ', 36));
+            if (n.Sempre is { } sempre)
+                Paragrafo($"Em todas: {Valor(n.Unidade, sempre.Valor)}. {sempre.Veredito}. {sempre.Detalhe}", new string(' ', 36));
         }
+
+        if (faltam is not null)
+            Paragrafo(faltam, "");
     }
 
     private void Explicacoes(IReadOnlyList<Explicacao> explicacoes)
@@ -129,7 +151,6 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         saida.WriteLine($"HS% de cada arma. Média de comparação: {mira.Elo}.");
         if (mira.Armas.Count == 0)
             saida.WriteLine("Ainda não há kills bastantes com Vandal, Phantom, Guardian ou Sheriff.");
-
         else
             Paragrafo("Dos tiros que acertaram quem você matou com a arma, quantos foram na cabeça.", "");
 
@@ -140,6 +161,9 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
                 + string.Create(Brasil, $"{a.Kills:N0} kills."));
             Paragrafo(a.Detalhe, new string(' ', 36));
         }
+
+        if (mira.Faltam is not null)
+            Paragrafo(mira.Faltam, "");
     }
 
     private void Mapas(Mapas mapas)
@@ -151,6 +175,9 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             var empates = m.Empates > 0 ? $"{m.Empates}E" : "";
             saida.WriteLine($"{m.Mapa,-16}{m.Vitorias,3}V {m.Derrotas,3}D {empates,3}  {nota}".TrimEnd());
         }
+
+        if (mapas.Faltam is not null)
+            Paragrafo(mapas.Faltam, "");
     }
 
     private void Secao(string titulo)

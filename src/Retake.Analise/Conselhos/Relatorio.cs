@@ -54,7 +54,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 2;
+    public int Versao { get; } = 3;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -79,6 +79,38 @@ public sealed record Relatorio
     public required Mapas Mapas { get; init; }
 
     /// <summary>O que quer dizer cada número e cada palavra que as telas usam.</summary>
+    public required IReadOnlyList<Explicacao> Explicacoes { get; init; }
+
+    /// <summary>Os números só das últimas partidas. Já vêm prontos: trocar de corte não pede nada ao servidor.</summary>
+    public required Filtro Filtro { get; init; }
+}
+
+/// <param name="Nota">Até onde o filtro vale, e que os conselhos não mudam com ele.</param>
+/// <param name="Cortes">Do maior para o menor. Só os que têm menos partidas que o relatório: vazio com 20.</param>
+public sealed record Filtro(string Nota, IReadOnlyList<Corte> Cortes);
+
+/// <summary>O que se lê do relatório, só com as últimas partidas. Os mínimos de cada parte são os mesmos.</summary>
+public sealed record Corte
+{
+    public required int Partidas { get; init; }
+
+    public required AmostraDoRelatorio Amostra { get; init; }
+
+    /// <summary>O que mudou em relação a todas as partidas.</summary>
+    public required string Resumo { get; init; }
+
+    public required IReadOnlyList<Numero> Numeros { get; init; }
+
+    /// <summary>Quais números ficaram sem amostra. Nulo quando nenhum ficou.</summary>
+    public required string? NumerosQueFaltam { get; init; }
+
+    public required MelhorArma MelhorArma { get; init; }
+
+    public required Mira Mira { get; init; }
+
+    public required Mapas Mapas { get; init; }
+
+    /// <summary>Só as dos números, com os exemplos destas partidas.</summary>
     public required IReadOnlyList<Explicacao> Explicacoes { get; init; }
 }
 
@@ -166,6 +198,7 @@ public sealed record Treino(string Titulo, string Frase);
 /// <param name="Veredito">O lado em palavras: "Na média", "Ainda não dá para dizer".</param>
 /// <param name="Detalhe">A margem de erro em uma frase.</param>
 /// <param name="Unidade">Como escrever os números.</param>
+/// <param name="Sempre">O mesmo número em todas as partidas. Só nos cortes.</param>
 public sealed record Numero(
     string Id,
     string Nome,
@@ -177,7 +210,14 @@ public sealed record Numero(
     Sinal Sinal,
     string Veredito,
     string Detalhe,
-    UnidadeNaTela Unidade);
+    UnidadeNaTela Unidade,
+    Sempre? Sempre);
+
+/// <param name="Valor">Em todas as partidas.</param>
+/// <param name="Sinal">Forte se melhorou, fraco se piorou, igual se a diferença pode ser acaso.</param>
+/// <param name="Veredito">"Melhorou", "Piorou" ou "Igual ao de sempre".</param>
+/// <param name="Detalhe">A margem da diferença em uma frase.</param>
+public sealed record Sempre(double Valor, Sinal Sinal, string Veredito, string Detalhe);
 
 /// <param name="Id">O do número, ou "saldo", "certeza" e "sessao".</param>
 /// <param name="Nome">A palavra explicada.</param>
@@ -206,7 +246,8 @@ public sealed record ArmaNoDuelo(string Arma, int Duelos, double? Taxa, double? 
 
 /// <param name="Elo">Contra quem as armas são comparadas.</param>
 /// <param name="Armas">Só as que ele usou em partidas bastantes para ter margem de erro.</param>
-public sealed record Mira(string Elo, IReadOnlyList<MiraDaArma> Armas);
+/// <param name="Faltam">Nos cortes, as armas que têm taxa em todas as partidas e nestas não.</param>
+public sealed record Mira(string Elo, IReadOnlyList<MiraDaArma> Armas, string? Faltam);
 
 public sealed record MiraDaArma(
     string Arma,
@@ -221,6 +262,7 @@ public sealed record MiraDaArma(
 /// <param name="Lista">Do melhor para o pior.</param>
 /// <param name="Melhor">Nulo se menos de dois mapas têm partidas bastantes ou se todos empatam.</param>
 /// <param name="Pior">Nulo nos mesmos casos.</param>
-public sealed record Mapas(IReadOnlyList<ResultadoNoMapa> Lista, string? Melhor, string? Pior);
+/// <param name="Faltam">Nos cortes, por que não há melhor nem pior quando em todas as partidas há.</param>
+public sealed record Mapas(IReadOnlyList<ResultadoNoMapa> Lista, string? Melhor, string? Pior, string? Faltam);
 
 public sealed record ResultadoNoMapa(string Mapa, int Vitorias, int Derrotas, int Empates);

@@ -119,11 +119,14 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
   test(`${tela}: teclado passa por todos os controles, com foco visível e alvo de 44 px`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await abrir(page, endereco);
+    // De um grupo de opções o Tab para só na marcada: entre elas quem anda são as setas.
     const total = await page.evaluate(
       () =>
-        [...document.querySelectorAll('a, button:enabled, input, summary, [tabindex="0"]')].filter(e =>
-          e.checkVisibility(),
-        ).length,
+        [
+          ...document.querySelectorAll(
+            'a, button:enabled, input:not([type="radio"]), input:checked[type="radio"], summary, [tabindex="0"]',
+          ),
+        ].filter(e => e.checkVisibility()).length,
     );
     let vistos = 0;
     for (let i = 0; i < total; i++) {
@@ -131,7 +134,7 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
       const foco = await page.evaluate(() => {
         const e = document.activeElement;
         if (!e || e === document.body) return null;
-        const alvo = e.matches('input[type="checkbox"]') ? (e.closest('label') ?? e) : e;
+        const alvo = e.matches('input[type="checkbox"], input[type="radio"]') ? (e.closest('label') ?? e) : e;
         const novo = !e.hasAttribute('data-visto');
         e.setAttribute('data-visto', '');
         return {
@@ -194,6 +197,41 @@ for (const width of [360, 1280]) {
   }
 }
 
+for (const tela of ['relatorio', 'relatorio-longo', 'poucas'] as const) {
+  test(`${tela}: só com as últimas 20, também cabe e se lê`, async ({ page }) => {
+    await abrir(page, TELAS[tela]);
+    await page.getByRole('radio', { name: 'Últimas 20' }).check();
+    await expect(page.getByRole('region', { name: 'Mapas' })).toContainText('Últimas 20 partidas.');
+    await page.evaluate(() => document.querySelectorAll('details').forEach(d => (d.open = true)));
+    for (const width of LARGURAS) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await page.evaluate(problemasDeLayout), `${width} px`).toEqual([]);
+    }
+    expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+  });
+}
+
+test('o filtro troca pelas setas em 360 px, e recarregar não perde a escolha', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await abrir(page, TELAS.relatorio);
+  await page.getByRole('radio', { name: 'Todas as 180' }).focus();
+  for (const quantas of [100, 50, 20]) {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('radio', { name: `Últimas ${quantas}` })).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Escolha as partidas' }).getByRole('status')).toContainText(
+      `${quantas} partidas`,
+    );
+  }
+  const alturas = await page
+    .getByRole('group', { name: 'De quais partidas mostrar os números' })
+    .locator('label')
+    .evaluateAll(rotulos => rotulos.map(r => r.getBoundingClientRect().height));
+  expect(Math.min(...alturas)).toBeGreaterThanOrEqual(44);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Últimas 20' })).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Números principais' })).toContainText('Últimas 20 partidas.');
+});
+
 test('as barras dos mapas começam todas no mesmo ponto', async ({ page }) => {
   await abrir(page, TELAS.relatorio);
   for (const width of [390, 1280]) {
@@ -223,6 +261,7 @@ test('sem redução de movimento o plano vermelho abre; com ela, aparece na hora
 test('texto a 200% continua cabendo no celular e no computador', async ({ page }) => {
   await abrir(page, TELAS['relatorio-longo']);
   await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await page.getByRole('radio', { name: 'Últimas 20' }).check();
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect.soft(await page.evaluate(problemasDeLayout), `${width} px`).toEqual([]);

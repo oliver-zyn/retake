@@ -89,7 +89,8 @@ internal static class Resumos
                     a.Avaliacao.Sinal,
                     Vereditos.De(a.Avaliacao.Sinal),
                     Vereditos.Detalhe(a.Avaliacao.Sinal, a.Avaliacao.MargemNaTela, a.Avaliacao.Unidade))),
-            ]);
+            ],
+            null);
     }
 
     public static Mapas DosMapas(Historico historico)
@@ -108,7 +109,7 @@ internal static class Resumos
 
         var julgados = lista.Where(m => Partidas(m) >= MinimoNoMapa).ToArray();
         var haDiferenca = julgados.Length > 0 && Aproveitamento(julgados[0]) > Aproveitamento(julgados[^1]);
-        return new Mapas(lista, haDiferenca ? julgados[0].Mapa : null, haDiferenca ? julgados[^1].Mapa : null);
+        return new Mapas(lista, haDiferenca ? julgados[0].Mapa : null, haDiferenca ? julgados[^1].Mapa : null, null);
     }
 
     private static int Partidas(ResultadoNoMapa mapa) => mapa.Vitorias + mapa.Derrotas + mapa.Empates;

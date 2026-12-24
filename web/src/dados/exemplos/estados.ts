@@ -48,6 +48,9 @@ const CHAVES_DE_TEXTO = new Set([
   'comoContamos',
   'oQueE',
   'exemplo',
+  'nota',
+  'faltam',
+  'numerosQueFaltam',
 ]);
 
 /** Alonga só o que a análise escreve; número, id e nome de mapa ou arma ficam como estão. */
@@ -78,8 +81,9 @@ const vazio: Relatorio = {
   manter: [],
   numeros: [],
   melhorArma: poucas.melhorArma,
-  mira: { elo: 'Platinum 3', armas: [] },
-  mapas: { lista: [], melhor: null, pior: null },
+  mira: { elo: 'Platinum 3', armas: [], faltam: null },
+  mapas: { lista: [], melhor: null, pior: null, faltam: null },
+  filtro: { ...completo.filtro, cortes: [] },
 };
 
 const ESTADOS: Record<string, () => Painel | Promise<never>> = {

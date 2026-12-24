@@ -53,6 +53,19 @@ internal sealed class Banca
     public Comparacao? CompararSo(Func<int, bool> partidas, Metrica metrica, Recorte recorte, Regua regua) =>
         Comparar(ReguasCom(partidas, sorteios: 0), metrica, recorte, regua);
 
+    /// <summary>
+    /// Ele nas últimas partidas contra ele em todas. O sorteio é um só para os dois lados: as últimas também estão no todo, e a
+    /// margem fica de um lado do zero exatamente quando a diferença para as mais antigas ficaria.
+    /// </summary>
+    public Comparacao? CompararAsUltimas(int quantas, Metrica metrica)
+    {
+        if (Serie(metrica, Recorte.Geral) is not { } serie)
+            return null;
+
+        var antigas = Historico.Partidas.Count - quantas;
+        return _reguas.Comparar([.. serie.Jogador.Select((r, i) => i < antigas ? Razao.SemAmostra : r)], serie.Jogador);
+    }
+
     /// <summary>Quanto ele fez além dos outros nove no recorte, com a margem desse valor.</summary>
     public Comparacao? Vantagem(Metrica metrica, Recorte recorte) =>
         Serie(metrica, recorte) is { } serie ? _reguas.SoAVantagem(serie) : null;

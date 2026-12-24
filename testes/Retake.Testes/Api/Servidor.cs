@@ -59,6 +59,14 @@ internal sealed class Servidor : IAsyncDisposable
 
     public IEnumerable<string> Pastas => new DirectoryInfo(Path.Combine(Dados, "jogadores")).EnumerateDirectories().Select(p => p.Name);
 
+    /// <summary>O que havia no disco e o que o programa disse, para uma falha que só aparece de vez em quando se explicar.</summary>
+    public string Retrato()
+    {
+        var falas = Log.Where(l => !l.StartsWith("Trace", StringComparison.Ordinal) && !l.StartsWith("Debug", StringComparison.Ordinal));
+        var arquivos = Arquivos.Where(a => !a.Contains("/partidas/", StringComparison.Ordinal));
+        return $"No disco: {string.Join(", ", arquivos)}\n{string.Join('\n', falas.TakeLast(40))}";
+    }
+
     /// <summary>De que posição do histórico veio cada página, na ordem.</summary>
     public int[] Paginas(int depoisDe = 0) =>
         [.. Henrik.Consultas.Skip(depoisDe).Where(c => c.Tipo == "partidas" && c.Codigo == 200).Select(c => c.Inicio)];
@@ -233,7 +241,7 @@ internal sealed class Navegador : IDisposable
 
     public void Dispose() => _http.Dispose();
 
-    private static async Task<Resposta> Tentar(Func<Task<Resposta>> perguntar, Func<Resposta, bool> chegou)
+    private async Task<Resposta> Tentar(Func<Task<Resposta>> perguntar, Func<Resposta, bool> chegou)
     {
         var limite = DateTime.UtcNow + Paciencia;
         while (true)
@@ -242,7 +250,9 @@ internal sealed class Navegador : IDisposable
             if (chegou(resposta))
                 return resposta;
 
-            Assert.True(DateTime.UtcNow < limite, $"Não chegou. A última resposta: {resposta.Texto[..Math.Min(400, resposta.Texto.Length)]}");
+            if (DateTime.UtcNow >= limite)
+                Assert.Fail($"Não chegou. A última resposta: {resposta.Texto[..Math.Min(400, resposta.Texto.Length)]}\n{_servidor.Retrato()}");
+
             await Task.Delay(20, Parar);
         }
     }

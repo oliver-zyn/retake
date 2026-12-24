@@ -56,20 +56,30 @@ public sealed class LimiteDeConsultasTestes : IAsyncLifetime
         Conferir(_api.Consultas, porMinuto: 30);
     }
 
-    [Fact]
-    public async Task A_estimativa_acompanha_o_que_a_busca_leva()
+    /// <summary>O atraso é de verdade e só vem depois da estimativa, como quando outro programa ocupa a máquina no meio.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    public async Task A_estimativa_acompanha_o_que_a_busca_leva(int milissegundosDeAtraso)
     {
+        var atraso = 0;
+        _api.Interferir = async (_, _) =>
+        {
+            await Task.Delay(atraso, Parar);
+            return false;
+        };
         _api.ComLimite = true;
         _api.CustoDaPagina = 4;
         _api.CriarOco("Fulano de Tal#BR1", 400);
         var conta = (await _cliente.AcharConta(Nick, Parar))!;
         for (var i = 0; i < 8; i++)
-            await _relogio.Correr(_cliente.BaixarPagina(conta, i * 10, Parar));
+            await _relogio.CorrerSoAsEsperas(_cliente.BaixarPagina(conta, i * 10, Parar), TimeSpan.FromMinutes(2));
 
         var estimado = _cliente.Estimar(20);
+        atraso = milissegundosDeAtraso;
         var comeco = _relogio.GetUtcNow();
         for (var i = 8; i < 28; i++)
-            await _relogio.Correr(_cliente.BaixarPagina(conta, i * 10, Parar));
+            await _relogio.CorrerSoAsEsperas(_cliente.BaixarPagina(conta, i * 10, Parar), TimeSpan.FromMinutes(2));
 
         var levou = _relogio.GetUtcNow() - comeco;
         Assert.InRange(estimado / levou, 0.6, 1.6);

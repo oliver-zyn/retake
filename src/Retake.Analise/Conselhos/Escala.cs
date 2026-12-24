@@ -66,6 +66,10 @@ internal static class Escala
         return (arredondado == 0 ? 0 : arredondado).ToString("N" + casas, Brasil);
     }
 
+    /// <summary>"ADR, K/D e HS%".</summary>
+    public static string Lista(IReadOnlyList<string> nomes) =>
+        nomes.Count < 2 ? string.Concat(nomes) : $"{string.Join(", ", nomes.SkipLast(1))} e {nomes[^1]}";
+
     private static int Casas(UnidadeNaTela unidade) => unidade switch
     {
         UnidadeNaTela.Inteiro => 0,

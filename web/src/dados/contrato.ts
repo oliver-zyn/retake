@@ -8,8 +8,8 @@ export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 2;
-  amostra: { partidas: number; rounds: number; vitorias: number; de: string; ate: string; eloMenor: string; eloMaior: string };
+  versao: 3;
+  amostra: Amostra;
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
   faltamParaConselhos: number;
@@ -23,6 +23,40 @@ export interface Relatorio {
   melhorArma: MelhorArma;
   mira: Mira;
   mapas: Mapas;
+  explicacoes: Explicacao[];
+  filtro: Filtro;
+}
+
+export interface Amostra {
+  partidas: number;
+  rounds: number;
+  vitorias: number;
+  de: string;
+  ate: string;
+  eloMenor: string;
+  eloMaior: string;
+}
+
+/** Os números só das últimas partidas. Vêm todos com o relatório: trocar de corte não pede nada ao servidor. */
+export interface Filtro {
+  /** Até onde o filtro vale, e que os conselhos não mudam com ele. */
+  nota: string;
+  /** Do maior para o menor, 100, 50 e 20: só os que têm menos partidas que o relatório. */
+  cortes: Corte[];
+}
+
+export interface Corte {
+  partidas: number;
+  amostra: Amostra;
+  /** O que mudou em relação a todas as partidas. */
+  resumo: string;
+  numeros: Numero[];
+  /** Quais números ficaram sem amostra. Nulo quando nenhum ficou. */
+  numerosQueFaltam: string | null;
+  melhorArma: MelhorArma;
+  mira: Mira;
+  mapas: Mapas;
+  /** Só as dos números, com os exemplos destas partidas. */
   explicacoes: Explicacao[];
 }
 
@@ -88,6 +122,8 @@ export interface Numero {
   /** A margem de erro em uma frase. */
   detalhe: string;
   unidade: Unidade;
+  /** O mesmo número em todas as partidas. Só nos cortes. Aqui forte é melhorou, fraco é piorou e igual pode ser acaso. */
+  sempre: { valor: number; sinal: Sinal; veredito: string; detalhe: string } | null;
 }
 
 /** Com que arma ele ganha mais duelos contra arma forte. Só para ler: não entra na ordem do que consertar. */
@@ -108,6 +144,8 @@ export interface MelhorArma {
 export interface Mira {
   elo: string; // contra quem se compara: "Ascendant 3"
   armas: { arma: string; valor: number; media: number; margemDaDiferenca: Margem; kills: number; sinal: Sinal; veredito: string; detalhe: string }[];
+  /** Nos cortes, as armas que têm taxa em todas as partidas e nestas não. */
+  faltam: string | null;
 }
 
 /** Só para ler, sem conselho. Do melhor para o pior. */
@@ -116,6 +154,8 @@ export interface Mapas {
   /** Nulos se nenhum mapa tem partidas bastantes ou se todos empatam. */
   melhor: string | null;
   pior: string | null;
+  /** Nos cortes, por que não há melhor nem pior quando em todas as partidas há. */
+  faltam: string | null;
 }
 
 export interface Progresso {

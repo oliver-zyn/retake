@@ -33,6 +33,47 @@ internal static class Numeros
         return [.. Todos.Where(n => avaliacoes.ContainsKey(n.Id)).Select(n => Montar(avaliacoes[n.Id], n.Significado, n.Unidade))];
     }
 
+    /// <summary>
+    /// Os das últimas partidas, cada um ao lado do que ele é em todas. Só diz que mudou quando a margem da diferença fica de um
+    /// lado do zero e a diferença aparece no número escrito.
+    /// </summary>
+    /// <param name="avaliador">O das últimas partidas.</param>
+    /// <param name="todas">A banca de todas.</param>
+    /// <param name="quantas">Quantas são as últimas.</param>
+    public static IReadOnlyList<Numero> MontarAoLadoDeSempre(Avaliador avaliador, Banca todas, int quantas) =>
+    [
+        .. Montar(avaliador).Select(n => n with { Sempre = Comparar(n, Todos.Single(t => t.Id == n.Id).Metrica, todas, quantas) }),
+    ];
+
+    /// <summary>Os que têm amostra em todas as partidas, mas não nas últimas.</summary>
+    public static string? QueFaltam(IReadOnlyList<Numero> nasUltimas, IReadOnlyList<Numero> emTodas)
+    {
+        string[] faltam = [.. emTodas.Where(n => nasUltimas.All(u => u.Id != n.Id)).Select(n => n.Nome)];
+        return faltam.Length == 0 ? null : $"Faltam partidas para dizer: {Escala.Lista(faltam)}.";
+    }
+
+    private static Sempre? Comparar(Numero numero, Metrica metrica, Banca todas, int quantas)
+    {
+        if (todas.CompararAsUltimas(quantas, metrica) is not { Margem: { } crua } comparacao)
+            return null;
+
+        var antigas = todas.Historico.Partidas.Count - quantas;
+        var margem = crua.Vezes(numero.Unidade.Fator());
+        var deTodas = comparacao.Referencia * numero.Unidade.Fator();
+        var aparece = numero.Unidade.Arredondar(numero.Valor) != numero.Unidade.Arredondar(deTodas);
+        var mudou = antigas >= Banca.MinimoDePartidas && margem.SeparaDoAcaso && aparece;
+        var sinal = !mudou ? Sinal.Igual : margem.De > 0 == numero.MaiorEMelhor ? Sinal.Forte : Sinal.Fraco;
+        return new Sempre(
+            deTodas,
+            sinal,
+            Vereditos.DeSempre(sinal),
+            antigas < Banca.MinimoDePartidas
+                ? $"Só {(antigas == 1 ? "1 partida fica" : $"{antigas} partidas ficam")} de fora destas {quantas}: é pouco para ver mudança."
+                : margem.SeparaDoAcaso && !aparece
+                    ? "A diferença para o de sempre é pequena demais para aparecer no número."
+                    : Vereditos.DetalheDeSempre(sinal, margem, numero.Unidade));
+    }
+
     private static Numero Montar(Avaliacao a, string significado, UnidadeNaTela unidade) => new(
         a.Candidato.Id,
         a.Candidato.Nome,
@@ -44,5 +85,6 @@ internal static class Numeros
         a.Sinal,
         Vereditos.De(a.Sinal, a.Candidato.MaiorEMelhor),
         Vereditos.Detalhe(a.Sinal, a.Margem.Vezes(unidade.Fator()), unidade),
-        unidade);
+        unidade,
+        null);
 }

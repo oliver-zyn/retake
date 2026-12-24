@@ -29,14 +29,17 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     public void Abrir()
     {
         disco.Abrir();
+        var semFicha = 0;
         foreach (var pasta in new DirectoryInfo(disco.Raiz).EnumerateDirectories())
         {
             var doJogador = new PastaDoJogador(pasta.FullName, disco);
             if (doJogador.LerFicha() is { } ficha)
                 Guardar(new Acompanhado(pasta.Name, doJogador, ficha));
+            else
+                semFicha++;
         }
 
-        Abertos(_porId.Count, disco.Usado / Limites.Mega);
+        Abertos(_porId.Count, semFicha, disco.Usado / Limites.Mega);
     }
 
     public bool Achar(Nick nick, [NotNullWhen(true)] out Acompanhado? jogador)
@@ -171,6 +174,6 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
         IReadOnlyList<Autorizacao> antigas, IReadOnlyDictionary<string, DateTimeOffset> novas) =>
         [.. antigas.Where(a => !novas.ContainsKey(a.Navegador)), .. novas.Select(n => new Autorizacao(n.Key, n.Value))];
 
-    [LoggerMessage(LogLevel.Information, "{Jogadores} jogadores guardados, {Megas} MB em disco")]
-    private partial void Abertos(int jogadores, long megas);
+    [LoggerMessage(LogLevel.Information, "{Jogadores} jogadores guardados, {SemFicha} pastas sem ficha legível, {Megas} MB em disco")]
+    private partial void Abertos(int jogadores, int semFicha, long megas);
 }

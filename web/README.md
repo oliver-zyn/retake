@@ -50,7 +50,7 @@ npm run e2e
 `npm run e2e` usa o Chrome instalado e o SDK do .NET 10, e precisa do `build` antes. Ele percorre o caminho completo no
 que vai para o ar, com o servidor de verdade e uma HenrikDev de mentira, e abre cada estado de 360 a 1920 px, atrás de
 rolagem lateral, texto cortado ou sobreposto, contraste baixo, foco invisível e erro no console. Também abre cada
-explicação com mouse, toque e teclado. As portas são a 3283, a 3284 e a 13294; com `PORTA_E2E=3383`, por exemplo, viram
+explicação com mouse, toque e teclado, e troca o filtro das últimas partidas. As portas são a 3283, a 3284 e a 13294; com `PORTA_E2E=3383`, por exemplo, viram
 3383, 3384 e 13394.
 
 `npm run peso` falha se a primeira abertura do relatório passar de 200 KB comprimidos ou se um exemplo for parar no pacote.
@@ -63,6 +63,7 @@ explicação com mouse, toque e teclado. As portas são a 3283, a 3284 e a 13294
 | `src/dados/contrato.ts`        | o que o servidor responde; os testes dele leem este arquivo     |
 | `src/dados/api.ts`             | os pedidos ao servidor                                          |
 | `src/dados/exemplos`           | os exemplos e os estados do desenvolvimento                     |
+| `src/filtro.ts`                | a escolha das últimas partidas, guardada na aba                 |
 | `src/estilo/tema.css`          | cores, tamanhos e espaços; nenhuma cor aparece solta fora daqui |
 | `src/componentes`, `src/telas` | as peças e as páginas, cada uma com o seu CSS                   |
 

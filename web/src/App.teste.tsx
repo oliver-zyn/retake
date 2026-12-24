@@ -1,8 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { Recusada, type Consulta, type Fonte, type Painel, type Relatorio } from './dados';
+import { Recusada, type Consulta, type Corte, type Fonte, type Painel, type Relatorio } from './dados';
 import { abrir, emDia } from './dados/exemplos/estados';
 import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
 
@@ -151,10 +151,11 @@ describe('relatório', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
       'Depois disso',
       'Continue fazendo',
+      'Escolha as partidas',
+      'Números principais',
       'Vandal ou Phantom?',
       'Mira por arma',
       'Mapas',
-      'Números principais',
     ]);
   });
 
@@ -245,7 +246,10 @@ describe('mapas e mira', () => {
       { mapa: 'Ascent', vitorias: 6, derrotas: 3, empates: 1 },
       { mapa: 'Sunset', vitorias: 1, derrotas: 4, empates: 0 },
     ];
-    await abrirEm('/relatorio', fonteCom(pronta({ ...completo, mapas: { lista, melhor: null, pior: null } })));
+    await abrirEm(
+      '/relatorio',
+      fonteCom(pronta({ ...completo, mapas: { lista, melhor: null, pior: null, faltam: null } })),
+    );
     const barras = secao('Mapas')
       .getAllByRole('listitem')
       .map(li => li.querySelector<HTMLElement>('.barra'));
@@ -273,6 +277,134 @@ describe('mapas e mira', () => {
     expect(phantom.getByText('20,1%')).toBeVisible();
     expect(phantom.getByText('23,8%')).toBeVisible();
     expect(phantom.getByText('Abaixo da média')).toBeVisible();
+  });
+});
+
+describe('filtro das últimas partidas', () => {
+  const secao = (nome: string) => screen.getByRole('region', { name: nome });
+  const opcao = (nome: string) => screen.getByRole('radio', { name: nome });
+  const estadoDoFiltro = () => within(secao('Escolha as partidas')).getByRole('status');
+  const conselhos = () => {
+    const filtro = secao('Escolha as partidas');
+    const antes = [...(filtro.parentElement?.children ?? [])];
+    return antes.slice(0, antes.indexOf(filtro)).map(e => e.innerHTML.replaceAll(/_r_\w+_/g, ''));
+  };
+  const ultimas20 = completo.filtro.cortes.at(-1) as Corte;
+
+  it('começa com todas e diz que os conselhos não mudam', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    expect(screen.getAllByRole('radio').map(r => r.closest('label')?.textContent)).toEqual([
+      'Todas as 180',
+      'Últimas 100',
+      'Últimas 50',
+      'Últimas 20',
+    ]);
+    expect(opcao('Todas as 180')).toBeChecked();
+    expect(secao('Escolha as partidas')).toHaveTextContent(completo.filtro.nota);
+    expect(secao('Escolha as partidas')).not.toHaveTextContent('igual ao de sempre');
+    expect(screen.queryByText(/em todas$/)).not.toBeInTheDocument();
+  });
+
+  it('trocar muda os números na hora, sem consultar nada, e deixa os conselhos como estavam', async () => {
+    const fonte = fonteCom(pronta(completo));
+    await abrirEm('/relatorio', fonte);
+    const antes = conselhos();
+    expect(antes.length).toBeGreaterThan(2);
+    const pedidos = fonte.consultar.mock.calls.length;
+
+    await userEvent.click(opcao('Últimas 20'));
+
+    expect(estadoDoFiltro()).toHaveTextContent(ultimas20.resumo);
+    for (const nome of ['Números principais', 'Vandal ou Phantom?', 'Mira por arma', 'Mapas'])
+      expect(secao(nome)).toHaveTextContent('Últimas 20 partidas.');
+    expect(conselhos()).toEqual(antes);
+    expect(fonte.consultar).toHaveBeenCalledTimes(pedidos);
+    expect(fonte.atualizar).not.toHaveBeenCalled();
+
+    await userEvent.click(opcao('Todas as 180'));
+    expect(secao('Números principais')).not.toHaveTextContent('Últimas');
+    expect(estadoDoFiltro()).toBeEmptyDOMElement();
+  });
+
+  it('cada número traz o de todas, com o veredito e a margem, e a explicação usa o número do corte', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    await userEvent.click(opcao('Últimas 20'));
+    for (const n of ultimas20.numeros) {
+      const linha = within(secao('Números principais')).getByText(n.nome).closest('li');
+      expect(linha).toHaveTextContent(n.veredito);
+      expect(linha).toHaveTextContent(`em todas ${n.sempre?.veredito}`);
+      expect(linha).toHaveTextContent(n.sempre?.detalhe ?? '?');
+      // Cada veredito com a sua marca: contra a média e contra o de sempre
+      const [media, sempre] = [...(linha?.querySelectorAll('summary svg path') ?? [])].map(p => p.getAttribute('d'));
+      expect(sempre).toBeTruthy();
+      expect(media === sempre).toBe(n.sinal === n.sempre?.sinal);
+    }
+    const adr = within(secao('Números principais')).getByText('ADR').closest('li');
+    expect(adr).toHaveTextContent('149 em todas Melhorou');
+    expect(adr).toHaveTextContent('Com 168, em cada round');
+    // As palavras dos conselhos continuam explicadas com todas as partidas
+    expect(screen.getByText('Sessão: o que é').parentElement).toHaveTextContent('Das suas 180 ranked');
+  });
+
+  it('com amostra pequena, diz que faltam partidas e não mostra taxa', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    await userEvent.click(opcao('Últimas 20'));
+    expect(secao('Mira por arma')).toHaveTextContent(ultimas20.mira.faltam ?? '?');
+    expect(within(secao('Mira por arma')).queryByText('Sheriff')).not.toBeInTheDocument();
+    expect(secao('Mapas')).toHaveTextContent(ultimas20.mapas.faltam ?? '?');
+    expect(secao('Vandal ou Phantom?')).toHaveTextContent('poucos duelos ainda');
+  });
+
+  it('sem nenhuma arma nem número com amostra, o bloco fica e diz o que falta', async () => {
+    const cortes = [
+      {
+        ...ultimas20,
+        numeros: [],
+        numerosQueFaltam: 'Faltam partidas para dizer: ADR.',
+        mira: { ...ultimas20.mira, armas: [] },
+      },
+    ];
+    await abrirEm('/relatorio', fonteCom(pronta({ ...completo, filtro: { ...completo.filtro, cortes } })));
+    await userEvent.click(opcao('Últimas 20'));
+    expect(secao('Números principais')).toHaveTextContent('Faltam partidas para dizer: ADR.');
+    expect(secao('Mira por arma')).toHaveTextContent('Sem taxa de Guardian e Sheriff');
+    expect(secao('Mira por arma')).not.toHaveTextContent('Média de comparação');
+    expect(document.querySelector('ul:empty')).toBeNull();
+  });
+
+  it('a escolha sobrevive a recarregar a página e a abrir uma prova', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    await userEvent.click(opcao('Últimas 50'));
+    cleanup();
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    expect(opcao('Últimas 50')).toBeChecked();
+    await userEvent.click(screen.getAllByRole('link', { name: /Ver a prova/ })[0] as HTMLElement);
+    await userEvent.click(screen.getByRole('link', { name: 'Voltar ao relatório' }));
+    expect(opcao('Últimas 50')).toBeChecked();
+  });
+
+  it('com 24 partidas só há as últimas 20, e a escolha de um corte que não existe volta para todas', async () => {
+    sessionStorage.setItem('retake-ultimas', '100');
+    await abrirEm('/relatorio', fonteCom(pronta(poucas)));
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(opcao('Todas as 24')).toBeChecked();
+    expect(secao('Escolha as partidas')).toHaveTextContent('Os pontos fortes usam sempre todas');
+  });
+
+  it('sem partidas para cortar, o filtro não aparece', async () => {
+    const filtro = { ...poucas.filtro, cortes: [] };
+    await abrirEm('/relatorio', fonteCom(pronta({ ...poucas, filtro })));
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vale daqui para baixo/)).not.toBeInTheDocument();
+  });
+
+  it('apagar os dados esquece a escolha', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    await userEvent.click(opcao('Últimas 20'));
+    expect(sessionStorage).toHaveLength(1);
+    await userEvent.click(screen.getByText('Apagar meus dados'));
+    await userEvent.click(screen.getByRole('button', { name: /Apagar tudo/ }));
+    expect(sessionStorage).toHaveLength(0);
   });
 });
 

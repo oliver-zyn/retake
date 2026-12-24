@@ -65,7 +65,7 @@ public class VersaoAntigaTestes
         {
             relatorio["versao"] = 1;
             relatorio["resumo"] = "Resumo da versão antiga.";
-            foreach (var novo in (string[])["melhorArma", "explicacoes"])
+            foreach (var novo in (string[])["melhorArma", "explicacoes", "filtro"])
                 relatorio.Remove(novo);
         }
 

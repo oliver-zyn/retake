@@ -62,5 +62,11 @@ function parcialCom(partidas: number) {
     rounds: Math.round((rounds / base) * partidas),
     vitorias: Math.round((vitorias / base) * partidas),
   };
-  return { ...relatorio, amostra, faltamParaConselhos: Math.max(0, 100 - partidas) };
+  const cortes = relatorio.filtro.cortes.filter(c => c.partidas < partidas);
+  return {
+    ...relatorio,
+    amostra,
+    faltamParaConselhos: Math.max(0, 100 - partidas),
+    filtro: { ...relatorio.filtro, cortes },
+  };
 }
