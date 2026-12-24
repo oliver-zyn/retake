@@ -34,10 +34,18 @@
   height: 14px;
 }
 
+/* As linhas dividem as colunas da lista: um placar com empate, mais comprido, não desalinha a barra dele. */
+.lista {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(160px, 4fr) auto auto;
+  gap: 0 var(--e-5);
+}
+
 .lista li {
   display: grid;
-  grid-template-columns: minmax(110px, 1fr) minmax(160px, 4fr) minmax(200px, auto) 100px;
-  gap: 4px var(--e-5);
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  row-gap: 4px;
   align-items: center;
   min-height: 52px;
   border-top: 1px solid var(--cor-linha);
@@ -79,8 +87,11 @@
 }
 
 @media (max-width: 1000px) {
-  .lista li {
+  .lista {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lista li {
     padding: var(--e-3) 0;
   }
 

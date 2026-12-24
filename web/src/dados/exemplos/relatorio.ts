@@ -1,5 +1,5 @@
 // Tudo aqui é inventado: não vem de nenhum jogador nem de nenhuma partida.
-import type { Mapas, Mira, Numero, Ponto, Relatorio } from '../contrato';
+import type { Margem, Mapas, Mira, Numero, Ponto, Relatorio } from '../contrato';
 
 const SALDO = 'Saldo: quantos rounds suas kills e mortes valem a mais que as dos outros nove da partida, a cada 100.';
 
@@ -394,6 +394,12 @@ export const semDefeito: Relatorio = {
   consertar: [],
 };
 
+/** Menos partidas, margem mais larga em volta da mesma diferença. */
+function maisLarga({ valor, outros, margemDaDiferenca: [menor, maior] }: Numero): Margem {
+  const metade = ((maior - menor) / 2) * 1.35;
+  return [valor - outros - metade, valor - outros + metade];
+}
+
 /** O que dá para ver com 60 partidas, antes dos conselhos. */
 export const parcial: Relatorio = {
   ...completo,
@@ -408,7 +414,7 @@ export const parcial: Relatorio = {
     .map(ponto => ({ ...ponto, certeza: 'media' as const, porQueNaoMais: 'São só 60 partidas.' })),
   numeros: numeros.map(n => ({
     ...n,
-    margemDaDiferenca: [n.margemDaDiferenca[0] * 1.7, n.margemDaDiferenca[1] * 1.7],
+    margemDaDiferenca: maisLarga(n),
     certeza: n.certeza === 'alta' ? 'media' : 'baixa',
     sinal: n.certeza === 'alta' ? n.sinal : 'incerto',
   })),

@@ -141,6 +141,19 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
   });
 }
 
+test('as barras dos mapas começam todas no mesmo ponto', async ({ page }) => {
+  await abrir(page, TELAS.relatorio);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const inicios = await page
+      .getByRole('region', { name: 'Mapas' })
+      .locator('li > [aria-hidden]')
+      .evaluateAll(barras => barras.map(b => Math.round(b.getBoundingClientRect().left)));
+    expect(inicios.length).toBeGreaterThan(1);
+    expect(new Set(inicios).size, `${width} px`).toBe(1);
+  }
+});
+
 test('sem redução de movimento o plano vermelho abre; com ela, aparece na hora', async ({ page }) => {
   const animacoes = () => page.evaluate(() => document.getAnimations().length);
   const animado = () =>

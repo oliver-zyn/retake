@@ -21,9 +21,9 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
   const faltam = PARA_CONSELHO - baixadas;
   const tempo = (n: number) => duracao(n * segundosPorPartida);
   const etapas = [
-    { em: PARA_NUMEROS, nome: 'números e primeiros pontos fortes' },
-    { em: PARA_CONSELHO, nome: 'o que consertar primeiro' },
-    { em: limite, nome: 'relatório completo' },
+    { em: PARA_NUMEROS, nome: 'números e primeiros pontos fortes', pronto: 'prontos' },
+    { em: PARA_CONSELHO, nome: 'o que consertar primeiro', pronto: 'pronto' },
+    { em: limite, nome: 'relatório completo', pronto: 'pronto' },
   ];
 
   return (
@@ -47,11 +47,11 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
         </div>
         <Trilha rotulo="Partidas baixadas" valor={baixadas} maximo={limite} />
         <ul className={estilo.etapas}>
-          {etapas.map(({ em, nome }) => (
+          {etapas.map(({ em, nome, pronto }) => (
             <li key={em} style={{ '--em': `${(100 * em) / limite}%` } as React.CSSProperties}>
               <b>{em}</b>
               {nome}
-              {baixadas >= em && ': pronto'}
+              {baixadas >= em && `: ${pronto}`}
             </li>
           ))}
         </ul>

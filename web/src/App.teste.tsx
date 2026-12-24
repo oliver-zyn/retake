@@ -182,7 +182,7 @@ describe('mapas e mira', () => {
     await abrirEm('/relatorio', fonteCom(pronta(poucas)));
     const mapas = secao('Mapas');
     expect(mapas.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
-    expect(mapas.getByText(/Ainda não há partidas bastantes/)).toBeVisible();
+    expect(mapas.getByText(/Ainda não dá para dizer/)).toBeVisible();
   });
 
   it('compara cada arma com a média e diz a amostra', async () => {

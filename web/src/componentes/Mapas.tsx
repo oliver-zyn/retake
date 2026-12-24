@@ -29,7 +29,7 @@ export function Mapas({ mapas }: { mapas: Dados }) {
   return (
     <Secao
       titulo="Mapas"
-      nota={destaques.length === 0 && 'Ainda não há partidas bastantes para dizer qual é o melhor e qual é o pior.'}
+      nota={destaques.length === 0 && 'Ainda não dá para dizer qual é o melhor e qual é o pior.'}
     >
       {destaques.length > 0 && (
         <ul className={estilo.destaques}>
