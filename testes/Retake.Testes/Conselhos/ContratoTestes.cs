@@ -22,6 +22,8 @@ public class ContratoTestes
         Assert.NotEmpty(ponto.Tentativas);
         Assert.NotEmpty(Cheio.Mira.Armas);
         Assert.NotNull(Cheio.Mapas.Melhor);
+        Assert.NotNull(Cheio.MelhorArma.Conta);
+        Assert.NotEmpty(ponto.Termos);
 
         Assert.Empty(Contrato.Conferir("Relatorio", RelatorioEmJson.Escrever(Cheio)));
     }
@@ -33,6 +35,7 @@ public class ContratoTestes
         {
             Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Apoio = [] }],
             Manter = [],
+            MelhorArma = new MelhorArma("", "", null, [new ArmaNoDuelo("Vandal", 3, null, null)], null),
             Mira = Cheio.Mira with { Armas = [] },
             Mapas = new Mapas([], null, null),
         };
@@ -46,7 +49,7 @@ public class ContratoTestes
         foreach (var unidade in Enum.GetValues<UnidadeNaTela>())
             Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Unidade = unidade }] }));
         foreach (var certeza in Enum.GetValues<Certeza>())
-            Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Certeza = certeza }] }));
+            Assert.Empty(Conferir(Cheio with { Consertar = [Cheio.Consertar[0] with { Certeza = certeza }] }));
         foreach (var sinal in Enum.GetValues<Sinal>())
             Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Sinal = sinal }] }));
         foreach (var fase in Enum.GetValues<Fase>())
@@ -64,7 +67,7 @@ public class ContratoTestes
         { "opcao", "Relatorio.fase não é nenhuma das opções" },
         { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
         { "dentro", "falta Relatorio.consertar[0].treino.titulo" },
-        { "versao", "Relatorio.versao devia ser 1" },
+        { "versao", "Relatorio.versao devia ser 2" },
     };
 
     [Theory]
@@ -81,7 +84,7 @@ public class ContratoTestes
             "opcao" => () => json["fase"] = "Completo",
             "margem" => () => json["numeros"]![0]!["margemDaDiferenca"]!.AsArray().Add(1),
             "dentro" => () => json["consertar"]![0]!["treino"]!.AsObject().Remove("titulo"),
-            _ => () => json["versao"] = 2,
+            _ => () => json["versao"] = 1,
         };
         quebrar();
 

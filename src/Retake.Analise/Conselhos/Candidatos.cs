@@ -106,6 +106,7 @@ internal static class Candidatos
         Nome = "Trades feitos",
         Historia = Junto,
         Metrica = Metricas.TradeFeito,
+        Termos = ["trades"],
         Regua = Regua.Agente,
         Peso = c => c.CasosPorRound(Metricas.TradeFeito, Recorte.Geral) * c.Kill,
         Fraco = f => new Conserto(
@@ -128,6 +129,7 @@ internal static class Candidatos
         Nome = "Mortes com trade",
         Historia = Junto,
         Metrica = Metricas.TradeRecebido,
+        Termos = ["trades"],
         Regua = Regua.Agente,
         Peso = c => c.CasosPorRound(Metricas.TradeRecebido, Recorte.Geral) * c.Kill,
         Fraco = f => new Conserto(
@@ -174,6 +176,7 @@ internal static class Candidatos
         Nome = "Saldo no pós-plant",
         Historia = "pos-plant",
         Metrica = Metricas.SaldoNoPosPlant,
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.SaldoNoPosPlant, Recorte.Geral),
         Fraco = f => new Conserto(
@@ -196,6 +199,7 @@ internal static class Candidatos
         Nome = "Saldo no retake",
         Historia = "retake",
         Metrica = Metricas.SaldoNoRetake,
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.SaldoNoRetake, Recorte.Geral),
         Fraco = f => new Conserto(
@@ -218,6 +222,7 @@ internal static class Candidatos
         Nome = "Clutch contra o esperado",
         Historia = "clutch",
         Metrica = Metricas.Clutch,
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.Clutch, Recorte.Geral),
         Fraco = f => new Conserto(
@@ -309,6 +314,7 @@ internal static class Candidatos
         Historia = Sessao,
         Metrica = Metricas.Saldo,
         Recorte = Recorte.NaSessao(posicao),
+        Termos = [Explicacoes.Sessao, Explicacoes.Saldo],
         Regua = Regua.SiMesmo,
         Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.NaSessao(posicao)),
         OutrasTentativas = [Tentativas.OutrasPausas, Tentativas.MesmoHorario],
@@ -324,6 +330,7 @@ internal static class Candidatos
         Historia = "agente-" + ParaEndereco(agente),
         Metrica = Metricas.Saldo,
         Recorte = Recorte.ComAgente(agente),
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.SiMesmo,
         RotuloDoValor = $"com {agente}",
         RotuloDoResto = "outros agentes",
@@ -371,6 +378,7 @@ internal static class Candidatos
         Nome = $"FD {No(lado)}",
         Historia = Abertura,
         Metrica = Metricas.FirstDeath,
+        Termos = ["fd"],
         Recorte = RecorteDo(lado),
         Regua = Regua.Agente,
         MaiorEMelhor = false,
@@ -396,6 +404,7 @@ internal static class Candidatos
         Nome = $"FB {No(lado)}",
         Historia = Abertura,
         Metrica = Metricas.FirstBlood,
+        Termos = ["fb"],
         Recorte = RecorteDo(lado),
         Regua = Regua.Agente,
         Peso = c => c.CasosPorRound(Metricas.FirstBlood, RecorteDo(lado)) * c.FirstBlood(lado),
@@ -452,6 +461,7 @@ internal static class Candidatos
         PuxaAHistoria = true,
         PodeSeSeparar = true,
         Metrica = Metricas.HeadshotsPorArma[arma],
+        Termos = ["hs"],
         Regua = Regua.MesmoElo,
         Peso = c => c.RoundsCom(arma) * c.Mira,
         Grafico = Graficos.Diferenca(

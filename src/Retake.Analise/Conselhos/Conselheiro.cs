@@ -40,17 +40,23 @@ public static class Conselheiro
         var foraDosPontos = avaliacoes.Except(consertar).Except(manter).ToArray();
         var faltam = Math.Max(0, MinimoParaConselhos - partidas);
 
+        Ponto[] aConsertar = [.. consertar.Select(a => MontarConserto(a, foraDosPontos, banca))];
+        Ponto[] aManter = [.. manter.Select(a => MontarElogio(a, foraDosPontos, banca))];
+        var numeros = Numeros.Montar(avaliador);
+
         return new Relatorio
         {
             Amostra = Resumos.DaAmostra(historico, fuso),
             Fase = fase,
             FaltamParaConselhos = faltam,
             Resumo = Resumos.EmDuasFrases(consertar, manter, avaliacoes, faltam, testados),
-            Consertar = [.. consertar.Select(a => MontarConserto(a, foraDosPontos, banca))],
-            Manter = [.. manter.Select(a => MontarElogio(a, foraDosPontos, banca))],
-            Numeros = Numeros.Montar(avaliador),
+            Consertar = aConsertar,
+            Manter = aManter,
+            Numeros = numeros,
+            MelhorArma = EscolhaDeArma.Montar(banca),
             Mira = Resumos.DaMira(historico, avaliacoes),
             Mapas = Resumos.DosMapas(historico),
+            Explicacoes = Explicacoes.Montar(numeros, aConsertar.Concat(aManter).FirstOrDefault(), banca),
         };
     }
 
@@ -191,6 +197,7 @@ public static class Conselheiro
             [
                 .. a.Tentativas.Select(t => new TentativaDeDerrubar(t.Teste, t.Resultado, t.Desfecho == Desfecho.Resistiu)),
             ],
+            Termos = a.Candidato.Termos,
             Causa = null,
             Treino = null,
         };

@@ -44,8 +44,11 @@ public sealed class Metrica
     /// <summary>A API só dá o total da partida; dividi-lo por lado ou placar seria inventar o dado.</summary>
     internal bool SoDaPartidaInteira { get; init; }
 
-    /// <summary>Não descreve o jogador: serve para dizer quantos rounds vale um ponto a consertar.</summary>
-    internal bool SoParaOCusto { get; init; }
+    /// <summary>
+    /// Não vira conselho nem é medida por lado, mapa ou agente: diz quantos rounds vale um ponto a consertar, ou alimenta um
+    /// bloco que é só para ler.
+    /// </summary>
+    internal bool SoNoGeral { get; init; }
 
     public override string ToString() => Nome;
 }

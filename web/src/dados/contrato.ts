@@ -8,7 +8,7 @@ export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 1;
+  versao: 2;
   amostra: { partidas: number; rounds: number; vitorias: number; de: string; ate: string; eloMenor: string; eloMaior: string };
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
@@ -20,8 +20,19 @@ export interface Relatorio {
   /** 0 a 4. */
   manter: Ponto[];
   numeros: Numero[];
+  melhorArma: MelhorArma;
   mira: Mira;
   mapas: Mapas;
+  explicacoes: Explicacao[];
+}
+
+/** O que quer dizer cada número e cada palavra. O id é o do número, ou "saldo", "certeza" e "sessao". */
+export interface Explicacao {
+  id: string;
+  nome: string;
+  oQueE: string;
+  /** Com os números de quem lê. */
+  exemplo: string;
 }
 
 export interface Ponto {
@@ -46,8 +57,10 @@ export interface Ponto {
   grafico: Grafico | null;
   /** Outros números que apontam para o mesmo lado, com a ressalva quando a diferença pode ser acaso. */
   apoio: { frase: string; valor: number; referencia: number; rotuloValor: string; rotuloReferencia: string; unidade: Unidade }[];
-  /** "Tentamos derrubar". */
+  /** "Testamos se é verdade". */
   tentativas: { teste: string; resultado: string; resistiu: boolean }[];
+  /** Os ids das explicações que ajudam a entender o ponto. */
+  termos: string[];
   /** Palpite sobre a causa, sempre dito como palpite. Só em consertar. */
   causa: { palpite: string; ressalva: string } | null;
   treino: { titulo: string; frase: string } | null;
@@ -63,19 +76,38 @@ export interface Grafico {
 export interface Numero {
   id: string;
   nome: string; // ADR, ACS, K/D, KAST, HS%, FB por round, FD por round, Trades feitos
+  /** O que é, em poucas palavras. */
+  significado: string;
   valor: number;
   outros: number;
   margemDaDiferenca: Margem;
   maiorEMelhor: boolean;
   sinal: Sinal;
-  certeza: Certeza;
+  /** O sinal em palavras: "Na média", "Ainda não dá para dizer". */
+  veredito: string;
+  /** A margem de erro em uma frase. */
+  detalhe: string;
   unidade: Unidade;
+}
+
+/** Com que arma ele ganha mais duelos contra arma forte. Só para ler: não entra na ordem do que consertar. */
+export interface MelhorArma {
+  /** A resposta: "Jogue de Vandal" ou "Tanto faz: escolha a que você gosta". */
+  titulo: string;
+  frase: string;
+  /** Nula no empate e com poucos duelos. */
+  recomendada: string | null;
+  /** Da mais usada para a menos. Taxas de 0 a 100, nulas com poucos duelos. */
+  armas: { arma: string; duelos: number; taxa: number | null; outros: number | null }[];
+  /** A diferença entre as duas e a margem dela. Nula com poucos duelos. */
+  conta: string | null;
+  comoContamos: string;
 }
 
 /** HS% só de Vandal, Phantom, Guardian e Sheriff. Sem conselho aqui: quando há, ele vira um Ponto em consertar. */
 export interface Mira {
   elo: string; // contra quem se compara: "Ascendant 3"
-  armas: { arma: string; valor: number; media: number; margemDaDiferenca: Margem; kills: number; sinal: Sinal; certeza: Certeza }[];
+  armas: { arma: string; valor: number; media: number; margemDaDiferenca: Margem; kills: number; sinal: Sinal; veredito: string; detalhe: string }[];
 }
 
 /** Só para ler, sem conselho. Do melhor para o pior. */

@@ -102,7 +102,7 @@ public class AvaliadorTestes
         Assert.Contains(porChance, a => a.Chance is > 10 and < 15);
 
         static double ChanceDescontada(Avaliacao a) => double.Parse(
-            a.Tentativa("Pode ser sorte").Resultado.Split("a chance de ser acaso é de ")[1].TrimEnd('.', '%'),
+            a.Tentativa("Pode ser sorte").Resultado.Split("a chance de este ser acaso é de ")[1].TrimEnd('.', '%'),
             System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
     }
 

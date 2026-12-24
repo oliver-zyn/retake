@@ -65,6 +65,9 @@ internal sealed record Candidato
 
     public IReadOnlyList<ApoioDeclarado> Apoios { get; init; } = [];
 
+    /// <summary>Os ids das <see cref="Explicacoes"/> que ajudam a entender este ponto.</summary>
+    public IReadOnlyList<string> Termos { get; init; } = [];
+
     /// <summary>Nulo quando ir mal aqui não é algo a consertar.</summary>
     public Func<Fatos, Conserto>? Fraco { get; init; }
 

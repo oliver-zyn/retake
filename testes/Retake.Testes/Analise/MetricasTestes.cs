@@ -107,6 +107,37 @@ public class MetricasTestes
     }
 
     [Fact]
+    public void Duelo_por_arma_so_conta_contra_arma_forte_e_com_a_arma_da_compra()
+    {
+        var historico = Historico(new PartidaFabricada()
+            // Vale: matou um de Phantom com a Vandal da compra, e morreu para um Operator
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Arma("b1", "Phantom").Arma("b2", "Operator")
+                .Kill(10, "eu", "b1", arma: "Vandal")
+                .Kill(12, "b2", "eu", arma: "Operator"))
+            // Contra pistola, dos dois lados
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Arma("b1", "Ghost").Arma("b2", "Ghost")
+                .Kill(10, "eu", "b1", arma: "Vandal")
+                .Kill(12, "b2", "eu", arma: "Ghost"))
+            // Matou também com outra: não dá para saber com qual morreu
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Arma("b1", "Phantom").Arma("b2", "Phantom").Arma("b3", "Vandal")
+                .Kill(10, "eu", "b1", arma: "Vandal")
+                .Kill(12, "eu", "b2", arma: "Phantom")
+                .Kill(14, "b3", "eu", arma: "Vandal"))
+            // A kill sem arma é de habilidade: nem conta, nem tira o round
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Arma("b1", "Phantom").Arma("b2", "Phantom")
+                .Kill(10, "eu", "b1")
+                .Kill(12, "eu", "b2", arma: "Vandal"))
+            // Fogo amigo, dos dois lados
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Arma("r2", "Phantom").Arma("r3", "Phantom")
+                .Kill(10, "eu", "r2", arma: "Vandal")
+                .Kill(12, "r3", "eu", arma: "Phantom")));
+
+        var vandal = historico.SerieDe(Metricas.DuelosPorArma["Vandal"], Recorte.Geral)!.Jogador[0];
+
+        Assert.Equal(new Razao(2, 3), vandal);
+    }
+
+    [Fact]
     public void ADR_e_o_dano_medio_por_round()
     {
         var resultado = Historico(new PartidaFabricada()

@@ -115,8 +115,8 @@ internal static class Tentativas
             : Desfecho.QuaseCaiu;
         return new ResultadoDaTentativa(
             "Pode ser sorte?",
-            $"Embaralhando {Escala.Numero(VezesContraASorte, 0)} vezes, uma diferença assim saiu em {Porcento(chance)} delas. "
-            + $"Descontados os {avaliacao.Testados} pontos testados, a chance de ser acaso é de {Porcento(descontada)}.",
+            $"Embaralhamos as partidas {Escala.Numero(VezesContraASorte, 0)} vezes para ver o que a sorte faz sozinha. "
+            + $"Como testamos {avaliacao.Testados} pontos, a chance de este ser acaso é de {Porcento(descontada)}.",
             desfecho,
             $"testamos {avaliacao.Testados} pontos, e uma diferença assim ainda {(desfecho == Desfecho.QuaseCaiu ? "sai fácil" : "pode sair")} por sorte");
     }

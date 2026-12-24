@@ -1,5 +1,4 @@
 using System.Globalization;
-using Retake.Analise;
 using Retake.Analise.Conselhos;
 
 namespace Retake.Terminal;
@@ -25,13 +24,11 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             Pontos("CONSERTE PRIMEIRO", relatorio.Consertar, "Nada a consertar.");
 
         Pontos("CONTINUE FAZENDO", relatorio.Manter, "Nada se separou do acaso ainda.");
-        Numeros(relatorio.Numeros);
+        MelhorArma(relatorio.MelhorArma);
         Mira(relatorio.Mira);
         Mapas(relatorio.Mapas);
-
-        saida.WriteLine();
-        saida.WriteLine("* diferença que resistiu às tentativas de derrubar. ? parece diferença, mas ainda pode ser acaso.");
-        Paragrafo("Saldo é quanto suas kills e mortes mexeram na chance de o time vencer, em rounds a cada 10 partidas.", "");
+        Numeros(relatorio.Numeros);
+        Explicacoes(relatorio.Explicacoes);
     }
 
     private void Pontos(string titulo, IReadOnlyList<Ponto> pontos, string seNaoHouver)
@@ -54,14 +51,14 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         saida.WriteLine($"{ordem}. {p.Titulo}{(p.Certeza == Certeza.Baixa ? " (fique de olho)" : "")}");
         Paragrafo($"{p.Frase} {p.Efeito}");
         Paragrafo(
-            $"{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
-            + $"Diferença entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
+            $"{(p.Unidade == UnidadeNaTela.Saldo ? "Saldo: " : "")}{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
+            + $"A diferença fica entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
             + $"{(p.Unidade == UnidadeNaTela.Porcento ? " pontos" : "")}.");
         Paragrafo($"Certeza {Nome(p.Certeza)}. {p.PorQueNaoMais}".TrimEnd());
 
         if (p.Grafico is { } grafico)
         {
-            Paragrafo($"{grafico.Titulo}. {grafico.Legenda}");
+            Paragrafo($"{grafico.Titulo}. {grafico.Legenda} Entre colchetes, a margem de erro.");
             foreach (var b in grafico.Barras)
             {
                 saida.WriteLine(
@@ -77,9 +74,9 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
                 + $"{Valor(apoio.Unidade, apoio.Referencia)} ({apoio.RotuloReferencia}).");
         }
 
-        Paragrafo("Tentamos derrubar:");
+        Paragrafo("Testamos se é verdade:");
         foreach (var t in p.Tentativas)
-            Paragrafo($"{(t.Resistiu ? "resistiu  " : "não fechou")}  {t.Teste} {t.Resultado}", "     ", "                 ");
+            Paragrafo($"{(t.Resistiu ? "passou    " : "não fechou")}  {t.Teste} {t.Resultado}", "     ", "                 ");
 
         if (p.Causa is { } causa)
             Paragrafo($"Palpite: {causa.Palpite} {causa.Ressalva}");
@@ -91,19 +88,45 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
     private void Numeros(IReadOnlyList<Numero> numeros)
     {
         Secao("NÚMEROS");
-        saida.WriteLine($"{"",-16}{"você",8}{"outros",9}   margem da diferença");
+        saida.WriteLine($"{"",-16}{"você",8}{"outros",9}");
         foreach (var n in numeros)
         {
-            saida.WriteLine(
-                $"{n.Nome,-16}{Valor(n.Unidade, n.Valor),8}{Valor(n.Unidade, n.Outros),9}   "
-                + $"{Intervalo(n.MargemDaDiferenca, n.Unidade)} {Marca(n.Sinal)}".TrimEnd());
+            saida.WriteLine($"{n.Nome,-16}{Valor(n.Unidade, n.Valor),8}{Valor(n.Unidade, n.Outros),9}   {n.Veredito}. {n.Significado}");
+            Paragrafo(n.Detalhe, new string(' ', 36));
         }
+    }
+
+    private void Explicacoes(IReadOnlyList<Explicacao> explicacoes)
+    {
+        Secao("O QUE QUER DIZER");
+        foreach (var e in explicacoes)
+            Paragrafo($"{e.Nome}: {e.OQueE} {e.Exemplo}", "", "   ");
+    }
+
+    private void MelhorArma(MelhorArma escolha)
+    {
+        Secao("VANDAL OU PHANTOM?");
+        saida.WriteLine(escolha.Titulo + ".");
+        Paragrafo(escolha.Frase, "");
+        saida.WriteLine();
+        saida.WriteLine($"{"",-16}{"você",8}{"outros",9}");
+        foreach (var a in escolha.Armas)
+        {
+            saida.WriteLine(a.Taxa is { } taxa
+                ? string.Create(Brasil, $"{a.Arma,-16}{taxa,7:N0}%{(a.Outros is { } outros ? $"{outros:N0}%" : "-"),9}  {a.Duelos:N0} duelos")
+                : string.Create(Brasil, $"{a.Arma,-16}  poucos duelos ainda: {a.Duelos:N0}"));
+        }
+
+        saida.WriteLine();
+        Paragrafo(escolha.ComoContamos, "");
+        if (escolha.Conta is { } conta)
+            Paragrafo(conta, "");
     }
 
     private void Mira(Mira mira)
     {
         Secao("MIRA");
-        saida.WriteLine($"HS% contra: {mira.Elo}");
+        saida.WriteLine($"HS% de cada arma. Média de comparação: {mira.Elo}.");
         if (mira.Armas.Count == 0)
             saida.WriteLine("Ainda não há kills bastantes com Vandal, Phantom, Guardian ou Sheriff.");
 
@@ -113,9 +136,9 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         foreach (var a in mira.Armas)
         {
             saida.WriteLine(
-                $"{a.Arma,-16}{Valor(UnidadeNaTela.Porcento, a.Valor),8}{Valor(UnidadeNaTela.Porcento, a.Media),9}   "
-                + $"{Intervalo(a.MargemDaDiferenca, UnidadeNaTela.Porcento)} {Marca(a.Sinal)}".TrimEnd()
-                + string.Create(Brasil, $"  {a.Kills:N0} kills"));
+                $"{a.Arma,-16}{Valor(UnidadeNaTela.Porcento, a.Valor),8}{Valor(UnidadeNaTela.Porcento, a.Media),9}   {a.Veredito}. "
+                + string.Create(Brasil, $"{a.Kills:N0} kills."));
+            Paragrafo(a.Detalhe, new string(' ', 36));
         }
     }
 
@@ -155,16 +178,6 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
 
         saida.WriteLine(linha);
     }
-
-    private static string Intervalo(Margem margem, UnidadeNaTela unidade) =>
-        $"[{ComSinal(margem.De, unidade)}; {ComSinal(margem.Ate, unidade)}]";
-
-    private static string Marca(Sinal sinal) => sinal switch
-    {
-        Sinal.Forte or Sinal.Fraco => "*",
-        Sinal.Incerto => "?",
-        _ => "",
-    };
 
     private static string Nome(Certeza certeza) => certeza switch
     {

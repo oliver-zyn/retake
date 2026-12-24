@@ -62,6 +62,24 @@ internal sealed class Participacao
     public bool SoMatouCom(string arma) =>
         _round.Round.Kills.All(k => k.Autor != Jogador.Id || k.Arma is null || k.Arma == arma);
 
+    /// <summary>
+    /// Os duelos que acabaram em kill com a arma ou em morte com ela na mão, contra arma forte. A API só diz a arma da compra:
+    /// quem matou com outra trocou no meio do round, e não dá para saber com qual estava.
+    /// </summary>
+    public Razao DuelosContraArmaForte(string arma)
+    {
+        if (Atuacao.Arma != arma || !SoMatouCom(arma))
+            return Razao.SemAmostra;
+
+        var ganhos = KillsCom(arma).Count(k =>
+            _round.Round.Atuacoes.FirstOrDefault(a => a.Jogador == k.Vitima)?.Arma is { } dela && Armas.Fortes.Contains(dela));
+        var perdidos = _round.Round.Kills.Count(k =>
+            k.Vitima == Jogador.Id
+            && k.Arma is { } dele && Armas.Fortes.Contains(dele)
+            && k.Autor is { } autor && Partida.TimeDe(autor) is { } time && time != Jogador.Time);
+        return new Razao(ganhos, ganhos + perdidos);
+    }
+
     public bool FezFirstBlood => _round.AberturaDoRound is { } abertura && abertura.Kill.Autor == Jogador.Id;
 
     public bool SofreuFirstDeath => _round.AberturaDoRound is { } abertura && abertura.Kill.Vitima == Jogador.Id;

@@ -45,6 +45,10 @@ internal sealed class Banca
     public Comparacao? Comparar(Metrica metrica, Recorte recorte, Regua regua) =>
         Comparar(_reguas, metrica, recorte, regua);
 
+    /// <summary>Ele com ele mesmo: uma medida contra a outra, no jogo todo.</summary>
+    public Comparacao? CompararEntreSi(Metrica uma, Metrica outra) =>
+        Serie(uma, Recorte.Geral) is { } a && Serie(outra, Recorte.Geral) is { } b ? _reguas.Comparar(a.Jogador, b.Jogador) : null;
+
     /// <summary>Só o valor, em uma parte das partidas.</summary>
     public Comparacao? CompararSo(Func<int, bool> partidas, Metrica metrica, Recorte recorte, Regua regua) =>
         Comparar(ReguasCom(partidas, sorteios: 0), metrica, recorte, regua);
