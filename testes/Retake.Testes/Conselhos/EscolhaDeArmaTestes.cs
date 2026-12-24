@@ -14,6 +14,8 @@ public class EscolhaDeArmaTestes
 
         Assert.Equal(("Jogue de Vandal", "Vandal"), (escolha.Titulo, escolha.Recomendada));
         Assert.Equal("Contra arma forte, você ganha 60% dos duelos com a Vandal e 30% com a Phantom.", escolha.Frase);
+        Assert.Equal(
+            "A Vandal menos a Phantom fica entre +30,0 e +30,0 pontos. O zero fica de fora, e por isso dá para escolher.", escolha.Conta);
         Assert.Equal([("Vandal", 400, 60), ("Phantom", 400, 30)], escolha.Armas.Select(a => (a.Arma, a.Duelos, a.Taxa!.Value)));
     }
 
@@ -23,6 +25,7 @@ public class EscolhaDeArmaTestes
         var escolha = Escolher(partidas: 40, Duelos("Vandal", ganhos: 3, perdidos: 7), Duelos("Phantom", ganhos: 6, perdidos: 4));
 
         Assert.Equal(("Jogue de Phantom", "Phantom"), (escolha.Titulo, escolha.Recomendada));
+        Assert.StartsWith("A Vandal menos a Phantom fica entre -30,0 e -30,0 pontos.", escolha.Conta);
     }
 
     [Fact]
@@ -38,6 +41,21 @@ public class EscolhaDeArmaTestes
         Assert.Null(escolha.Recomendada);
         Assert.Contains("pode ser acaso", escolha.Frase);
         Assert.NotEqual(escolha.Armas[0].Taxa, escolha.Armas[1].Taxa);
+    }
+
+    [Fact]
+    public void Empate_por_falta_de_amostra_nao_chama_doze_pontos_de_pouco()
+    {
+        int[] vandal = [4, 1, 3, 2, 3, 1, 4, 2, 2, 3, 1, 4, 2, 3, 1, 2, 3, 2, 1, 4, 2, 1, 3, 1, 1];
+        int[] phantom = [1, 3, 0, 2, 1, 4, 0, 2, 3, 1, 2, 0, 4, 1, 2, 1, 3, 0, 2, 1, 4, 1, 0, 2, 4];
+        var escolha = Escolher(
+            partidas: 25,
+            (p, i) => Duelos("Vandal", vandal[i], 4 - vandal[i])(p, i),
+            (p, i) => Duelos("Phantom", phantom[i], 4 - phantom[i])(p, i));
+
+        Assert.Null(escolha.Recomendada);
+        Assert.Equal(
+            "Contra arma forte, você ganha 56% dos duelos com a Vandal e 44% com a Phantom. A diferença pode ser acaso.", escolha.Frase);
     }
 
     [Theory]
@@ -85,12 +103,22 @@ public class EscolhaDeArmaTestes
         Assert.Equal((60, 40), (escolha.Armas[0].Taxa!.Value, Math.Round(escolha.Armas[0].Outros!.Value)));
     }
 
+    [Fact]
+    public void Poucos_duelos_dos_outros_nao_dao_a_taxa_deles()
+    {
+        // Só nos dez primeiros dias o inimigo também tem Vandal: 40 duelos dele com ela
+        var escolha = Escolher(partidas: 40, (p, i) => Duelos("Vandal", ganhos: 2, perdidos: 2, inimigo: i < 10 ? "Vandal" : "Phantom")(p, i));
+
+        Assert.Equal((160, 50.0, null), (escolha.Armas[0].Duelos, escolha.Armas[0].Taxa, escolha.Armas[0].Outros));
+    }
+
     private static MelhorArma Escolher(int partidas, params Func<PartidaFabricada, int, PartidaFabricada>[] montar) =>
         EscolhaDeArma.Montar(new Banca(
             PorDia(partidas, _ => 100, (p, i) => montar.Aggregate(p, (partida, m) => m(partida, i))), TimeZoneInfo.Utc));
 
-    /// <summary>Um duelo por round, sempre contra um inimigo de Vandal.</summary>
-    private static Func<PartidaFabricada, int, PartidaFabricada> Duelos(string arma, int ganhos, int perdidos) => (p, _) => p
-        .Rounds(ganhos, Time.Red, r => r.Arma("eu", arma).Arma("b1", "Vandal").Kill(10, "eu", "b1", arma: arma))
-        .Rounds(perdidos, Time.Blue, r => r.Arma("eu", arma).Arma("b1", "Vandal").Kill(10, "b1", "eu", arma: "Vandal"));
+    /// <summary>Um duelo por round, sempre contra o mesmo inimigo.</summary>
+    private static Func<PartidaFabricada, int, PartidaFabricada> Duelos(string arma, int ganhos, int perdidos, string inimigo = "Vandal") =>
+        (p, _) => p
+            .Rounds(ganhos, Time.Red, r => r.Arma("eu", arma).Arma("b1", inimigo).Kill(10, "eu", "b1", arma: arma))
+            .Rounds(perdidos, Time.Blue, r => r.Arma("eu", arma).Arma("b1", inimigo).Kill(10, "b1", "eu", arma: inimigo));
 }

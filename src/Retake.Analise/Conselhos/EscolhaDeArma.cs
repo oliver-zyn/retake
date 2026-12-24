@@ -39,7 +39,7 @@ internal static class EscolhaDeArma
         {
             return new MelhorArma(
                 "Tanto faz: escolha a que você gosta",
-                $"Contra arma forte, {taxas}. A diferença é pequena e pode ser acaso.",
+                $"Contra arma forte, {taxas}. A diferença pode ser acaso.",
                 null,
                 armas,
                 $"A Vandal menos a Phantom fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos. Como o zero está no meio, nenhuma das duas está na frente.");

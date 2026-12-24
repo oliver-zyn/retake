@@ -186,6 +186,22 @@ describe('relatório', () => {
     expect(screen.queryByText('Conserte primeiro')).not.toBeInTheDocument();
   });
 
+  it('o número grande do saldo é a diferença de que a frase fala', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    const killjoy = manter.find(p => p.unidade === 'saldo');
+    const item = screen.getByRole('heading', { name: /Killjoy/ }).closest('li');
+    expect(item).toHaveTextContent(/^\+2,6/);
+    expect((killjoy?.valor ?? 0) - (killjoy?.referencia ?? 0)).toBeCloseTo(2.6);
+    expect(killjoy?.valor).not.toBeCloseTo(2.6);
+  });
+
+  it('destaca só a arma recomendada', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    const armas = within(screen.getByRole('region', { name: 'Vandal ou Phantom?' })).getAllByRole('listitem');
+    const destacadas = armas.filter(a => a.className !== '');
+    expect(destacadas.map(a => a.querySelector('b')?.textContent)).toEqual(['Vandal']);
+  });
+
   it('com poucas partidas, mostra quanto falta e nenhum conselho', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(poucas)));
     expect(titulos()[0]).toBe('Ainda não dá para dar conselho');
@@ -367,6 +383,12 @@ describe('prova de um ponto', () => {
     expect(prova.queryByRole('figure')).not.toBeInTheDocument();
   });
 
+  it('saldo sem gráfico diz em que unidade está', async () => {
+    const relatorio = { ...completo, consertar: [{ ...primeiraDaSessao, grafico: null }] };
+    await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(relatorio)));
+    expect(screen.getByText(/^Em rounds a cada 10 partidas\. Com a margem de erro/)).toBeVisible();
+  });
+
   it('mostra os números de apoio', async () => {
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
     const prova = within(screen.getByRole('region', { name: 'A prova' }));
@@ -447,6 +469,13 @@ describe('busca e falhas', () => {
     await passar(3000);
     expect(titulos()[0]).toBe('Faltam 30 partidas para os conselhos');
     expect(screen.queryByText(/O Retake não respondeu agora/)).not.toBeInTheDocument();
+  });
+
+  it('os números que aparecem durante a busca já se explicam', async () => {
+    await abrirEm('/relatorio', fonteCom(buscando(64, completo)));
+    expect(screen.getByRole('region', { name: 'O que já dá para ver' })).toHaveTextContent(
+      completo.explicacoes[0]?.oQueE ?? '-',
+    );
   });
 
   it('com 100 partidas, abre o relatório parcial e volta para a busca', async () => {

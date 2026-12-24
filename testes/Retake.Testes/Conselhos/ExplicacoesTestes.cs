@@ -54,6 +54,22 @@ public class ExplicacoesTestes
         Assert.Equal($"Das suas 200 ranked, {primeiras} abriram uma sessão.", Exemplo("sessao"));
     }
 
+    [Theory]
+    [InlineData(1, "a mais")]
+    [InlineData(-1, "a menos")]
+    public void Saldo_diz_o_lado_e_o_tamanho(double habilidade, string lado)
+    {
+        var perfil = new Perfil { Habilidade = habilidade };
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, perfil);
+        var porRound = Simulador.Historico(1, 200, perfil).Analisar().Medicao(Metricas.Saldo, Recorte.Geral)!.ContraAPartida!.Diferenca;
+        var rounds = Math.Round(Math.Abs(10.0 * porRound * relatorio.Amostra.Rounds / relatorio.Amostra.Partidas));
+
+        Assert.InRange(rounds, 2, 60);
+        Assert.Equal(
+            $"Somando tudo o que você jogou, você rende cerca de {rounds} rounds {lado} que os outros nove a cada 10 partidas.",
+            relatorio.Explicacoes.Single(e => e.Id == "saldo").Exemplo);
+    }
+
     [Fact]
     public void Certeza_usa_o_primeiro_ponto_como_exemplo()
     {

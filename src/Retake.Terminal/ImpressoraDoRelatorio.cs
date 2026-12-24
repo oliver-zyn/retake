@@ -51,7 +51,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         saida.WriteLine($"{ordem}. {p.Titulo}{(p.Certeza == Certeza.Baixa ? " (fique de olho)" : "")}");
         Paragrafo($"{p.Frase} {p.Efeito}");
         Paragrafo(
-            $"{(p.Unidade == UnidadeNaTela.Saldo ? "Saldo: " : "")}{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
+            $"{(p.Unidade == UnidadeNaTela.Saldo ? "Rounds a cada 10 partidas: " : "")}{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
             + $"A diferença fica entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
             + $"{(p.Unidade == UnidadeNaTela.Porcento ? " pontos" : "")}.");
         Paragrafo($"Certeza {Nome(p.Certeza)}. {p.PorQueNaoMais}".TrimEnd());

@@ -51,7 +51,7 @@ public class VersaoAntigaTestes
 
         var resposta = await servidor.Navegador().Pedir(HttpMethod.Get, "/evolucao");
 
-        Assert.Equal(HttpStatusCode.MovedPermanently, resposta.Codigo);
+        Assert.Equal(HttpStatusCode.Redirect, resposta.Codigo);
         Assert.Equal("/relatorio", resposta.Mensagem.Headers.Location?.OriginalString);
     }
 

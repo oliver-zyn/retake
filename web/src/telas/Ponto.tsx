@@ -33,7 +33,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
               <Fato
                 {...ponto}
                 rotuloValor="você"
-                frase={`Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
+                frase={`${ponto.unidade === 'saldo' ? 'Em rounds a cada 10 partidas. ' : ''}Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
               />
             )}
             {apoio.map(fato => (

@@ -99,7 +99,7 @@ internal static class Explicacoes
         return new Explicacao(
             Sessao,
             "Sessão",
-            "Sessão é uma sequência de partidas sem parar por 1 hora ou mais. Partida de outro modo também conta como jogar.",
+            "Sessão é uma sequência de partidas sem parar por 1 hora ou mais. O site só busca ranked: DM ou unrated antes não contam.",
             $"Das suas {historico.Partidas.Count} ranked, {primeiras} {(primeiras == 1 ? "abriu" : "abriram")} uma sessão.");
     }
 

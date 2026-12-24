@@ -19,7 +19,7 @@ internal static partial class Rotas
         app.MapGet("/robots.txt", () => "User-agent: *\nDisallow: /\n");
 
         // Endereço de uma tela que não existe mais, guardado nos favoritos de alguém
-        app.MapGet("/evolucao", () => Results.Redirect("/relatorio", permanent: true));
+        app.MapGet("/evolucao", () => Results.Redirect("/relatorio"));
 
         var api = app.MapGroup("/api");
         api.MapGet("/situacao", () => new { buscaLigada = configuracao.Chave is not null });

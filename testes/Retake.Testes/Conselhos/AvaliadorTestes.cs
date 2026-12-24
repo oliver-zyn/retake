@@ -270,9 +270,10 @@ public class AvaliadorTestes
     }
 
     [Theory]
-    [InlineData(0, Certeza.Alta, nameof(Desfecho.Resistiu))] // só toma FD
-    [InlineData(6, null, nameof(Desfecho.Derrubou))] // toma mais FD, mas faz ainda mais FB
-    public void FD_so_e_defeito_se_ele_nao_compensa_com_FB(int fbACadaDez, Certeza? certeza, string desfecho)
+    [InlineData(0, Certeza.Alta, nameof(Desfecho.Resistiu), "a menos")] // só toma FD
+    [InlineData(6, null, nameof(Desfecho.Derrubou), "a mais")] // toma mais FD, mas faz ainda mais FB
+    public void FD_so_e_defeito_se_ele_nao_compensa_com_FB(
+        int fbACadaDez, Certeza? certeza, string desfecho, string lado)
     {
         // A cada dez rounds de ataque, dois começam com a morte dele; os aliados não tomam nenhuma FD
         var historico = PorDia(40, _ => 100, (p, _) =>
@@ -283,13 +284,21 @@ public class AvaliadorTestes
                 p.Round(Time.Red, r => r.Kill(10, autor, vitima));
             }
 
-            return p;
+            // Fecha o primeiro tempo e joga oito rounds de defesa sem kill, que não entram na conta do ataque
+            return p.Rounds(9, Time.Red, _ => { });
         });
         var fd = Candidatos.Para(historico).Single(c => c.Id == "fd-ataque");
 
         var avaliacao = Avaliar(historico, fd);
 
-        Assert.Equal(desfecho, avaliacao.Tentativa("É só estilo").Desfecho.ToString());
+        var estilo = avaliacao.Tentativa("É só estilo");
+        Assert.Equal(desfecho, estilo.Desfecho.ToString());
+
+        // Dez partidas têm 120 rounds de ataque
+        var porRound = historico.Analisar().Medicao(Metricas.SaldoDeAbertura, fd.Recorte)!.ContraOAgente!.Diferenca;
+        Assert.Equal(
+            $"Somando as FB e tirando as FD, a cada 10 partidas você fica com {Escala.Numero(Math.Abs(120 * porRound), 1)} {lado} que quem joga com os mesmos agentes.",
+            estilo.Resultado);
         Assert.Equal(certeza, avaliacao.Certeza);
     }
 

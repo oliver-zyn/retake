@@ -129,13 +129,13 @@ jogador comprou; o round em que ele matou com outra não entra. O relatório só
 da diferença não passa pelo zero. Se passa, a resposta é "tanto faz". Nada disso entra na ordem do que consertar.
 
 A taxa de uma arma só aparece com 100 duelos. O número saiu de uma medição: sorteando pedaços de históricos com mais
-de 500 duelos, em 95% das vezes a taxa do pedaço fica a esta distância da taxa do histórico inteiro.
+de 500 duelos, em 95% das vezes a taxa do pedaço fica, em média, a esta distância da taxa do histórico inteiro.
 
 | Duelos | 30 | 50 | 75 | **100** | 150 | 200 | 300 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Erro, em pontos | 16,0 | 12,7 | 10,6 | **9,1** | 7,6 | 6,6 | 5,4 |
 
-Com 100 o erro cai abaixo de dez pontos. Pedir 200 tiraria só mais dois pontos e meio, e esconderia a arma de quem joga
+Com 100 o erro médio cai abaixo de dez pontos. Pedir 200 tiraria só mais dois pontos e meio, e esconderia a arma de quem joga
 pouco com ela.
 
 ## Testar

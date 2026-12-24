@@ -222,12 +222,11 @@ internal static class Candidatos
         Nome = "Clutch contra o esperado",
         Historia = "clutch",
         Metrica = Metricas.Clutch,
-        Termos = [Explicacoes.Saldo],
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.Clutch, Recorte.Geral),
         Fraco = f => new Conserto(
             "No clutch, pegue um duelo de cada vez",
-            "Sozinho contra um ou mais, você ganha menos rounds do que os outros da partida.",
+            "Sozinho contra um ou mais, você ganha menos rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
             "o clutch",
             "Pressa: você se mostra para dois inimigos ao mesmo tempo.",
             new Treino(
@@ -235,7 +234,7 @@ internal static class Candidatos
                 "Antes de cada peek, escolha um ângulo que mostre um inimigo só. Apareceram dois, recue e comece de novo.")),
         Forte = f => new Elogio(
             "Continue jogando o clutch sem pressa",
-            "Sozinho contra um ou mais, você ganha mais rounds do que os outros da partida.",
+            "Sozinho contra um ou mais, você ganha mais rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
             "o clutch"),
     };
 

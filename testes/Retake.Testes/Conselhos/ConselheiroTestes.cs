@@ -86,6 +86,31 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void A_frase_diz_o_tamanho_da_diferenca_e_nao_o_valor()
+    {
+        // Joga bem, e na primeira só um pouco pior que os outros: o valor e a diferença são números bem distintos
+        var ponto = Relatorios.De(semente: 1, partidas: 100, new Perfil { QuedaNaPrimeira = 2, Habilidade = 1 }).Consertar[0];
+        var rounds = Math.Round(ponto.Referencia - ponto.Valor);
+
+        Assert.NotEqual(rounds, Math.Round(Math.Abs(ponto.Valor)));
+        Assert.StartsWith(
+            $"Na primeira partida da sessão você rende menos que nas outras: cerca de {rounds} rounds a menos a cada 10 primeiras partidas",
+            ponto.Frase);
+    }
+
+    [Fact]
+    public void Quem_rende_menos_le_a_menos_e_quem_rende_mais_le_a_mais()
+    {
+        var fatos = new Fatos("1", "4", "cerca de 3 rounds", 40, 0.2, false, false, "");
+        var comTamanho = Candidatos.Para(Simulador.Historico(1, 200))
+            .Where(c => c.Fraco?.Invoke(fatos).Frase.Contains(fatos.Distancia, StringComparison.Ordinal) == true).ToArray();
+
+        Assert.True(comTamanho.Length >= 3);
+        Assert.All(comTamanho, c => Assert.Contains("cerca de 3 rounds a menos", c.Fraco!(fatos).Frase));
+        Assert.All(comTamanho, c => Assert.Contains("cerca de 3 rounds a mais", c.Forte!(fatos).Frase));
+    }
+
+    [Fact]
     public void Saldo_sai_em_rounds_a_cada_dez_partidas_e_o_custo_conta_quanto_a_situacao_aparece()
     {
         var historico = Simulador.Historico(1, 200, Relatorios.FrioNaPrimeira);
