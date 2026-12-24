@@ -1,42 +1,88 @@
+import type { Page } from '@playwright/test';
+import { HENRIK_DE_MENTIRA } from '../playwright.config';
 import { expect, test } from './teste';
 
-test('entrada, relatório, ponto, evolução e de volta', async ({ page }) => {
+// Cada teste usa um nick só dele e, para o limite de nicks por hora, um IP só dele.
+test.use({
+  // oxlint-disable-next-line no-empty-pattern -- o Playwright exige as chaves
+  extraHTTPHeaders: async ({}, usar, { testId }) => {
+    const n = [...testId].reduce((soma, letra) => (soma * 31 + letra.charCodeAt(0)) % 65_000, 7);
+    await usar({ 'X-Forwarded-For': `10.0.${n >> 8}.${n & 255}` });
+  },
+});
+
+const titulo = (page: Page) => page.getByRole('heading', { level: 1 });
+
+async function analisar(page: Page, nick: string) {
   await page.goto('/');
-  await page.getByLabel('Seu nick e tag').fill('Exemplo#0000');
+  await page.getByLabel('Seu nick e tag').fill(nick);
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Analisar minhas partidas' }).click();
+}
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('para os conselhos');
+async function naHenrik(page: Page, acao: string) {
+  const resposta = await page.request.get(`http://localhost:${HENRIK_DE_MENTIRA}/controle/${acao}`);
+  expect(resposta.ok()).toBe(true);
+}
+
+async function buscarNovas(page: Page) {
+  // O servidor do teste aceita uma busca a cada 5 segundos de cada jogador.
+  await page.waitForTimeout(5100);
+  await page.getByRole('button', { name: 'Buscar partidas novas' }).click();
+}
+
+test('do nick novo à evolução da meta, e apagar tudo', async ({ page, context }) => {
+  await analisar(page, 'Exemplo Um#0000');
+
+  await expect(titulo(page)).toContainText('para os conselhos');
+  await expect(page.getByRole('progressbar')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'O que já dá para ver' })).toBeVisible();
-  await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click({ timeout: 15_000 });
+  await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click();
   await expect(page.getByText(/A busca continua/)).toBeVisible();
-  await expect(page.getByText(/A busca continua/)).toBeHidden({ timeout: 15_000 });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aqueça antes da primeira', { timeout: 15_000 });
+  await expect(page.getByText('200 ranked')).toBeVisible();
+  await expect(page.getByText(/A busca continua/)).toBeHidden();
+  await expect(page.getByText(/^Partidas buscadas hoje/)).toBeVisible();
+  await expect(page.getByText(/o Tracker, por arma, só conta os tiros em quem você matou/)).toBeVisible();
   await expect(page).toHaveURL('/relatorio');
 
   // Abrir a prova lá embaixo e voltar devolve a mesma altura e o mesmo foco.
-  const prova = page.getByRole('link', { name: /Ver a prova.*Killjoy/ });
+  const prova = page.getByRole('link', { name: /Ver a prova/ }).last();
   await prova.scrollIntoViewIfNeeded();
   const altura = await page.evaluate(() => scrollY);
   expect(altura).toBeGreaterThan(0);
   await prova.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Killjoy');
+  await expect(page).toHaveURL(/\/ponto\//);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.getByRole('link', { name: 'Voltar ao relatório' }).click();
   await expect(prova).toBeFocused();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(altura);
 
-  await page.getByRole('link', { name: 'Ver a prova e o treino' }).click();
-  await expect(page).toHaveURL('/ponto/primeira-da-sessao');
+  await page.locator('a[href="/ponto/primeira-da-sessao"]').click();
   await page.getByRole('button', { name: 'Assumir a meta' }).click();
   await page.getByRole('link', { name: 'Acompanhar em Evolução' }).click();
   await expect(page).toHaveURL('/evolucao');
-  await expect(page.getByText('8/20')).toBeVisible();
+  await expect(page.getByText('0/20')).toBeVisible();
+  await expect(page.getByText(/primeiras partidas da sessão; faltam 20/)).toBeVisible();
 
+  // Uma partida nova entra na meta, e continua lá depois de recarregar e de desfazer e assumir de novo.
+  await naHenrik(page, 'jogar?nick=Exemplo%20Um%230000');
+  await buscarNovas(page);
+  await expect(page.getByText('1/20')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('8/20')).toBeVisible();
-  await page.getByRole('link', { name: 'Rever a prova' }).click();
-  await expect(page.getByText('Meta assumida.')).toBeVisible();
+  await expect(page.getByText('1/20')).toBeVisible();
+  await page.goto('/ponto/primeira-da-sessao');
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await page.getByRole('button', { name: 'Assumir a meta' }).click();
+  await page.getByRole('link', { name: 'Acompanhar em Evolução' }).click();
+  await expect(page.getByText('1/20')).toBeVisible();
+
+  await page.getByText('Apagar meus dados').click();
+  await page.getByRole('button', { name: /Apagar tudo/ }).click();
+  await expect(page.getByText(/Dados apagados/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(await context.cookies()).toEqual([]);
+  await page.goto('/relatorio');
+  await expect(page.getByLabel('Seu nick e tag')).toHaveValue('');
 });
 
 test('só com o teclado: erro, correção e nick que não existe', async ({ page }) => {
@@ -53,27 +99,67 @@ test('só com o teclado: erro, correção e nick que não existe', async ({ page
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esse nick não existe');
+  await expect(titulo(page)).toHaveText('Esse nick não existe');
   await expect(page.getByLabel('Seu nick e tag')).toBeFocused();
 });
 
-test('apagar os dados não deixa nada no navegador', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('retake-conta', 'Exemplo#0000'));
-  await page.goto('/ponto/primeira-da-sessao');
-  await page.getByRole('button', { name: 'Assumir a meta' }).click();
-  await page.getByText('Apagar meus dados').click();
-  await page.getByRole('button', { name: /Apagar tudo/ }).click();
-  await expect(page.getByText(/Dados apagados/)).toBeVisible();
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
-  await page.goto('/relatorio');
-  await expect(page.getByLabel('Seu nick e tag')).toBeVisible();
+for (const { nick, diz } of [
+  { nick: 'Sessenta#0000', diz: /Você tem 60 ranked no histórico.*Faltam 40 partidas/ },
+  { nick: 'Novato#0000', diz: /Você tem 12 ranked no histórico.*Faltam 88 partidas/ },
+  { nick: 'Zerado#0000', diz: /Não achamos nenhuma ranked/ },
+]) {
+  test(`${nick} ainda não tem conselho e sabe quanto falta`, async ({ page }) => {
+    await analisar(page, nick);
+    await expect(titulo(page)).toHaveText('Ainda não dá para dar conselho');
+    await expect(page.getByText(diz)).toBeVisible();
+    await buscarNovas(page);
+    await expect(page.getByText(/^Busca feita/)).toBeVisible();
+  });
+}
+
+test('com a HenrikDev fora, quem tem relatório vê o último, com a data', async ({ page }) => {
+  await analisar(page, 'Sessenta Dois#0000');
+  await expect(titulo(page)).toHaveText('Ainda não dá para dar conselho');
+  await naHenrik(page, 'fora?nick=Sessenta%20Dois%230000&sim=1');
+  await buscarNovas(page);
+  await expect(page.getByText(/não responde desde as .* Este é o último relatório, .* buscadas hoje/)).toBeVisible();
+  await expect(page.getByText(/Você tem 60 ranked/)).toBeVisible();
+});
+
+test('com a HenrikDev fora, quem chega agora vê o que houve', async ({ page }) => {
+  await analisar(page, 'Caido#0000');
+  await expect(titulo(page)).toHaveText('A fonte das partidas caiu');
+  await expect(page.getByText(/O problema não é o seu nick/)).toBeVisible();
+});
+
+test.describe('limites', () => {
+  test.use({ erroEsperado: /status of (403|429)/ });
+
+  test('nicks novos demais na mesma hora: diz quando dá para tentar', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('checkbox').check();
+    for (let i = 0; i < 5; i++) {
+      await page.getByLabel('Seu nick e tag').fill(`Ninguem ${i}#0000`);
+      await page.keyboard.press('Enter');
+      await expect(page.getByText(`com o nick Ninguem ${i}#0000`)).toBeVisible();
+    }
+    await page.getByLabel('Seu nick e tag').fill('Ninguem 5#0000');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(/vários nicks novos na última hora.*daqui a 60 minutos/)).toBeVisible();
+  });
+
+  test('sem a autorização deste navegador, volta para a entrada com o nick', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.setItem('retake-conta', 'Alguem#0000'));
+    await page.goto('/relatorio');
+    await expect(page.getByText(/este navegador ainda não autorizou/)).toBeVisible();
+    await expect(page.getByLabel('Seu nick e tag')).toHaveValue('Alguem#0000');
+  });
 });
 
 test('o nick mais largo possível não faz a página rolar de lado', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.setItem('retake-conta', 'MMMMMMMMMMMMMMMM#WWWWW'));
-  await page.goto('/relatorio');
+  await analisar(page, 'MMMMMMMMMMMMMMMM#WWWWW');
+  await expect(page.getByText(/Você tem 12 ranked/)).toBeVisible();
   await page.getByText('Apagar meus dados').click();
   await expect(page.getByRole('button', { name: /Apagar tudo/ })).toBeVisible();
   for (const width of [360, 390, 1280]) {

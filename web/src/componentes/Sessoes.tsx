@@ -25,8 +25,8 @@ function grade(valores: number[]) {
 }
 
 /** Cada medida antes e depois da meta, com a média de cada trecho. */
-export function Sessoes({ evolucao, unidadeDaJanela }: { evolucao: Evolucao; unidadeDaJanela: string }) {
-  const { antes, depois, unidade, alvo: meta, janela, media, mediaAntes } = evolucao;
+export function Sessoes({ evolucao }: { evolucao: Evolucao }) {
+  const { antes, depois, unidade, alvo: meta, janela, media, mediaAntes, rotuloJanela, tituloGrafico } = evolucao;
   const medidas = [...antes.map(m => ({ ...m, nova: false })), ...depois.map(m => ({ ...m, nova: true }))];
   const { ativa, props, dica } = useMarcas(
     medidas.map(m => ({
@@ -38,16 +38,19 @@ export function Sessoes({ evolucao, unidadeDaJanela }: { evolucao: Evolucao; uni
 
   const { linhas, posicao } = grade([...medidas.map(m => m.valor), meta]);
   const divisa = (100 * antes.length) / medidas.length;
-  const titulo = 'Antes e com a meta';
   const mediaDe = (v: number) => `média ${valor(v, unidade)}`;
 
   return (
     <figure className={grafico.grafico}>
       <figcaption>
-        <b>{titulo}</b>
+        <b>{tituloGrafico}</b>
         <span>Um ponto sozinho oscila muito: o que vale é a linha da média.</span>
       </figcaption>
-      <div {...props} className={estilo.quadro} aria-label={`${titulo}. Use as setas para ler cada ponto.`}>
+      <div
+        {...props}
+        className={estilo.quadro}
+        aria-label={`${tituloGrafico}, antes e com a meta. Use as setas para ler cada ponto.`}
+      >
         {linhas.map(v => (
           <span
             key={v}
@@ -83,7 +86,7 @@ export function Sessoes({ evolucao, unidadeDaJanela }: { evolucao: Evolucao; uni
         {antes.length > 0 && (
           <span style={{ width: `${divisa}%` }}>
             <b>Antes da meta</b>
-            {antes.length} {unidadeDaJanela}, {mediaDe(mediaAntes)}
+            {antes.length} {rotuloJanela}, {mediaDe(mediaAntes)}
           </span>
         )}
         {depois.length > 0 && (

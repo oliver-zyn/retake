@@ -58,7 +58,7 @@ describe('gráfico da evolução', () => {
   };
 
   it('valor maior fica mais alto e cada média fica entre os pontos do seu trecho', () => {
-    const { container } = render(<Sessoes evolucao={dados} unidadeDaJanela="sessões" />);
+    const { container } = render(<Sessoes evolucao={dados} />);
     const alturas = (seletor: string) => [...container.querySelectorAll(seletor)].map(e => lugar(e, 'bottom'));
     const [a = 0, b = 0, c = 0, d = 0] = alturas('[data-marca]');
     expect([a, b, c, d]).toEqual([a, b, c, d].toSorted((x, y) => x - y));

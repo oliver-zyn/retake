@@ -2,12 +2,12 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import type { Consulta, Evolucao, Fonte, Painel, Relatorio } from './dados';
-import { abrir } from './dados/exemplos/estados';
+import { Recusada, type Consulta, type Evolucao, type Fonte, type Painel, type Relatorio } from './dados';
+import { abrir, emDia } from './dados/exemplos/estados';
 import { evolucao } from './dados/exemplos/evolucao';
 import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
 
-const pronta = (relatorio: Relatorio): Consulta => ({ situacao: 'pronta', relatorio });
+const pronta = (relatorio: Relatorio): Consulta => ({ situacao: 'pronta', relatorio, atualizacao: emDia });
 
 function fonteCom(inicial: Consulta, { conta = 'Exemplo#0000' as string | null, meta = null as Evolucao | null } = {}) {
   let painel: Painel = { consulta: inicial, meta };
@@ -16,8 +16,10 @@ function fonteCom(inicial: Consulta, { conta = 'Exemplo#0000' as string | null, 
       painel = { ...painel, consulta };
     },
     contaSalva: vi.fn<Fonte['contaSalva']>(() => conta),
+    buscaLigada: vi.fn<Fonte['buscaLigada']>(async () => true),
     analisar: vi.fn<Fonte['analisar']>(async () => painel),
     consultar: vi.fn<Fonte['consultar']>(async () => painel),
+    atualizar: vi.fn<Fonte['atualizar']>(async () => painel),
     assumirMeta: vi.fn<Fonte['assumirMeta']>(async () => evolucao),
     desfazerMeta: vi.fn<Fonte['desfazerMeta']>(async () => {}),
     apagarTudo: vi.fn<Fonte['apagarTudo']>(async () => {}),
@@ -112,6 +114,37 @@ describe('entrada', () => {
     await enviar();
     expect(location.pathname).toBe('/relatorio');
   });
+
+  it('recusa do servidor aparece com a mensagem dele, que diz quando tentar', async () => {
+    const fonte = semConta();
+    fonte.analisar.mockRejectedValueOnce(
+      new Recusada('filaCheia', 'Tem gente demais na fila. Tente daqui a 2 minutos.'),
+    );
+    await abrirEm('/', fonte);
+    await userEvent.type(campo(), 'Exemplo#0000');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await enviar();
+    expect(screen.getByText('Tem gente demais na fila. Tente daqui a 2 minutos.')).toBeVisible();
+    expect(screen.queryByText(/O Retake não respondeu/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Analisar minhas partidas' })).toBeEnabled();
+  });
+
+  it('sem a chave no servidor, diz que a busca está desligada', async () => {
+    const fonte = semConta();
+    fonte.buscaLigada.mockResolvedValue(false);
+    await abrirEm('/', fonte);
+    expect(screen.getByText(/A busca de partidas está desligada/)).toBeVisible();
+  });
+
+  it('dados que o servidor não tem mais levam para a entrada, com o nick e o motivo', async () => {
+    const fonte = fonteCom(pronta(completo));
+    fonte.consultar.mockRejectedValue(new Recusada('semAutorizacao', 'O Retake não tem mais os dados desse nick.'));
+    await abrirEm('/relatorio', fonte);
+    expect(location.pathname).toBe('/');
+    expect(screen.getByText('O Retake não tem mais os dados desse nick.')).toBeVisible();
+    expect(campo()).toHaveValue('Exemplo#0000');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
 });
 
 describe('relatório', () => {
@@ -161,13 +194,13 @@ describe('relatório', () => {
   });
 
   it('sem nenhuma partida, não fala em semana ruim nem em partidas guardadas', async () => {
-    await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 0 }));
+    await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 0, atualizacao: emDia }));
     expect(screen.getByText(/Não achamos nenhuma ranked/)).toBeVisible();
     expect(screen.queryByText(/semana ruim|ficam guardadas/)).not.toBeInTheDocument();
   });
 
   it('com menos de 20 partidas, só diz quanto falta', async () => {
-    await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 11 }));
+    await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 11, atualizacao: emDia }));
     expect(screen.getByText(/Faltam 89 partidas/)).toBeVisible();
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
@@ -358,10 +391,12 @@ describe('evolução', () => {
     expect(document.querySelector('figure')).toBeNull();
   });
 
-  it('meta de um ponto que já saiu do relatório continua aberta', async () => {
+  it('meta de um ponto que já saiu do relatório continua aberta e diz o que mede', async () => {
     await abrirEm('/evolucao', fonteCom(pronta(semDefeito), { meta: evolucao }));
     expect(titulos()).toEqual(['Aqueça antes da primeira']);
     expect(screen.getByText('8/20')).toBeVisible();
+    expect(screen.getByText(/^primeiras partidas da sessão; faltam 12/)).toBeVisible();
+    expect(screen.getByText('Saldo da primeira da sessão')).toBeVisible();
   });
 });
 
@@ -434,23 +469,59 @@ describe('busca e falhas', () => {
     expect(screen.getByText(/Relatório salvo/)).toBeVisible();
   });
 
-  it('com o relatório salvo aberto, continua tentando e só diz que buscou se buscou', async () => {
+  it('com o relatório salvo aberto, continua tentando até a fonte voltar', async () => {
     const agora = new Date().toISOString();
     const fonte = fonteCom({ situacao: 'foraDoAr', desde: agora, salvo: { em: agora, relatorio: poucas } });
     await abrirEm('/relatorio', fonte);
     const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await clicar.click(screen.getByRole('button', { name: 'Abrir o relatório de hoje' }));
-    await clicar.click(screen.getByRole('button', { name: 'Buscar partidas novas' }));
-    await passar(0);
-    expect(screen.getByText('Não deu para buscar agora. Tente de novo.')).toBeVisible();
-    expect(screen.queryByText(/Busca feita/)).not.toBeInTheDocument();
+    expect(screen.getByText('Relatório salvo de hoje. A fonte das partidas segue fora do ar.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Buscar partidas novas' })).not.toBeInTheDocument();
 
     fonte.responder(pronta(poucas));
     await passar(45_000);
     expect(screen.queryByText(/segue fora do ar/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar partidas novas' })).toBeEnabled();
+  });
+
+  it.each([
+    ['relatório', completo, '180 partidas'],
+    ['poucas partidas', poucas, '24 partidas'],
+  ])('com %s, busca partidas novas e diz quando acabou', async (_, relatorio, quantas) => {
+    const fonte = fonteCom(pronta(relatorio));
+    await abrirEm('/relatorio', fonte);
+    expect(screen.getByText(/^Partidas buscadas /)).toBeVisible();
+    const andando = { situacao: 'pronta' as const, relatorio, atualizacao: { ...emDia, emAndamento: true } };
+    fonte.responder(andando);
+    const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const botao = screen.getByRole('button', { name: 'Buscar partidas novas' });
+    await clicar.click(botao);
+    expect(fonte.atualizar).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Buscando partidas novas…')).toBeVisible();
+    expect(botao).toBeDisabled();
+
+    fonte.responder({ ...andando, atualizacao: { ...emDia, em: new Date().toISOString() } });
+    await passar(2000);
+    expect(screen.getByText(`Busca feita: ${quantas} no histórico.`)).toBeVisible();
+    expect(botao).toBeEnabled();
+  });
+
+  it('pedir partidas novas cedo demais mostra quanto falta', async () => {
+    const fonte = fonteCom(pronta(completo));
+    fonte.atualizar.mockRejectedValueOnce(new Recusada('atualizadoAgora', 'Dá para buscar de novo daqui a 3 minutos.'));
+    await abrirEm('/relatorio', fonte);
+    const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await clicar.click(screen.getByRole('button', { name: 'Buscar partidas novas' }));
-    await passar(0);
-    expect(screen.getByText('Busca feita: 24 partidas no histórico.')).toBeVisible();
+    expect(screen.getByText('Dá para buscar de novo daqui a 3 minutos.')).toBeVisible();
+    expect(titulos()[0]).toBe('Aqueça antes da primeira');
+  });
+
+  it('com a fonte fora, quem tem relatório vê o último com a data', async () => {
+    vi.setSystemTime('2026-12-20T22:00:00-03:00');
+    const atualizacao = { em: '2026-12-19T20:10:00-03:00', emAndamento: true, foraDesde: '2026-12-20T21:40:00-03:00' };
+    await abrirEm('/relatorio', fonteCom({ situacao: 'pronta', relatorio: completo, atualizacao }));
+    expect(titulos()[0]).toBe('Aqueça antes da primeira');
+    expect(screen.getByText(/não responde desde as 21:40.*buscadas ontem, às 20:10/)).toBeVisible();
   });
 
   it('se o próprio Retake não responde, avisa e volta sozinho', async () => {
@@ -458,6 +529,10 @@ describe('busca e falhas', () => {
     fonte.consultar.mockRejectedValue(new Error('rede'));
     await abrirEm('/relatorio', fonte);
     expect(titulos()[0]).toBe('O Retake não respondeu');
+    fonte.consultar.mockRejectedValue(new Recusada('buscaDesligada', 'A busca está desligada neste servidor.'));
+    for (let s = 0; s < 45; s++) await passar(1000);
+    expect(titulos()[0]).toBe('Agora não dá para abrir');
+    expect(screen.getByText(/A busca está desligada neste servidor\./)).toBeVisible();
     fonte.consultar.mockResolvedValue({ consulta: pronta(completo), meta: null });
     for (let s = 0; s < 45; s++) await passar(1000);
     expect(titulos()[0]).toBe('Aqueça antes da primeira');

@@ -36,7 +36,9 @@ function ApagarDados({ conta, ocupado, aoApagar }: Props & { conta: string }) {
   return (
     <details>
       <summary>Apagar meus dados</summary>
-      <p className={estilo.aviso}>Apaga as partidas guardadas, as metas e a sua autorização. Não tem volta.</p>
+      <p className={estilo.aviso}>
+        Apaga as partidas guardadas, o relatório, a meta deste navegador e a sua autorização. Não tem volta.
+      </p>
       <Botao tipo="secundario" disabled={ocupado} onClick={() => void apagar()}>
         Apagar tudo de {conta}
       </Botao>

@@ -8,12 +8,13 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:api": "vite --mode api",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "oxlint --deny-warnings && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "dotnet build ../Retake.slnx -c Release && playwright test",
     "peso": "node ferramentas/peso.mjs"
   },
   "dependencies": {

@@ -9,10 +9,9 @@ import { caminhoDoPonto } from '../rota';
 import estilo from './Evolucao.module.css';
 
 export function Evolucao({ evolucao, relatorio }: { evolucao: Dados; relatorio: Relatorio | null }) {
-  const { titulo, frase, unidade, alvo: meta, janela, media, depois, situacao, pontoId } = evolucao;
+  const { titulo, frase, unidade, alvo: meta, janela, rotuloJanela, media, depois, situacao, pontoId } = evolucao;
   // O ponto pode já ter saído do relatório: é o que se espera de uma meta batida.
   const ponto = relatorio?.consertar.find(p => p.id === pontoId) ?? null;
-  const medidas = ponto?.meta?.rotuloJanela ?? 'medidas';
   const faltam = Math.max(0, janela - depois.length);
 
   return (
@@ -31,7 +30,7 @@ export function Evolucao({ evolucao, relatorio }: { evolucao: Dados; relatorio: 
             <span className="numerao">
               {depois.length}/{janela}
             </span>
-            {medidas}
+            {rotuloJanela}
             {situacao === 'poucas' && `; ${faltam === 1 ? 'falta' : 'faltam'} ${faltam} para o veredito`}
           </p>
           {situacao !== 'poucas' && (
@@ -44,7 +43,7 @@ export function Evolucao({ evolucao, relatorio }: { evolucao: Dados; relatorio: 
       </div>
       {depois.length + evolucao.antes.length > 0 && (
         <section className={`dentro ${estilo.grafico}`} aria-label="Medida por medida">
-          <Sessoes evolucao={evolucao} unidadeDaJanela={medidas} />
+          <Sessoes evolucao={evolucao} />
         </section>
       )}
       {ponto && <ProximoTreino ponto={ponto} />}
