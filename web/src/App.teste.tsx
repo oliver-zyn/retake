@@ -259,6 +259,14 @@ describe('relatório', () => {
     expect(screen.getByText(texto)).toBeVisible();
   });
 
+  it('num relatório de busca não terminada, não manda jogar', async () => {
+    const salvo = { em: '2026-12-20T21:00:00-03:00', relatorio: poucas };
+    await abrirEm('/relatorio', fonteCom({ situacao: 'foraDoAr', desde: salvo.em, salvo }));
+    await userEvent.click(screen.getByRole('button', { name: /Abrir o relatório/ }));
+    expect(screen.getByText(/porque a busca não terminou/)).toBeVisible();
+    expect(screen.getByRole('main')).not.toHaveTextContent(/faltam?\b|jogue/i);
+  });
+
   it('com menos de 20 partidas, só diz quantas jogar', async () => {
     await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 11, atualizacao: emDia }));
     expect(screen.getByText(/Jogue mais 89 e volte aqui/)).toBeVisible();
