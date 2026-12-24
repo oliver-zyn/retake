@@ -18,8 +18,14 @@ interface Props {
 
 export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
   const { baixadas, limite, segundosPorPartida, parcial } = progresso;
-  const faltam = PARA_CONSELHO - baixadas;
+  const semConselho = baixadas < PARA_CONSELHO;
   const tempo = (n: number) => duracao(n * segundosPorPartida);
+  const jaBaixadas =
+    baixadas === 0
+      ? `Estamos buscando as suas ranked mais recentes, até ${limite}.`
+      : baixadas === 1
+        ? `Já baixamos 1 ranked, a sua mais recente, de até ${limite}.`
+        : `Já baixamos ${baixadas} das suas ranked mais recentes, de até ${limite}.`;
   const etapas = [
     { em: PARA_NUMEROS, nome: 'primeiros números', pronto: 'prontos' },
     { em: PARA_CONSELHO, nome: 'o que consertar primeiro', pronto: 'pronto' },
@@ -34,15 +40,13 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
             {baixadas}
           </p>
           <div>
-            <Titulo menor>
-              {faltam > 0
-                ? `${faltam === 1 ? 'Falta' : 'Faltam'} ${partidas(faltam)} para os conselhos`
-                : 'Já dá para montar os conselhos'}
-            </Titulo>
+            <Titulo menor>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</Titulo>
             <p className="lead respiro">
-              Baixamos {baixadas} de até {limite}. Conselho com menos de {PARA_CONSELHO} partidas seria chute.{' '}
-              {faltam > 0 ? `Faltam ${tempo(faltam)}; para` : 'Para'} as {limite}, {tempo(limite - baixadas)}. Pode
-              fechar a página: a busca continua e o relatório fica salvo.
+              {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada:</strong> a busca continua com a página
+              fechada, e o relatório fica salvo.{' '}
+              {semConselho
+                ? `Os conselhos aparecem a partir de ${PARA_CONSELHO} partidas, em ${tempo(PARA_CONSELHO - baixadas).replace('uns', 'cerca de')}; as ${limite} levam ${tempo(limite - baixadas)}.`
+                : `As ${limite} levam ${tempo(limite - baixadas)}.`}
             </p>
           </div>
         </div>

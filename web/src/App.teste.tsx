@@ -238,10 +238,10 @@ describe('relatório', () => {
     expect(marcas.map(m => m.closest('li')?.querySelector('b')?.textContent)).toEqual(['Vandal']);
   });
 
-  it('com poucas partidas, mostra quanto falta e nenhum conselho', async () => {
+  it('com poucas partidas, diz quantas jogar e não dá conselho', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(poucas)));
     expect(titulos()[0]).toBe('Ainda não dá para dar conselho');
-    expect(screen.getByText(/Faltam 76 partidas/)).toBeVisible();
+    expect(screen.getByText(/Jogue mais 76 e volte aqui; estas ficam guardadas/)).toBeVisible();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '24');
   });
 
@@ -251,9 +251,25 @@ describe('relatório', () => {
     expect(screen.queryByText(/semana ruim|ficam guardadas/)).not.toBeInTheDocument();
   });
 
-  it('com menos de 20 partidas, só diz quanto falta', async () => {
+  it.each([
+    [99, /Você tem 99 ranked.*Jogue mais 1 e volte aqui; estas ficam guardadas/],
+    [1, /Você tem 1 ranked.*Jogue mais 99 e volte aqui; esta fica guardada/],
+  ])('com %i no histórico, a conta do que jogar concorda', async (partidas, texto) => {
+    await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas, atualizacao: emDia }));
+    expect(screen.getByText(texto)).toBeVisible();
+  });
+
+  it('num relatório de busca não terminada, não manda jogar', async () => {
+    const salvo = { em: '2026-12-20T21:00:00-03:00', relatorio: poucas };
+    await abrirEm('/relatorio', fonteCom({ situacao: 'foraDoAr', desde: salvo.em, salvo }));
+    await userEvent.click(screen.getByRole('button', { name: /Abrir o relatório/ }));
+    expect(screen.getByText(/porque a busca não terminou/)).toBeVisible();
+    expect(screen.getByRole('main')).not.toHaveTextContent(/faltam?\b|jogue/i);
+  });
+
+  it('com menos de 20 partidas, só diz quantas jogar', async () => {
     await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 11, atualizacao: emDia }));
-    expect(screen.getByText(/Faltam 89 partidas/)).toBeVisible();
+    expect(screen.getByText(/Jogue mais 89 e volte aqui/)).toBeVisible();
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
   });
 });
@@ -674,11 +690,11 @@ describe('busca e falhas', () => {
   it('acompanha a busca até o relatório ficar pronto', async () => {
     const fonte = fonteCom(buscando(64));
     await abrirEm('/relatorio', fonte);
-    expect(titulos()[0]).toBe('Faltam 36 partidas para os conselhos');
-    expect(screen.getByText(/Pode fechar a página/)).toHaveClass('lead');
+    expect(titulos()[0]).toBe('Baixando suas partidas');
+    expect(screen.getByText(/com a página fechada/)).toHaveClass('lead');
     fonte.responder(buscando(99));
     await passar(3000);
-    expect(titulos()[0]).toBe('Falta 1 partida para os conselhos');
+    expect(titulos()[0]).toBe('Baixando suas partidas');
     fonte.responder(pronta(completo));
     await passar(3000);
     expect(titulos()[0]).toBe('Aqueça antes da primeira');
@@ -695,8 +711,44 @@ describe('busca e falhas', () => {
     expect(screen.getByText(/O Retake não respondeu agora/)).toBeVisible();
     fonte.responder(buscando(70));
     await passar(3000);
-    expect(titulos()[0]).toBe('Faltam 30 partidas para os conselhos');
+    expect(titulos()[0]).toBe('Baixando suas partidas');
+    expect(screen.getByText(/Já baixamos 70 das suas ranked/)).toBeVisible();
     expect(screen.queryByText(/O Retake não respondeu agora/)).not.toBeInTheDocument();
+  });
+
+  const semEspera =
+    'Por enquanto, você não precisa fazer nada: a busca continua com a página fechada, e o relatório fica salvo.';
+  const conselhos = (em: string) => `Os conselhos aparecem a partir de 100 partidas, em ${em}`;
+
+  it.each([
+    [
+      0,
+      'Estamos buscando as suas ranked mais recentes, até 200.',
+      `${conselhos('cerca de 5')}\u00a0min; as 200 levam uns 10\u00a0min.`,
+    ],
+    [
+      1,
+      'Já baixamos 1 ranked, a sua mais recente, de até 200.',
+      `${conselhos('cerca de 5')}\u00a0min; as 200 levam uns 10\u00a0min.`,
+    ],
+    [
+      64,
+      'Já baixamos 64 das suas ranked mais recentes, de até 200.',
+      `${conselhos('cerca de 2')}\u00a0min; as 200 levam uns 7\u00a0min.`,
+    ],
+    [
+      99,
+      'Já baixamos 99 das suas ranked mais recentes, de até 200.',
+      `${conselhos('menos de 1')}\u00a0min; as 200 levam uns 5\u00a0min.`,
+    ],
+    [100, 'Já baixamos 100 das suas ranked mais recentes, de até 200.', 'As 200 levam uns 5\u00a0min.'],
+    [150, 'Já baixamos 150 das suas ranked mais recentes, de até 200.', 'As 200 levam uns 3\u00a0min.'],
+  ])('com %i baixadas, diz que é o site baixando, sem pedir para jogar', async (baixadas, inicio, tempos) => {
+    await abrirEm('/relatorio', fonteCom(buscando(baixadas)));
+    expect(titulos()[0]).toBe(baixadas < 100 ? 'Baixando suas partidas' : 'Já dá para montar os conselhos');
+    const tela = screen.getByRole('main');
+    expect(tela.querySelector('.lead')?.textContent).toBe(`${inicio} ${semEspera} ${tempos}`);
+    expect(tela).not.toHaveTextContent(/faltam?\b|jogue/i);
   });
 
   it('os números que aparecem durante a busca já se explicam', async () => {
