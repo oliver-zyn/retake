@@ -12,9 +12,6 @@ public static class Conselheiro
     private const int MaximoAConsertar = 3;
     private const int MaximoAManter = 4;
 
-    /// <summary>A meta pede dois terços do caminho até a referência: dá para notar, sem exigir a perfeição.</summary>
-    private const double ParteDoCaminho = 2 / 3.0;
-
     /// <summary>
     /// Custando menos que esta parte do que mais custa, a causa provável não explica a história: quem perde de longe por
     /// muito não perde por ter a mira um pouco baixa.
@@ -43,17 +40,23 @@ public static class Conselheiro
         var foraDosPontos = avaliacoes.Except(consertar).Except(manter).ToArray();
         var faltam = Math.Max(0, MinimoParaConselhos - partidas);
 
+        Ponto[] aConsertar = [.. consertar.Select(a => MontarConserto(a, foraDosPontos, banca))];
+        Ponto[] aManter = [.. manter.Select(a => MontarElogio(a, foraDosPontos, banca))];
+        var numeros = Numeros.Montar(avaliador);
+
         return new Relatorio
         {
             Amostra = Resumos.DaAmostra(historico, fuso),
             Fase = fase,
             FaltamParaConselhos = faltam,
             Resumo = Resumos.EmDuasFrases(consertar, manter, avaliacoes, faltam, testados),
-            Consertar = [.. consertar.Select(a => MontarConserto(a, foraDosPontos, banca))],
-            Manter = [.. manter.Select(a => MontarElogio(a, foraDosPontos, banca))],
-            Numeros = Numeros.Montar(avaliador),
+            Consertar = aConsertar,
+            Manter = aManter,
+            Numeros = numeros,
+            MelhorArma = EscolhaDeArma.Montar(banca),
             Mira = Resumos.DaMira(historico, avaliacoes),
             Mapas = Resumos.DosMapas(historico),
+            Explicacoes = Explicacoes.Montar(numeros, aConsertar.Concat(aManter).FirstOrDefault(), banca),
         };
     }
 
@@ -153,7 +156,6 @@ public static class Conselheiro
         {
             Causa = new Causa(texto.Palpite, texto.Ressalva),
             Treino = texto.Treino,
-            Meta = MetaDe(a),
         };
     }
 
@@ -184,6 +186,7 @@ public static class Conselheiro
             Unidade = a.Unidade,
             MargemDaDiferenca = a.MargemNaTela,
             Custo = a.Custo,
+            Efeito = a.Efeito,
             Grafico = a.Candidato.Grafico(banca, a.Candidato),
             Apoio =
             [
@@ -194,9 +197,9 @@ public static class Conselheiro
             [
                 .. a.Tentativas.Select(t => new TentativaDeDerrubar(t.Teste, t.Resultado, t.Desfecho == Desfecho.Resistiu)),
             ],
+            Termos = a.Candidato.Termos,
             Causa = null,
             Treino = null,
-            Meta = null,
         };
     }
 
@@ -207,21 +210,6 @@ public static class Conselheiro
 
         var faltas = a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta);
         return $"Não é mais certo porque {string.Join("; e porque ", faltas)}.";
-    }
-
-    private static Meta MetaDe(Avaliacao a)
-    {
-        var alvo = a.Unidade.Arredondar(a.Valor + ParteDoCaminho * (a.Referencia - a.Valor));
-        var lado = a.Candidato.MaiorEMelhor ? "acima de" : "abaixo de";
-        return new Meta(
-            $"{a.Candidato.Nome} {lado} {a.Unidade.Escrever(alvo)}",
-            $"Hoje está em {a.Unidade.Escrever(a.Valor)}. Vale a média das próximas {a.Candidato.JanelaDaMeta} "
-            + $"{a.Candidato.RotuloDaJanela}, na mesma conta que achou o problema.",
-            alvo,
-            a.Valor,
-            a.Unidade,
-            a.Candidato.JanelaDaMeta,
-            a.Candidato.RotuloDaJanela);
     }
 }
 

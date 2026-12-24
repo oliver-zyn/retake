@@ -17,8 +17,13 @@ internal static class Escala
         _ => throw new ArgumentOutOfRangeException(nameof(unidade), unidade, "Unidade que as telas não mostram."),
     };
 
-    public static double Fator(this UnidadeNaTela unidade) =>
-        unidade is UnidadeNaTela.Saldo or UnidadeNaTela.Porcento ? 100 : 1;
+    /// <summary>O do saldo depende de quantos rounds o jogador joga por partida: quem o sabe é <see cref="Banca.Fator"/>.</summary>
+    public static double Fator(this UnidadeNaTela unidade) => unidade switch
+    {
+        UnidadeNaTela.Porcento => 100,
+        UnidadeNaTela.Saldo => throw new ArgumentOutOfRangeException(nameof(unidade), unidade, "O fator do saldo sai da banca."),
+        _ => 1,
+    };
 
     public static Margem Vezes(this Margem margem, double fator) => new(margem.De * fator, margem.Ate * fator);
 
@@ -34,11 +39,24 @@ internal static class Escala
     /// <summary>Com o sinal à frente, para diferenças.</summary>
     public static string EscreverDiferenca(this UnidadeNaTela unidade, double valor)
     {
-        var texto = unidade == UnidadeNaTela.Porcento ? Numero(valor, 1) + " pontos" : unidade.Escrever(valor);
+        var texto = unidade switch
+        {
+            UnidadeNaTela.Porcento => Numero(valor, 1) + " pontos",
+            UnidadeNaTela.Saldo => Numero(valor, 1) + (Math.Abs(valor) < 1.95 ? " round" : " rounds"),
+            _ => unidade.Escrever(valor),
+        };
         return valor > 0 ? "+" + texto : texto;
     }
 
-    /// <summary>O alvo de uma meta, com as casas que a tela mostra, para o texto e o número serem o mesmo.</summary>
+    /// <summary>Uma quantidade de rounds no meio de uma frase, sem casa decimal que a conta não garante.</summary>
+    public static string Rounds(double quantos) => Math.Round(Math.Abs(quantos), MidpointRounding.AwayFromZero) switch
+    {
+        0 => "menos de 1 round",
+        1 => "cerca de 1 round",
+        var inteiros => $"cerca de {Numero(inteiros, 0)} rounds",
+    };
+
+    /// <summary>Com as casas que a tela mostra.</summary>
     public static double Arredondar(this UnidadeNaTela unidade, double valor) => Math.Round(valor, Casas(unidade), MidpointRounding.AwayFromZero);
 
     public static string Numero(double valor, int casas)

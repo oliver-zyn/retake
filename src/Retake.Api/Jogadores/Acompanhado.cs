@@ -41,11 +41,11 @@ internal sealed class Acompanhado(string id, PastaDoJogador pasta, Ficha ficha)
         Pasta.Gravar(Ficha);
     }
 
-    public void Apagar(Action<PastaDoJogador> apagar)
+    public void Apagar()
     {
         try
         {
-            apagar(Pasta);
+            Pasta.ApagarTudo();
             Apagado = true;
         }
         catch

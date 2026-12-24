@@ -110,7 +110,6 @@ public class RespostasTestes
     [Theory]
     [InlineData("/", HttpStatusCode.OK)]
     [InlineData("/relatorio", HttpStatusCode.OK)]
-    [InlineData("/evolucao", HttpStatusCode.OK)]
     [InlineData("/ponto/primeira-da-sessao", HttpStatusCode.OK)]
     [InlineData("/nao-existe", HttpStatusCode.NotFound)]
     [InlineData("/ponto", HttpStatusCode.NotFound)]

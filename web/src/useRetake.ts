@@ -26,8 +26,6 @@ export interface Retake {
   atualizar(): Promise<string | null>;
   /** Nulo fecha o parcial ou o salvo e volta para a busca ou para o aviso de fora do ar. */
   abrirRelatorio(relatorio: Relatorio | null): void;
-  assumirMeta(pontoId: string): Promise<void>;
-  desfazerMeta(): Promise<void>;
   apagarTudo(): Promise<void>;
 }
 
@@ -46,7 +44,7 @@ export function useRetake(fonte: Fonte): Retake {
   const [respostas, setRespostas] = useState(0);
   const [ocupado, setOcupado] = useState<Retake['ocupado']>(null);
   const [aberto, setAberto] = useState<Relatorio | null>(null);
-  // Uma resposta pedida antes da última ação não vale mais: ela traria de volta a meta desfeita ou a conta apagada.
+  // Uma resposta pedida antes da última ação não vale mais: ela traria de volta a conta apagada.
   const pedido = useRef(0);
 
   /** Trata a resposta de que não há mais nada desta conta. */
@@ -129,23 +127,6 @@ export function useRetake(fonte: Fonte): Retake {
     }
   }
 
-  async function assumirMeta(pontoId: string) {
-    const meta = await fonte.assumirMeta(pontoId).catch(relancar);
-    pedido.current++;
-    setPainel(atual => atual && { ...atual, meta });
-  }
-
-  async function desfazerMeta() {
-    await fonte.desfazerMeta().catch(relancar);
-    pedido.current++;
-    setPainel(atual => atual && { ...atual, meta: null });
-  }
-
-  function relancar(erro: unknown): never {
-    perdeu(erro);
-    throw erro;
-  }
-
   async function apagarTudo() {
     setOcupado('apagando');
     try {
@@ -178,8 +159,6 @@ export function useRetake(fonte: Fonte): Retake {
     consultar,
     atualizar,
     abrirRelatorio: setAberto,
-    assumirMeta,
-    desfazerMeta,
     apagarTudo,
   };
 }

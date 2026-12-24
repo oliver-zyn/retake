@@ -69,6 +69,11 @@ public sealed record Kill
     /// <summary>Nula quando o jogo não diz a arma, como nas kills de habilidade.</summary>
     public string? Arma { get; init; }
 
+    /// <summary>De todos os tiros do autor que acertaram a vítima no round, quantos foram na cabeça.</summary>
+    public int TirosNaCabeca { get; init; }
+
+    public int TirosAcertados { get; init; }
+
     public IReadOnlyList<JogadorId> Assistentes { get; init; } = [];
 
     public Posicao? LocalDaVitima { get; init; }

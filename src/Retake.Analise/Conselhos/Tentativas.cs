@@ -115,8 +115,8 @@ internal static class Tentativas
             : Desfecho.QuaseCaiu;
         return new ResultadoDaTentativa(
             "Pode ser sorte?",
-            $"Embaralhando {Escala.Numero(VezesContraASorte, 0)} vezes, uma diferença assim saiu em {Porcento(chance)} delas. "
-            + $"Descontados os {avaliacao.Testados} pontos testados, a chance de ser acaso é de {Porcento(descontada)}.",
+            $"Embaralhamos as partidas {Escala.Numero(VezesContraASorte, 0)} vezes para ver o que a sorte faz sozinha. "
+            + $"Como testamos {avaliacao.Testados} pontos, a chance de este ser acaso é de {Porcento(descontada)}.",
             desfecho,
             $"testamos {avaliacao.Testados} pontos, e uma diferença assim ainda {(desfecho == Desfecho.QuaseCaiu ? "sai fácil" : "pode sair")} por sorte");
     }
@@ -167,10 +167,13 @@ internal static class Tentativas
         if (banca.Comparar(Metricas.SaldoDeAbertura, avaliacao.Candidato.Recorte, avaliacao.Regua) is not { Margem: { } margem } abertura)
             return new ResultadoDaTentativa(teste, "Não há amostra para somar FB e FD.", Desfecho.NaoFechou, falta);
 
+        var aCada10 = abertura.Diferenca * banca.Custos.RoundsEmDezPartidas
+            * banca.Custos.CasosPorRound(Metricas.SaldoDeAbertura, avaliacao.Candidato.Recorte);
         var mesmoLado = abertura.Diferenca > 0 == avaliacao.Forte && abertura.Diferenca != 0;
         return new ResultadoDaTentativa(
             teste,
-            $"FB menos FD, a cada 100 rounds, dá {Escala.Numero(100 * abertura.Diferenca, 1)} em relação aos mesmos agentes.",
+            $"Somando as FB e tirando as FD, a cada 10 partidas você fica com {Escala.Numero(Math.Abs(aCada10), 1)} "
+            + $"{(aCada10 < 0 ? "a menos" : "a mais")} que quem joga com os mesmos agentes.",
             !mesmoLado ? Desfecho.Derrubou : margem.SeparaDoAcaso ? Desfecho.Resistiu : Desfecho.NaoFechou,
             falta);
     }
@@ -206,11 +209,8 @@ internal static class Tentativas
         return [.. Enumerable.Range(0, banca.Historico.Partidas.Count).Select(doRecorte.Contains)];
     }
 
-    private static string Escrever(Avaliacao avaliacao, double diferenca)
-    {
-        var unidade = avaliacao.Candidato.Metrica.Unidade.NaTela();
-        return unidade.EscreverDiferenca(diferenca * unidade.Fator());
-    }
+    private static string Escrever(Avaliacao avaliacao, double diferenca) =>
+        avaliacao.Unidade.EscreverDiferenca(diferenca * avaliacao.Fator);
 
     private static string Porcento(double chance) =>
         chance < 0.001 ? "menos de 0,1%" : Escala.Numero(100 * chance, 1) + "%";

@@ -1,8 +1,6 @@
 import { BuscarNovas } from '../componentes/BuscarNovas';
 import { Fortes } from '../componentes/Fortes';
-import { Mapas } from '../componentes/Mapas';
-import { Mira } from '../componentes/Mira';
-import { Numeros } from '../componentes/Numeros';
+import { ParaLer } from '../componentes/ParaLer';
 import { Titulo } from '../componentes/Titulo';
 import { Trilha } from '../componentes/Trilha';
 import type { Atualizacao, Relatorio } from '../dados';
@@ -44,12 +42,9 @@ export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
       {relatorio && (
         <>
           <Fortes titulo="O que já aparece" pontos={relatorio.manter} />
-          <Mapas mapas={relatorio.mapas} />
-          <Mira mira={relatorio.mira} />
-          <Numeros
-            titulo="Números principais"
-            nota={`${partidas(jogadas)}, ${contagem(relatorio.amostra.vitorias, 'vitória', 'vitórias')}, ${contagem(relatorio.amostra.rounds, 'round', 'rounds')}. Onde a faixa encosta no traço, ainda não dá para afirmar nada.`}
-            numeros={relatorio.numeros}
+          <ParaLer
+            relatorio={relatorio}
+            nota={`${partidas(jogadas)}, ${contagem(relatorio.amostra.vitorias, 'vitória', 'vitórias')}, ${contagem(relatorio.amostra.rounds, 'round', 'rounds')}.`}
           />
         </>
       )}

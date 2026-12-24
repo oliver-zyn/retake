@@ -12,7 +12,7 @@ public sealed class Historico
     internal static readonly TimeSpan[] OutrasPausas =
         [TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(120), TimeSpan.FromMinutes(240)];
 
-    private static readonly Metrica[] Medidas = [.. Metricas.Todas, .. Metricas.DoCusto];
+    private static readonly Metrica[] Medidas = [.. Metricas.Todas, .. Metricas.Auxiliares];
 
     private static readonly Dictionary<Metrica, int> IndiceDaMedida =
         Medidas.Index().ToDictionary(m => m.Item, m => m.Index);
@@ -160,7 +160,7 @@ public sealed class Historico
                 var (metrica, razao) = (Medidas[m], razoes[m]);
                 if (razao == Razao.SemAmostra
                     || (metrica.SoDaPartidaInteira && recorte.DivideAPartida)
-                    || (metrica.SoParaOCusto && recorte.Dimensao != Dimensao.Geral))
+                    || (metrica.SoNoGeral && recorte.Dimensao != Dimensao.Geral))
                 {
                     continue;
                 }

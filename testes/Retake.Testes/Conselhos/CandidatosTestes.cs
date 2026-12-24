@@ -15,34 +15,34 @@ public class CandidatosTestes
     {
         string[] esperados =
         [
-            "primeira-da-sessao | Saldo | 1ª da sessão | SiMesmo | maior | OutrasPausas, MesmoHorario | 20 primeiras partidas da sessão",
-            "quarta-da-sessao-em-diante | Saldo | 4ª da sessão em diante | SiMesmo | maior | OutrasPausas, MesmoHorario | 20 partidas da quarta em diante",
-            "agente-kay-o | Saldo | KAY/O | SiMesmo | maior | ForaDaPrimeira | 10 partidas com KAY/O",
-            "fd-ataque | FD | ataque | Agente | menor | AberturaInteira | 20 partidas",
-            "fd-defesa | FD | defesa | Agente | menor | AberturaInteira | 20 partidas",
-            "fb-ataque | FB | ataque | Agente | maior | AberturaInteira | 20 partidas",
-            "fb-defesa | FB | defesa | Agente | maior | AberturaInteira | 20 partidas",
-            "trade-feito | Trade feito (aliado a até 20 m) | geral | Agente | maior |  | 20 partidas",
-            "trade-recebido | Trade recebido | geral | Agente | maior |  | 20 partidas",
-            "morte-isolada | Morte isolada (aliado a 25 m ou mais) | geral | Agente | menor |  | 20 partidas",
-            "duelo-perto | Duelo vencido perto (até 10 m) | geral | Partida | maior |  | 20 partidas",
-            "duelo-medio | " + Metricas.DueloMedio.Nome + " | geral | Partida | maior |  | 20 partidas",
-            "duelo-longe | " + Metricas.DueloLonge.Nome + " | geral | Partida | maior |  | 20 partidas",
-            "pos-plant | Saldo no pós-plant (ataque) | geral | Partida | maior |  | 20 partidas",
-            "retake | Saldo no retake (defesa) | geral | Partida | maior |  | 20 partidas",
-            "clutch | Clutch contra o esperado | geral | Partida | maior |  | 20 partidas",
-            "compra-fraca | Compra fraca com o time em full buy | geral | Partida | menor |  | 20 partidas",
-            "eco | Kills em eco | geral | Partida | maior |  | 20 partidas",
-            "mira-vandal | HS% de Vandal | geral | MesmoElo | maior |  | 20 partidas com tiro de Vandal",
-            "mira-phantom | HS% de Phantom | geral | MesmoElo | maior |  | 20 partidas com tiro de Phantom",
-            "mira-guardian | HS% de Guardian | geral | MesmoElo | maior |  | 20 partidas com tiro de Guardian",
-            "mira-sheriff | HS% de Sheriff | geral | MesmoElo | maior |  | 20 partidas com tiro de Sheriff",
-            "habilidades | Habilidades | geral | Agente | maior |  | 20 partidas",
+            "primeira-da-sessao | Saldo | 1ª da sessão | SiMesmo | maior | OutrasPausas, MesmoHorario",
+            "quarta-da-sessao-em-diante | Saldo | 4ª da sessão em diante | SiMesmo | maior | OutrasPausas, MesmoHorario",
+            "agente-kay-o | Saldo | KAY/O | SiMesmo | maior | ForaDaPrimeira",
+            "fd-ataque | FD | ataque | Agente | menor | AberturaInteira",
+            "fd-defesa | FD | defesa | Agente | menor | AberturaInteira",
+            "fb-ataque | FB | ataque | Agente | maior | AberturaInteira",
+            "fb-defesa | FB | defesa | Agente | maior | AberturaInteira",
+            "trade-feito | Trade feito (aliado a até 20 m) | geral | Agente | maior | ",
+            "trade-recebido | Trade recebido | geral | Agente | maior | ",
+            "morte-isolada | Morte isolada (aliado a 25 m ou mais) | geral | Agente | menor | ",
+            "duelo-perto | Duelo vencido perto (até 10 m) | geral | Partida | maior | ",
+            "duelo-medio | " + Metricas.DueloMedio.Nome + " | geral | Partida | maior | ",
+            "duelo-longe | " + Metricas.DueloLonge.Nome + " | geral | Partida | maior | ",
+            "pos-plant | Saldo no pós-plant (ataque) | geral | Partida | maior | ",
+            "retake | Saldo no retake (defesa) | geral | Partida | maior | ",
+            "clutch | Clutch contra o esperado | geral | Partida | maior | ",
+            "compra-fraca | Compra fraca com o time em full buy | geral | Partida | menor | ",
+            "eco | Kills em eco | geral | Partida | maior | ",
+            "mira-vandal | HS% de Vandal | geral | MesmoElo | maior | ",
+            "mira-phantom | HS% de Phantom | geral | MesmoElo | maior | ",
+            "mira-guardian | HS% de Guardian | geral | MesmoElo | maior | ",
+            "mira-sheriff | HS% de Sheriff | geral | MesmoElo | maior | ",
+            "habilidades | Habilidades | geral | Agente | maior | ",
         ];
 
         Assert.Equal(esperados, Todos.Select(c =>
             $"{c.Id} | {c.Metrica.Nome} | {c.Recorte.Nome} | {c.Regua} | {(c.MaiorEMelhor ? "maior" : "menor")} | "
-            + $"{string.Join(", ", c.OutrasTentativas.Select(t => t.Method.Name))} | {c.JanelaDaMeta} {c.RotuloDaJanela}"));
+            + $"{string.Join(", ", c.OutrasTentativas.Select(t => t.Method.Name))}"));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class CandidatosTestes
     {
         var c = new Custos(Historico);
         double Vezes(Metrica metrica, Recorte? recorte = null) => c.CasosPorRound(metrica, recorte ?? Recorte.Geral);
-        double Mira(string arma) => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro);
+        double Mira(string arma) => c.RoundsCom(arma) * c.Mira;
         var esperados = new Dictionary<string, double>
         {
             ["primeira-da-sessao"] = Vezes(Metricas.Saldo, Recorte.NaSessao(1)),
@@ -115,6 +115,27 @@ public class CandidatosTestes
         Assert.InRange(custos.Kill, 0.05, 0.3);
         Assert.Equal(outros.Valor, custos.Kill, 9);
         Assert.Equal(2 * outros.Valor, custos.Duelo, 9);
+    }
+
+    [Fact]
+    public void O_preco_da_mira_sai_de_todos_os_tiros_e_nao_so_dos_que_mataram()
+    {
+        // Todo mundo mata com dois tiros, um na cabeça: nas kills, a mira de b1 é igual todo dia. O que muda é quanto ele
+        // acerta na cabeça de quem o matou, e nesses dias o saldo dele muda junto.
+        var historico = PorDia(40, _ => 100, (p, i) => p.Round(i % 2 == 0 ? Time.Blue : Time.Red, r =>
+        {
+            r.Arma("b1", "Vandal").Tiros("b1", i % 2 == 0 ? 6 : 1, 10).Kill(10, "b1", "r2", arma: "Vandal", tiros: (1, 2));
+            if (i % 2 != 0)
+                r.Kill(20, "r3", "b1");
+        }));
+        var custos = new Custos(historico);
+        var porPonto = custos.SaldoPorUnidade(Metricas.TodosOsTirosDasQuatro, Metricas.SaldoComAsQuatro);
+
+        Assert.True(porPonto > 0);
+        Assert.Equal(0, custos.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro), 9);
+
+        // 7 de 20 em todos os tiros são 0,35; 1 de 2 nas kills é 0,50: o ponto da segunda conta vale 0,7 do da primeira
+        Assert.Equal(porPonto * 0.7, custos.Mira, 9);
     }
 
     [Fact]

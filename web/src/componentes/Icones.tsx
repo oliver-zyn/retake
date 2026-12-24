@@ -1,4 +1,5 @@
 import type { Certeza, Sinal } from '../dados';
+import { useExplicacao } from './Explica';
 import estilo from './Icones.module.css';
 
 const DESENHO: Record<Sinal, React.ReactNode> = {
@@ -12,7 +13,7 @@ const NOME: Record<Sinal, string> = {
   forte: 'a favor',
   fraco: 'contra',
   incerto: 'incerto',
-  igual: 'igual à régua',
+  igual: 'na média',
 };
 
 interface PropsDaMarca {
@@ -38,13 +39,18 @@ const CERTEZA: Record<Certeza, { nome: string; abertura: number; tamanho: number
   baixa: { nome: 'baixa', abertura: 5, tamanho: 4 },
 };
 
-export const nomeDaCerteza = (certeza: Certeza) => CERTEZA[certeza].nome;
+interface PropsDoSelo {
+  certeza: Certeza;
+  /** Por que não é mais certo. Só onde a tela ainda não disse. */
+  porque?: string | null;
+}
 
-/** Uma mira: fechada é certeza alta, aberta é baixa. */
-export function Selo({ certeza }: { certeza: Certeza }) {
+/** Uma mira: fechada é certeza alta, aberta é baixa. Abre com o que a certeza quer dizer. */
+export function Selo({ certeza, porque = null }: PropsDoSelo) {
+  const explicacao = useExplicacao('certeza');
   const { nome, abertura, tamanho } = CERTEZA[certeza];
-  return (
-    <span className={estilo.selo}>
+  const selo = (
+    <>
       <svg viewBox="0 0 28 28" aria-hidden="true">
         <g stroke="currentColor" strokeWidth="3">
           {[0, 90, 180, 270].map(angulo => (
@@ -54,7 +60,17 @@ export function Selo({ certeza }: { certeza: Certeza }) {
         {certeza === 'alta' && <circle cx="14" cy="14" r="1.5" fill="currentColor" />}
       </svg>
       Certeza {nome}
-    </span>
+    </>
+  );
+  if (!explicacao) return <span className={estilo.selo}>{selo}</span>;
+  return (
+    <details className={estilo.certeza}>
+      <summary className={estilo.selo}>{selo}</summary>
+      {porque && <p>{porque}</p>}
+      <p>
+        {explicacao.oQueE} {explicacao.exemplo}
+      </p>
+    </details>
   );
 }
 

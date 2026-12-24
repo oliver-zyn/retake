@@ -59,23 +59,14 @@ internal static class Candidatos
         Habilidades,
     ];
 
-    /// <summary>
-    /// O candidato de um ponto já mostrado. Aqui o agente não precisa de um mínimo de partidas: a meta segue valendo para
-    /// quem parou de jogar com ele.
-    /// </summary>
-    public static Candidato? ComId(string id, Historico historico) =>
-        Para(historico).Concat(historico.Partidas.Select(p => p.Agente).OfType<string>().Distinct().Select(NoAgente))
-            .FirstOrDefault(c => c.Id == id);
-
     private static Candidato PrimeiraDaSessao { get; } = NaSessao(1) with
     {
         Id = "primeira-da-sessao",
         Nome = "Saldo da primeira da sessão",
-        RotuloDaJanela = "primeiras partidas da sessão",
         RotuloDoValor = "na primeira",
         Fraco = f => new Conserto(
             "Aqueça antes da primeira",
-            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a menos que nas outras{f.MesmoAssim}.",
+            $"Na primeira partida da sessão você rende menos que nas outras: {f.Distancia} a menos a cada 10 primeiras partidas{f.MesmoAssim}.",
             "a primeira partida da sessão",
             "Falta de aquecimento: você entra frio e só engrena depois.",
             new Treino(
@@ -86,7 +77,7 @@ internal static class Candidatos
         },
         Forte = f => new Elogio(
             "Mantenha o que você faz antes da primeira",
-            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a mais que nas outras{f.MesmoAssim}.",
+            $"Na primeira partida da sessão você rende mais que nas outras: {f.Distancia} a mais a cada 10 primeiras partidas{f.MesmoAssim}.",
             "a primeira partida da sessão"),
     };
 
@@ -94,11 +85,10 @@ internal static class Candidatos
     {
         Id = "quarta-da-sessao-em-diante",
         Nome = "Saldo da quarta partida seguida em diante",
-        RotuloDaJanela = "partidas da quarta em diante",
         RotuloDoValor = "da quarta em diante",
         Fraco = f => new Conserto(
             "Pare depois da terceira",
-            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a menos que antes{f.MesmoAssim}.",
+            $"Da quarta partida seguida em diante você rende menos que antes: {f.Distancia} a menos a cada 10 dessas partidas{f.MesmoAssim}.",
             "o que vem depois da terceira partida seguida",
             "Cansaço: a atenção cai antes de você perceber.",
             new Treino(
@@ -106,7 +96,7 @@ internal static class Candidatos
                 "Levante, beba água e fique longe da tela. Volte só se ainda estiver com vontade; senão, acabou por hoje.")),
         Forte = f => new Elogio(
             "Deixe tempo para mais de três partidas",
-            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a mais que antes{f.MesmoAssim}.",
+            $"Da quarta partida seguida em diante você rende mais que antes: {f.Distancia} a mais a cada 10 dessas partidas{f.MesmoAssim}.",
             "o fim das sessões longas"),
     };
 
@@ -116,6 +106,7 @@ internal static class Candidatos
         Nome = "Trades feitos",
         Historia = Junto,
         Metrica = Metricas.TradeFeito,
+        Termos = ["trades"],
         Regua = Regua.Agente,
         Peso = c => c.CasosPorRound(Metricas.TradeFeito, Recorte.Geral) * c.Kill,
         Fraco = f => new Conserto(
@@ -138,6 +129,7 @@ internal static class Candidatos
         Nome = "Mortes com trade",
         Historia = Junto,
         Metrica = Metricas.TradeRecebido,
+        Termos = ["trades"],
         Regua = Regua.Agente,
         Peso = c => c.CasosPorRound(Metricas.TradeRecebido, Recorte.Geral) * c.Kill,
         Fraco = f => new Conserto(
@@ -184,11 +176,12 @@ internal static class Candidatos
         Nome = "Saldo no pós-plant",
         Historia = "pos-plant",
         Metrica = Metricas.SaldoNoPosPlant,
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.SaldoNoPosPlant, Recorte.Geral),
         Fraco = f => new Conserto(
             "No pós-plant, deixe o defuse vir até você",
-            $"Com a spike plantada no ataque, você rende {f.Distancia} rounds a cada 100 a menos que os outros da partida.",
+            "No ataque, com a spike plantada, você rende menos que os outros da partida.",
             "o pós-plant",
             "Você sai para caçar kill quando o tempo já joga a seu favor.",
             new Treino(
@@ -196,7 +189,7 @@ internal static class Candidatos
                 "Numa partida personalizada, plante e ache dois lugares por site de onde dá para ver a spike e fugir. Decore um por mapa.")),
         Forte = f => new Elogio(
             "Continue jogando o pós-plant com calma",
-            $"Com a spike plantada no ataque, você rende {f.Distancia} rounds a cada 100 a mais que os outros da partida.",
+            "No ataque, com a spike plantada, você rende mais que os outros da partida.",
             "o pós-plant"),
     };
 
@@ -206,11 +199,12 @@ internal static class Candidatos
         Nome = "Saldo no retake",
         Historia = "retake",
         Metrica = Metricas.SaldoNoRetake,
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.SaldoNoRetake, Recorte.Geral),
         Fraco = f => new Conserto(
             "No retake, espere o time para entrar",
-            $"Com a spike plantada na defesa, você rende {f.Distancia} rounds a cada 100 a menos que os outros da partida.",
+            "Na defesa, com a spike plantada, você rende menos que os outros da partida.",
             "o retake",
             "Você entra sozinho, um de cada vez, em vez de junto com o time.",
             new Treino(
@@ -218,7 +212,7 @@ internal static class Candidatos
                 "Numa partida personalizada, faça a rota de retake de cada site do seu pior mapa e conte os segundos até a spike. É o tempo que dá para esperar.")),
         Forte = f => new Elogio(
             "Continue indo para o retake",
-            $"Com a spike plantada na defesa, você rende {f.Distancia} rounds a cada 100 a mais que os outros da partida.",
+            "Na defesa, com a spike plantada, você rende mais que os outros da partida.",
             "o retake"),
     };
 
@@ -232,7 +226,7 @@ internal static class Candidatos
         Peso = c => c.CasosPorRound(Metricas.Clutch, Recorte.Geral),
         Fraco = f => new Conserto(
             "No clutch, pegue um duelo de cada vez",
-            $"Sozinho contra um ou mais, você ganha {f.Distancia} rounds a menos a cada 100 clutches que os outros da partida.",
+            "Sozinho contra um ou mais, você ganha menos rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
             "o clutch",
             "Pressa: você se mostra para dois inimigos ao mesmo tempo.",
             new Treino(
@@ -240,7 +234,7 @@ internal static class Candidatos
                 "Antes de cada peek, escolha um ângulo que mostre um inimigo só. Apareceram dois, recue e comece de novo.")),
         Forte = f => new Elogio(
             "Continue jogando o clutch sem pressa",
-            $"Sozinho contra um ou mais, você ganha {f.Distancia} rounds a mais a cada 100 clutches que os outros da partida.",
+            "Sozinho contra um ou mais, você ganha mais rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
             "o clutch"),
     };
 
@@ -319,6 +313,7 @@ internal static class Candidatos
         Historia = Sessao,
         Metrica = Metricas.Saldo,
         Recorte = Recorte.NaSessao(posicao),
+        Termos = [Explicacoes.Sessao, Explicacoes.Saldo],
         Regua = Regua.SiMesmo,
         Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.NaSessao(posicao)),
         OutrasTentativas = [Tentativas.OutrasPausas, Tentativas.MesmoHorario],
@@ -334,6 +329,7 @@ internal static class Candidatos
         Historia = "agente-" + ParaEndereco(agente),
         Metrica = Metricas.Saldo,
         Recorte = Recorte.ComAgente(agente),
+        Termos = [Explicacoes.Saldo],
         Regua = Regua.SiMesmo,
         RotuloDoValor = $"com {agente}",
         RotuloDoResto = "outros agentes",
@@ -342,14 +338,12 @@ internal static class Candidatos
         Grafico = (banca, candidato) =>
             Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente))(banca, candidato),
         Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
-        JanelaDaMeta = 10,
-        RotuloDaJanela = $"partidas com {agente}",
         Fraco = f => f.Partidas < PartidasDeQuemTemPratica ? SemPratica(agente, f) : ComPratica(agente, f),
         Forte = f => new Elogio(
             f.SoContraSiMesmo ? $"Entre os seus agentes, prefira {agente}"
                 : f.ParteDasPartidas >= 0.5 ? $"Continue escolhendo {agente}"
                 : $"Escolha {agente} sempre que der",
-            $"Em {f.Partidas} partidas com {agente}, você rende {f.Distancia} rounds a cada 100 a mais que com os seus outros agentes{f.MesmoAssim}.",
+            $"Em {f.Partidas} partidas com {agente}, você rendeu mais que com os seus outros agentes: {f.Distancia} a mais a cada 10 dessas partidas{f.MesmoAssim}.",
             $"jogar com {agente}"),
     };
 
@@ -375,7 +369,7 @@ internal static class Candidatos
     private static string TrocarQuandoDer(string agente) => $"Troque {agente} por outro agente quando der";
 
     private static string RendeMenos(string agente, Fatos f) =>
-        $"Em {f.Partidas} partidas com {agente}, você rende {f.Distancia} rounds a cada 100 a menos que com os seus outros agentes{f.MesmoAssim}.";
+        $"Em {f.Partidas} partidas com {agente}, você rendeu menos que com os seus outros agentes: {f.Distancia} a menos a cada 10 dessas partidas{f.MesmoAssim}.";
 
     private static Candidato FirstDeath(Lado lado, string titulo, string palpite, Treino treino) => new()
     {
@@ -383,6 +377,7 @@ internal static class Candidatos
         Nome = $"FD {No(lado)}",
         Historia = Abertura,
         Metrica = Metricas.FirstDeath,
+        Termos = ["fd"],
         Recorte = RecorteDo(lado),
         Regua = Regua.Agente,
         MaiorEMelhor = false,
@@ -408,6 +403,7 @@ internal static class Candidatos
         Nome = $"FB {No(lado)}",
         Historia = Abertura,
         Metrica = Metricas.FirstBlood,
+        Termos = ["fb"],
         Recorte = RecorteDo(lado),
         Regua = Regua.Agente,
         Peso = c => c.CasosPorRound(Metricas.FirstBlood, RecorteDo(lado)) * c.FirstBlood(lado),
@@ -460,15 +456,13 @@ internal static class Candidatos
     {
         Id = "mira-" + ParaEndereco(arma),
         Nome = $"HS% de {arma}",
-
-        // Em vinte partidas quaisquer há poucos tiros de Guardian ou Sheriff para a meta dizer algo
-        RotuloDaJanela = $"partidas com tiro de {arma}",
         Historia = Duelo,
         PuxaAHistoria = true,
         PodeSeSeparar = true,
         Metrica = Metricas.HeadshotsPorArma[arma],
+        Termos = ["hs"],
         Regua = Regua.MesmoElo,
-        Peso = c => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro),
+        Peso = c => c.RoundsCom(arma) * c.Mira,
         Grafico = Graficos.Diferenca(
             "HS% por arma", [.. Metricas.HeadshotsPorArma.Select(m => (m.Key, m.Value, Recorte.Geral))]),
         Fraco = f => new Conserto(

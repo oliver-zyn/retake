@@ -5,7 +5,7 @@ namespace Retake.Api.Http;
 
 // O que as telas leem, igual ao contrato.ts: um teste compara os dois.
 
-internal sealed record Painel(Consulta Consulta, Evolucao? Meta);
+internal sealed record Painel(Consulta Consulta);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "situacao")]
 [JsonDerivedType(typeof(Buscando), "buscando")]

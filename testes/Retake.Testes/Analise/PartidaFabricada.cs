@@ -112,7 +112,14 @@ public sealed class RoundFabricado(int numero, Time vencedor, string[] jogadores
         return this;
     }
 
-    public RoundFabricado Kill(double segundo, string? autor, string vitima, string? assistencia = null, string? arma = null)
+    /// <summary>Os tiros são os do autor que acertaram a vítima no round, e quantos deles na cabeça.</summary>
+    public RoundFabricado Kill(
+        double segundo,
+        string? autor,
+        string vitima,
+        string? assistencia = null,
+        string? arma = null,
+        (int NaCabeca, int Acertados) tiros = default)
     {
         var morto = new JogadorId(vitima);
         var local = _vivos.GetValueOrDefault(morto);
@@ -123,6 +130,8 @@ public sealed class RoundFabricado(int numero, Time vencedor, string[] jogadores
             Autor = autor is null ? null : new JogadorId(autor),
             Vitima = morto,
             Arma = arma,
+            TirosNaCabeca = tiros.NaCabeca,
+            TirosAcertados = tiros.Acertados,
             Assistentes = assistencia is null ? [] : [new JogadorId(assistencia)],
             LocalDaVitima = local,
             Posicoes = new Dictionary<JogadorId, Posicao>(_vivos),

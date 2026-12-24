@@ -2,10 +2,10 @@ namespace Retake.Analise.Conselhos;
 
 // O formato que as telas leem. Mudar um nome ou tipo aqui muda o JSON: o teste do contrato acusa.
 
-/// <summary>Como a tela escreve o número. Saldo e porcento já vêm multiplicados por cem.</summary>
+/// <summary>Como a tela escreve o número. Saldo e porcento já vêm multiplicados.</summary>
 public enum UnidadeNaTela
 {
-    /// <summary>Rounds a cada cem.</summary>
+    /// <summary>Rounds a cada dez partidas.</summary>
     Saldo,
 
     /// <summary>De 0 a 100.</summary>
@@ -28,8 +28,7 @@ public enum Certeza
     Media,
 
     /// <summary>
-    /// Em um ponto, é "fique de olho": a margem fica de um lado só do zero, mas o mais provável ainda é ser sorte. Em um
-    /// número, não dá para dizer que ele difere dos outros.
+    /// "Fique de olho": a margem fica de um lado só do zero, mas o mais provável ainda é ser sorte.
     /// </summary>
     Baixa,
 }
@@ -55,7 +54,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 1;
+    public int Versao { get; } = 2;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -73,9 +72,14 @@ public sealed record Relatorio
 
     public required IReadOnlyList<Numero> Numeros { get; init; }
 
+    public required MelhorArma MelhorArma { get; init; }
+
     public required Mira Mira { get; init; }
 
     public required Mapas Mapas { get; init; }
+
+    /// <summary>O que quer dizer cada número e cada palavra que as telas usam.</summary>
+    public required IReadOnlyList<Explicacao> Explicacoes { get; init; }
 }
 
 public sealed record AmostraDoRelatorio(
@@ -113,8 +117,11 @@ public sealed record Ponto
 
     public required Margem MargemDaDiferenca { get; init; }
 
-    /// <summary>Rounds perdidos, ou ganhos nos pontos fortes, a cada cem jogados.</summary>
+    /// <summary>Rounds perdidos, ou ganhos nos pontos fortes, a cada dez partidas.</summary>
     public required double Custo { get; init; }
+
+    /// <summary>O custo em uma frase: "Custa cerca de 2 rounds a cada 10 partidas."</summary>
+    public required string Efeito { get; init; }
 
     public required Grafico? Grafico { get; init; }
 
@@ -122,11 +129,12 @@ public sealed record Ponto
 
     public required IReadOnlyList<TentativaDeDerrubar> Tentativas { get; init; }
 
+    /// <summary>As palavras dele que quem está chegando não conhece: os ids das explicações.</summary>
+    public required IReadOnlyList<string> Termos { get; init; }
+
     public required Causa? Causa { get; init; }
 
     public required Treino? Treino { get; init; }
-
-    public required Meta? Meta { get; init; }
 }
 
 public sealed record Grafico(string Titulo, string Legenda, UnidadeNaTela Unidade, IReadOnlyList<Barra> Barras);
@@ -147,25 +155,54 @@ public sealed record Causa(string Palpite, string Ressalva);
 
 public sealed record Treino(string Titulo, string Frase);
 
-public sealed record Meta(
-    string Titulo,
-    string Frase,
-    double Alvo,
-    double Atual,
-    UnidadeNaTela Unidade,
-    int Janela,
-    string RotuloJanela);
-
+/// <param name="Id">Também o da explicação dele.</param>
+/// <param name="Nome">Como o jogo e os sites de stats o chamam.</param>
+/// <param name="Significado">Em poucas palavras, para ficar sempre à vista.</param>
+/// <param name="Valor">O do jogador.</param>
+/// <param name="Outros">O dos outros nove.</param>
+/// <param name="MargemDaDiferenca">Onde a diferença entre os dois pode estar.</param>
+/// <param name="MaiorEMelhor">Falso para a FD.</param>
+/// <param name="Sinal">O lado, para o desenho.</param>
+/// <param name="Veredito">O lado em palavras: "Na média", "Ainda não dá para dizer".</param>
+/// <param name="Detalhe">A margem de erro em uma frase.</param>
+/// <param name="Unidade">Como escrever os números.</param>
 public sealed record Numero(
     string Id,
     string Nome,
+    string Significado,
     double Valor,
     double Outros,
     Margem MargemDaDiferenca,
     bool MaiorEMelhor,
     Sinal Sinal,
-    Certeza Certeza,
+    string Veredito,
+    string Detalhe,
     UnidadeNaTela Unidade);
+
+/// <param name="Id">O do número, ou "saldo", "certeza" e "sessao".</param>
+/// <param name="Nome">A palavra explicada.</param>
+/// <param name="OQueE">O que ela quer dizer.</param>
+/// <param name="Exemplo">Com os números de quem lê.</param>
+public sealed record Explicacao(string Id, string Nome, string OQueE, string Exemplo);
+
+/// <param name="Titulo">A resposta: "Jogue de Vandal" ou "Tanto faz: escolha a que você gosta".</param>
+/// <param name="Frase">As duas taxas, ou quanto falta para compará-las.</param>
+/// <param name="Recomendada">Nula no empate e com poucos duelos.</param>
+/// <param name="Armas">Da mais usada para a menos. Vandal e Phantom sempre estão.</param>
+/// <param name="Conta">A diferença entre as duas e a margem dela. Nula com poucos duelos.</param>
+public sealed record MelhorArma(
+    string Titulo, string Frase, string? Recomendada, IReadOnlyList<ArmaNoDuelo> Armas, string? Conta)
+{
+    public string ComoContamos { get; } =
+        "Duelo aqui é kill com a arma ou morte com ela na mão, contra quem estava de arma forte, como Vandal, Phantom ou "
+        + "Operator. A arma na mão é a que você comprou; o round em que você matou com outra não entra.";
+}
+
+/// <param name="Arma">O nome dela.</param>
+/// <param name="Duelos">Quantos ele teve contra arma forte.</param>
+/// <param name="Taxa">Quantos por cento ele ganhou. Nula com poucos duelos.</param>
+/// <param name="Outros">O mesmo, dos outros nove com a mesma arma. Nula com poucos duelos.</param>
+public sealed record ArmaNoDuelo(string Arma, int Duelos, double? Taxa, double? Outros);
 
 /// <param name="Elo">Contra quem as armas são comparadas.</param>
 /// <param name="Armas">Só as que ele usou em partidas bastantes para ter margem de erro.</param>
@@ -176,9 +213,10 @@ public sealed record MiraDaArma(
     double Valor,
     double Media,
     Margem MargemDaDiferenca,
-    int Tiros,
+    int Kills,
     Sinal Sinal,
-    Certeza Certeza);
+    string Veredito,
+    string Detalhe);
 
 /// <param name="Lista">Do melhor para o pior.</param>
 /// <param name="Melhor">Nulo se menos de dois mapas têm partidas bastantes ou se todos empatam.</param>

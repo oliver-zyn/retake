@@ -8,6 +8,12 @@ internal sealed class Custos(Historico historico)
 {
     private readonly double _rounds = Somar(historico.SerieDe(Metricas.Saldo, Recorte.Geral)?.Jogador).Amostra;
 
+    /// <summary>
+    /// Leva uma conta por round para a medida das telas: 0,009 round a menos em cada um, com 21,5 por partida, são uns 2 a
+    /// cada 10 partidas.
+    /// </summary>
+    public double RoundsEmDezPartidas => 10 * _rounds / historico.Partidas.Count;
+
     /// <summary>Quantas vezes por round jogado a situação aparece para ele: 0,5 é um round sim, um não.</summary>
     public double CasosPorRound(Metrica metrica, Recorte recorte) =>
         Somar(historico.SerieDe(metrica, recorte)?.Jogador).Amostra / _rounds;
@@ -15,6 +21,15 @@ internal sealed class Custos(Historico historico)
     /// <summary>Em que parte dos rounds ele entrou com a arma.</summary>
     public double RoundsCom(string arma) =>
         Somar(historico.SerieDe(Metricas.RoundsComArma[arma], Recorte.Geral)?.Jogador).Soma / _rounds;
+
+    /// <summary>
+    /// Um ponto de HS% por arma, que conta só os tiros em quem ele matou, vale menos que um ponto contado em todos os tiros,
+    /// de onde sai o preço: a primeira conta dá números maiores para a mesma mira.
+    /// </summary>
+    public double Mira => DosOutros(Metricas.HeadshotsDasQuatro) is var nasKills and > 0
+        ? SaldoPorUnidade(Metricas.TodosOsTirosDasQuatro, Metricas.SaldoComAsQuatro)
+            * DosOutros(Metricas.TodosOsTirosDasQuatro) / nasKills
+        : 0;
 
     public double Kill => DosOutros(Metricas.ValorDaKill);
 

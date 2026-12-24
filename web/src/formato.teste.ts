@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  alvo,
   contagem,
   deQuando,
   desdeQuando,
@@ -48,13 +47,6 @@ it('diferença sempre leva sinal, menos no zero', () => {
   expect(diferenca(0, 'porcento')).toBe('0,0');
   expect(margemDaDiferenca([-0.4, 2.3], 'porcento')).toBe('de −0,4 a +2,3');
   expect(margemDoValor([10, 20.5], 'porcento')).toBe('de 10,0% a 20,5%');
-});
-
-it('meta redonda fica sem casas', () => {
-  expect(alvo(2, 'saldo')).toBe('+2');
-  expect(alvo(2.5, 'saldo')).toBe('+2,5');
-  expect(alvo(0, 'saldo')).toBe('0');
-  expect(alvo(25, 'porcento')).toBe('25%');
 });
 
 it('concorda no singular e no plural', () => {

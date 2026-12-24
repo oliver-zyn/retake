@@ -1,4 +1,4 @@
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Botao } from '../componentes/Botao';
 import { Plano } from '../componentes/Plano';
 import { Logo } from '../componentes/Topo';
@@ -32,6 +32,11 @@ export function Entrada(props: Props) {
   const [erroDoEnvio, setErroDoEnvio] = useState<string | null>(null);
   const campoNick = useRef<HTMLInputElement>(null);
   const campoAceite = useRef<HTMLInputElement>(null);
+
+  // A notícia chegou depois de a tela já ter ido para a busca: o foco que a troca deixou no conteúdo é do campo a corrigir.
+  useEffect(() => {
+    if (naoEncontrada && document.activeElement?.matches('main')) campoNick.current?.focus();
+  }, [naoEncontrada]);
 
   async function enviar(evento: SyntheticEvent) {
     evento.preventDefault();

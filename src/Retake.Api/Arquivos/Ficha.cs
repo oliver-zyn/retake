@@ -78,20 +78,4 @@ internal sealed record Analisado
 
     /// <summary>Nulo com menos de 20 ranked.</summary>
     public required Relatorio? Relatorio { get; init; }
-
-    /// <summary>As metas que o relatório propõe, prontas para assumir sem refazer a conta.</summary>
-    public required IReadOnlyList<MetaAssumida> Propostas { get; init; }
-}
-
-/// <summary>O arquivo de metas de um navegador.</summary>
-internal sealed record Metas
-{
-    /// <summary>A que está valendo. Nulo depois de desfazer.</summary>
-    public string? Atual { get; init; }
-
-    /// <summary>Uma por ponto, também as desfeitas: a de janela aberta continua de onde estava ao ser assumida de novo.</summary>
-    public IReadOnlyList<MetaAssumida> Todas { get; init; } = [];
-
-    [JsonIgnore]
-    public MetaAssumida? Valendo => Todas.FirstOrDefault(m => m.PontoId == Atual);
 }

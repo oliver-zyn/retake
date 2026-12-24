@@ -1,12 +1,13 @@
 // Tudo aqui é inventado: não vem de nenhum jogador nem de nenhuma partida.
-import type { Margem, Mapas, Mira, Numero, Ponto, Relatorio } from '../contrato';
+import type { Explicacao, Margem, Mapas, MelhorArma, Mira, Numero, Ponto, Relatorio, Sinal } from '../contrato';
 
-const SALDO = 'Saldo: quantos rounds suas kills e mortes valem a mais que as dos outros nove da partida, a cada 100.';
+const SALDO = 'Rounds a mais ou a menos que os outros nove da partida, a cada 10 partidas de cada tipo.';
 
 export const primeiraDaSessao: Ponto = {
   id: 'primeira-da-sessao',
   titulo: 'Aqueça antes da primeira',
-  frase: 'Na primeira partida da sessão seu saldo é +0,4. Nas outras, +3,0.',
+  frase:
+    'Na primeira partida da sessão você rende menos que nas outras: cerca de 3 rounds a menos a cada 10 primeiras partidas.',
   sinal: 'fraco',
   certeza: 'alta',
   porQueNaoMais: null,
@@ -16,6 +17,7 @@ export const primeiraDaSessao: Ponto = {
   unidade: 'saldo',
   margemDaDiferenca: [-4.4, -0.9],
   custo: 0.8,
+  efeito: 'Somando todas as suas partidas, custa cerca de 1 round a cada 10.',
   grafico: {
     titulo: 'Saldo por partida da sessão',
     legenda: SALDO,
@@ -53,27 +55,20 @@ export const primeiraDaSessao: Ponto = {
     { teste: 'Outras pausas entre sessões, de 30 min a 4 h', resultado: 'a diferença continua', resistiu: true },
     { teste: 'Embaralhar tudo e ver se aparece por acaso', resultado: '0,4% das vezes', resistiu: true },
   ],
+  termos: ['sessao', 'saldo'],
   causa: {
     palpite: 'falta de aquecimento.',
     ressalva:
       'Os dados mostram que a primeira é pior, não por que ela é pior. Se você já aquece e o saldo não sobe, a causa é outra.',
   },
   treino: { titulo: '15 min de DM', frase: 'Antes da primeira ranked de cada sessão.' },
-  meta: {
-    titulo: 'Saldo acima de +2',
-    frase: 'Na primeira partida, em média, nas próximas 20 sessões. Hoje é +0,4.',
-    alvo: 2,
-    atual: 0.4,
-    unidade: 'saldo',
-    janela: 20,
-    rotuloJanela: 'sessões',
-  },
 };
 
 const agenteYoru: Ponto = {
   id: 'agente-yoru',
   titulo: 'Deixe o Yoru fora da ranked',
-  frase: 'Com ele seu saldo é −3,1, abaixo dos outros jogadores e 5,7 abaixo dos seus outros agentes.',
+  frase:
+    'Em 16 partidas com Yoru, você rendeu menos que com os seus outros agentes: cerca de 6 rounds a menos a cada 10 dessas partidas.',
   sinal: 'fraco',
   certeza: 'media',
   porQueNaoMais:
@@ -84,6 +79,7 @@ const agenteYoru: Ponto = {
   unidade: 'saldo',
   margemDaDiferenca: [-9.6, -1.8],
   custo: 0.5,
+  efeito: 'Somando todas as suas partidas, custa cerca de 1 round a cada 10.',
   grafico: {
     titulo: 'Saldo por agente',
     legenda: SALDO,
@@ -113,20 +109,12 @@ const agenteYoru: Ponto = {
     { teste: 'Contra quem também joga de Yoru', resultado: '−2,9 contra −0,3', resistiu: true },
     { teste: 'Embaralhar, descontando os 7 agentes', resultado: 'aparece por acaso 9% das vezes', resistiu: false },
   ],
+  termos: ['saldo'],
   causa: {
     palpite: 'entrar sozinho depois do teleporte.',
     ressalva: 'O FD sobe junto, mas os dados não dizem como você morreu.',
   },
   treino: { titulo: '20 min no custom', frase: 'Combine com alguém do time a volta do teleporte, um site por dia.' },
-  meta: {
-    titulo: 'Saldo acima de 0',
-    frase: 'Com o Yoru, em média, nas próximas 15 partidas com ele. Hoje é −3,1.',
-    alvo: 0,
-    atual: -3.1,
-    unidade: 'saldo',
-    janela: 15,
-    rotuloJanela: 'partidas',
-  },
 };
 
 const posPlant: Ponto = {
@@ -142,15 +130,16 @@ const posPlant: Ponto = {
   unidade: 'porcento',
   margemDaDiferenca: [-6.1, 0.8],
   custo: 0.3,
+  efeito: 'Se não for acaso, custa menos de 1 round a cada 10 partidas.',
   grafico: null,
   apoio: [],
   tentativas: [
     { teste: 'Só a metade antiga das partidas', resultado: '58,9% contra 64,0%', resistiu: true },
     { teste: 'Só a metade nova', resultado: '64,1% contra 64,4%', resistiu: false },
   ],
+  termos: ['saldo'],
   causa: null,
   treino: null,
-  meta: null,
 };
 
 export const manter: Ponto[] = [
@@ -180,13 +169,18 @@ export const manter: Ponto[] = [
       certeza: 'alta',
     },
   ),
-  forte('agente-killjoy', 'Killjoy', 'Seu melhor saldo entre os agentes com mais de 10 partidas. São 34 partidas.', {
-    valor: 4.2,
-    referencia: 1.6,
-    unidade: 'saldo',
-    margemDaDiferenca: [0.1, 5.3],
-    certeza: 'media',
-  }),
+  forte(
+    'agente-killjoy',
+    'Killjoy',
+    'Em 34 partidas com Killjoy, você rendeu mais que com os seus outros agentes: cerca de 3 rounds a mais a cada 10 dessas partidas.',
+    {
+      valor: 4.2,
+      referencia: 1.6,
+      unidade: 'saldo',
+      margemDaDiferenca: [0.1, 5.3],
+      certeza: 'media',
+    },
+  ),
 ];
 
 function forte(
@@ -204,149 +198,102 @@ function forte(
       medida.certeza === 'alta' ? null : 'Foi o melhor entre 7 agentes, e o melhor de 7 sempre parece bom.',
     rotuloReferencia: medida.unidade === 'saldo' ? 'com os outros agentes' : 'os outros nove',
     custo: 0.6,
+    efeito: 'Rende cerca de 1 round a cada 10 partidas.',
     grafico: null,
     apoio: [],
     tentativas: [
       { teste: 'Só a metade antiga das partidas', resultado: 'a vantagem continua', resistiu: true },
       { teste: 'Só a metade nova', resultado: 'a vantagem continua', resistiu: true },
     ],
+    termos: medida.unidade === 'saldo' ? ['saldo'] : [],
     causa: null,
     treino: null,
-    meta: null,
     ...medida,
   };
 }
 
+const VEREDITO: Record<Sinal, string> = {
+  forte: 'Acima da média',
+  fraco: 'Abaixo da média',
+  igual: 'Na média',
+  incerto: 'Ainda não dá para dizer',
+};
+
+const detalhe = ([menor, maior]: Margem) =>
+  `A diferença para a média fica entre ${menor.toLocaleString('pt-BR')} e ${maior.toLocaleString('pt-BR')}.`;
+
+const SIGNIFICADO: Record<string, string> = {
+  adr: 'Dano que você causa por round.',
+  acs: 'Pontos de combate do placar, por round.',
+  kd: 'Kills para cada morte sua.',
+  kast: 'Rounds em que você ajudou de algum jeito.',
+  hs: 'Tiros certeiros que pegam na cabeça.',
+  fb: 'A primeira kill do round é sua.',
+  fd: 'A primeira morte do round é a sua. Menos é melhor.',
+  trades: 'Você mata quem acabou de matar um aliado perto.',
+};
+
+function numero(
+  id: string,
+  nome: string,
+  valor: number,
+  outros: number,
+  margemDaDiferenca: Margem,
+  sinal: Sinal,
+  unidade: Numero['unidade'],
+): Numero {
+  const maiorEMelhor = id !== 'fd';
+  return {
+    id,
+    nome,
+    significado: SIGNIFICADO[id] ?? '',
+    valor,
+    outros,
+    margemDaDiferenca,
+    maiorEMelhor,
+    sinal,
+    veredito: sinal === 'forte' && !maiorEMelhor ? 'Melhor que a média' : VEREDITO[sinal],
+    detalhe: detalhe(margemDaDiferenca),
+    unidade,
+  };
+}
+
+const mira = (
+  arma: string,
+  valor: number,
+  media: number,
+  margemDaDiferenca: Margem,
+  kills: number,
+  sinal: Sinal,
+): Mira['armas'][number] => ({
+  arma,
+  valor,
+  media,
+  margemDaDiferenca,
+  kills,
+  sinal,
+  veredito: VEREDITO[sinal],
+  detalhe: detalhe(margemDaDiferenca),
+});
+
 const numeros: Numero[] = [
-  {
-    id: 'adr',
-    nome: 'ADR',
-    valor: 149,
-    outros: 138,
-    margemDaDiferenca: [5, 17],
-    maiorEMelhor: true,
-    sinal: 'forte',
-    certeza: 'alta',
-    unidade: 'inteiro',
-  },
-  {
-    id: 'acs',
-    nome: 'ACS',
-    valor: 226,
-    outros: 203,
-    margemDaDiferenca: [12, 34],
-    maiorEMelhor: true,
-    sinal: 'forte',
-    certeza: 'alta',
-    unidade: 'inteiro',
-  },
-  {
-    id: 'kd',
-    nome: 'K/D',
-    valor: 1.07,
-    outros: 0.99,
-    margemDaDiferenca: [0.01, 0.15],
-    maiorEMelhor: true,
-    sinal: 'forte',
-    certeza: 'media',
-    unidade: 'razao',
-  },
-  {
-    id: 'kast',
-    nome: 'KAST',
-    valor: 72.4,
-    outros: 71.4,
-    margemDaDiferenca: [-0.4, 2.3],
-    maiorEMelhor: true,
-    sinal: 'incerto',
-    certeza: 'baixa',
-    unidade: 'porcento',
-  },
-  {
-    id: 'hs',
-    nome: 'HS%',
-    valor: 24.3,
-    outros: 25.4,
-    margemDaDiferenca: [-2.5, 0.3],
-    maiorEMelhor: true,
-    sinal: 'incerto',
-    certeza: 'baixa',
-    unidade: 'porcento',
-  },
-  {
-    id: 'fb',
-    nome: 'FB por round',
-    valor: 11.2,
-    outros: 10.1,
-    margemDaDiferenca: [-0.2, 2.4],
-    maiorEMelhor: true,
-    sinal: 'incerto',
-    certeza: 'baixa',
-    unidade: 'porcento',
-  },
-  {
-    id: 'fd',
-    nome: 'FD por round',
-    valor: 9.2,
-    outros: 10.3,
-    margemDaDiferenca: [-2.1, -0.1],
-    maiorEMelhor: false,
-    sinal: 'forte',
-    certeza: 'media',
-    unidade: 'porcento',
-  },
-  {
-    id: 'trades',
-    nome: 'Trades feitos',
-    valor: 19.6,
-    outros: 17.2,
-    margemDaDiferenca: [0.7, 4.2],
-    maiorEMelhor: true,
-    sinal: 'forte',
-    certeza: 'alta',
-    unidade: 'porcento',
-  },
+  numero('adr', 'ADR', 149, 138, [5, 17], 'forte', 'inteiro'),
+  numero('acs', 'ACS', 226, 203, [12, 34], 'forte', 'inteiro'),
+  numero('kd', 'K/D', 1.07, 0.99, [0.01, 0.15], 'forte', 'razao'),
+  numero('kast', 'KAST', 72.4, 71.4, [-0.4, 2.3], 'incerto', 'porcento'),
+  numero('hs', 'HS%', 24.3, 24.6, [-1.7, 1.1], 'igual', 'porcento'),
+  numero('fb', 'FB por round', 0.112, 0.101, [-0.002, 0.024], 'incerto', 'porRound'),
+  numero('fd', 'FD por round', 0.092, 0.107, [-0.024, -0.006], 'forte', 'porRound'),
+  numero('trades', 'Trades feitos', 19.6, 17.2, [0.7, 4.2], 'forte', 'porcento'),
 ];
 
-const mira: Mira = {
+const miraDele: Mira = {
   elo: 'Platinum 3',
   armas: [
-    {
-      arma: 'Vandal',
-      valor: 25.7,
-      media: 26.9,
-      margemDaDiferenca: [-3.0, 0.6],
-      tiros: 3184,
-      sinal: 'incerto',
-      certeza: 'baixa',
-    },
-    {
-      arma: 'Phantom',
-      valor: 20.1,
-      media: 23.8,
-      margemDaDiferenca: [-6.0, -1.3],
-      tiros: 1746,
-      sinal: 'fraco',
-      certeza: 'media',
-    },
-    {
-      arma: 'Guardian',
-      valor: 36.4,
-      media: 31.7,
-      margemDaDiferenca: [-3.9, 13.1],
-      tiros: 118,
-      sinal: 'incerto',
-      certeza: 'baixa',
-    },
-    {
-      arma: 'Sheriff',
-      valor: 41.9,
-      media: 35.2,
-      margemDaDiferenca: [1.1, 12.5],
-      tiros: 372,
-      sinal: 'forte',
-      certeza: 'media',
-    },
+    mira('Vandal', 25.7, 26.9, [-3.0, 0.6], 1204, 'incerto'),
+    mira('Phantom', 20.1, 23.8, [-6.0, -1.3], 655, 'fraco'),
+    mira('Guardian', 36.4, 31.7, [-3.9, 13.1], 46, 'incerto'),
+    mira('Sheriff', 41.9, 35.2, [1.1, 12.5], 148, 'forte'),
   ],
 };
 
@@ -365,8 +312,114 @@ const mapas: Mapas = {
   ],
 };
 
+const melhorArma: MelhorArma = {
+  titulo: 'Jogue de Vandal',
+  frase: 'Contra arma forte, você ganha 52% dos duelos com a Vandal e 45% com a Phantom.',
+  recomendada: 'Vandal',
+  armas: [
+    { arma: 'Vandal', duelos: 1846, taxa: 51.8, outros: 48.3 },
+    { arma: 'Phantom', duelos: 902, taxa: 45.1, outros: 47.2 },
+    { arma: 'Operator', duelos: 171, taxa: 53.8, outros: 50.4 },
+    { arma: 'Sheriff', duelos: 128, taxa: 28.9, outros: 27.5 },
+  ],
+  conta: 'A Vandal menos a Phantom fica entre +2,4 e +10,9 pontos. O zero fica de fora, e por isso dá para escolher.',
+  comoContamos:
+    'Duelo aqui é kill com a arma ou morte com ela na mão, contra quem estava de arma forte, como Vandal, Phantom ou Operator. A arma na mão é a que você comprou; o round em que você matou com outra não entra.',
+};
+
+const poucosDuelos: MelhorArma = {
+  ...melhorArma,
+  titulo: 'Ainda não dá para dizer',
+  frase:
+    'Com menos de 100 duelos, a sorte pesa mais que a arma. Contra arma forte, você tem 212 com a Vandal e 64 com a Phantom.',
+  recomendada: null,
+  armas: [
+    { arma: 'Vandal', duelos: 212, taxa: 49.1, outros: 48.0 },
+    { arma: 'Phantom', duelos: 64, taxa: null, outros: null },
+  ],
+  conta: null,
+};
+
+const explicacoes: Explicacao[] = [
+  {
+    id: 'adr',
+    nome: 'ADR',
+    oQueE: 'ADR é o dano que você causa por round, em média.',
+    exemplo: 'Com 149, em cada round você tira 149 de vida: um inimigo com o colete cheio.',
+  },
+  {
+    id: 'acs',
+    nome: 'ACS',
+    oQueE:
+      'ACS é a média, por round, dos pontos de combate do placar. O jogo dá pontos por dano, por kill e por ajudar o time, e a kill feita cedo no round vale mais.',
+    exemplo: 'Seu ACS é 226. O dos outros nove das suas partidas é 203.',
+  },
+  {
+    id: 'kd',
+    nome: 'K/D',
+    oQueE: 'K/D é quantas kills você faz para cada morte sua. Em 1,00, as duas empatam.',
+    exemplo: 'Com 1,07, a cada 100 mortes você faz 107 kills.',
+  },
+  {
+    id: 'kast',
+    nome: 'KAST',
+    oQueE:
+      'KAST é a parte dos rounds em que você fez pelo menos uma destas coisas: kill, assistência, sobreviver ou morrer e ter trade.',
+    exemplo: 'Com 72,4%, você conseguiu alguma delas em cerca de 16 dos 22 rounds de uma partida sua.',
+  },
+  {
+    id: 'hs',
+    nome: 'HS%',
+    oQueE:
+      'HS% é a parte dos tiros certeiros que pega na cabeça. Tiro que erra não conta. O HS% geral soma todas as armas; o de uma arma só, como no Tracker, conta os tiros em quem você matou com ela.',
+    exemplo: 'Com 24,3%, de cada 10 tiros que você acerta, cerca de 2 são na cabeça.',
+  },
+  {
+    id: 'fb',
+    nome: 'FB por round',
+    oQueE: 'FB, de first blood, é a primeira kill do round. Quem faz deixa o time com um a mais.',
+    exemplo: 'Com 0,11 por round, são cerca de 2,4 por partida.',
+  },
+  {
+    id: 'fd',
+    nome: 'FD por round',
+    oQueE:
+      'FD, de first death, é a primeira morte do round. Quem toma deixa o time com um a menos. Aqui, quanto menos, melhor.',
+    exemplo: 'Com 0,09 por round, são cerca de 2,0 por partida.',
+  },
+  {
+    id: 'trades',
+    nome: 'Trades feitos',
+    oQueE:
+      'Trade é matar, em até 5 segundos, quem acabou de matar um aliado. Contam as mortes de aliado a até 20 metros de você.',
+    exemplo: 'Com 19,6%, de cada 10 dessas mortes você faz o trade em cerca de 2.',
+  },
+  {
+    id: 'saldo',
+    nome: 'Saldo',
+    oQueE:
+      'Cada kill sua aumenta a chance de o time vencer o round, e a sua morte diminui. O saldo soma essas mudanças e compara com os outros nove. Ele sai em rounds para dar o tamanho, mas é conta de chance: não são rounds que apareceram no placar.',
+    exemplo:
+      'Somando tudo o que você jogou, você rende cerca de 2 rounds a mais que os outros nove a cada 10 partidas.',
+  },
+  {
+    id: 'certeza',
+    nome: 'Certeza',
+    oQueE:
+      'Antes de dizer algo, testamos se não é sorte, se não é o agente e se repete na metade antiga e na nova das suas partidas. Certeza alta passou em todos os testes. Média não fechou algum. Baixa ainda pode ser sorte: é só para ficar de olho.',
+    exemplo: '“Aqueça antes da primeira” passou em 6 de 6 testes: certeza alta.',
+  },
+  {
+    id: 'sessao',
+    nome: 'Sessão',
+    oQueE:
+      'Sessão é uma sequência de partidas sem parar por 1 hora ou mais. O site só busca ranked: DM ou unrated antes não contam.',
+    exemplo: 'Das suas 180 ranked, 58 abriram uma sessão.',
+  },
+];
+
 export const completo: Relatorio = {
-  versao: 1,
+  versao: 2,
   amostra: {
     partidas: 180,
     rounds: 3874,
@@ -383,8 +436,10 @@ export const completo: Relatorio = {
   consertar: [primeiraDaSessao, agenteYoru, posPlant],
   manter,
   numeros,
-  mira,
+  melhorArma,
+  mira: miraDele,
   mapas,
+  explicacoes,
 };
 
 export const semDefeito: Relatorio = {
@@ -412,13 +467,13 @@ export const parcial: Relatorio = {
   manter: manter
     .slice(0, 1)
     .map(ponto => ({ ...ponto, certeza: 'media' as const, porQueNaoMais: 'São só 60 partidas.' })),
-  numeros: numeros.map(n => ({
-    ...n,
-    margemDaDiferenca: maisLarga(n),
-    certeza: n.certeza === 'alta' ? 'media' : 'baixa',
-    sinal: n.certeza === 'alta' ? n.sinal : 'incerto',
-  })),
-  mira: { ...mira, armas: [] },
+  numeros: numeros.map(n => {
+    const margem = maisLarga(n);
+    const sinal = n.sinal !== 'igual' && margem[0] <= 0 && margem[1] >= 0 ? 'incerto' : n.sinal;
+    return numero(n.id, n.nome, n.valor, n.outros, margem, sinal, n.unidade);
+  }),
+  melhorArma: poucosDuelos,
+  mira: { ...miraDele, armas: [] },
   mapas: { lista: [], melhor: null, pior: null },
 };
 
@@ -453,116 +508,21 @@ export const poucas: Relatorio = {
     },
   ],
   numeros: [
-    {
-      id: 'adr',
-      nome: 'ADR',
-      valor: 152,
-      outros: 139,
-      margemDaDiferenca: [-4, 31],
-      maiorEMelhor: true,
-      sinal: 'incerto',
-      certeza: 'baixa',
-      unidade: 'inteiro',
-    },
-    {
-      id: 'acs',
-      nome: 'ACS',
-      valor: 231,
-      outros: 204,
-      margemDaDiferenca: [3, 52],
-      maiorEMelhor: true,
-      sinal: 'forte',
-      certeza: 'media',
-      unidade: 'inteiro',
-    },
-    {
-      id: 'kd',
-      nome: 'K/D',
-      valor: 1.09,
-      outros: 1.0,
-      margemDaDiferenca: [-0.11, 0.3],
-      maiorEMelhor: true,
-      sinal: 'incerto',
-      certeza: 'baixa',
-      unidade: 'razao',
-    },
-    {
-      id: 'kast',
-      nome: 'KAST',
-      valor: 70.6,
-      outros: 71.2,
-      margemDaDiferenca: [-5.2, 4.1],
-      maiorEMelhor: true,
-      sinal: 'incerto',
-      certeza: 'baixa',
-      unidade: 'porcento',
-    },
-    {
-      id: 'hs',
-      nome: 'HS%',
-      valor: 25.2,
-      outros: 25.6,
-      margemDaDiferenca: [-3.7, 2.9],
-      maiorEMelhor: true,
-      sinal: 'incerto',
-      certeza: 'baixa',
-      unidade: 'porcento',
-    },
-    {
-      id: 'fb',
-      nome: 'FB por round',
-      valor: 10.7,
-      outros: 10.2,
-      margemDaDiferenca: [-2.8, 3.8],
-      maiorEMelhor: true,
-      sinal: 'incerto',
-      certeza: 'baixa',
-      unidade: 'porcento',
-    },
-    {
-      id: 'fd',
-      nome: 'FD por round',
-      valor: 11.4,
-      outros: 10.1,
-      margemDaDiferenca: [-2.2, 4.9],
-      maiorEMelhor: false,
-      sinal: 'incerto',
-      certeza: 'baixa',
-      unidade: 'porcento',
-    },
-    {
-      id: 'trades',
-      nome: 'Trades feitos',
-      valor: 22.8,
-      outros: 16.9,
-      margemDaDiferenca: [0.4, 11.6],
-      maiorEMelhor: true,
-      sinal: 'forte',
-      certeza: 'media',
-      unidade: 'porcento',
-    },
+    numero('adr', 'ADR', 152, 139, [-4, 31], 'incerto', 'inteiro'),
+    numero('acs', 'ACS', 231, 204, [3, 52], 'forte', 'inteiro'),
+    numero('kd', 'K/D', 1.09, 1.0, [-0.11, 0.3], 'incerto', 'razao'),
+    numero('kast', 'KAST', 70.6, 71.2, [-5.2, 4.1], 'igual', 'porcento'),
+    numero('hs', 'HS%', 25.2, 25.6, [-3.7, 2.9], 'igual', 'porcento'),
+    numero('fb', 'FB por round', 0.107, 0.102, [-0.028, 0.038], 'incerto', 'porRound'),
+    numero('fd', 'FD por round', 0.114, 0.101, [-0.022, 0.049], 'incerto', 'porRound'),
+    numero('trades', 'Trades feitos', 22.8, 16.9, [0.4, 11.6], 'forte', 'porcento'),
   ],
+  melhorArma: poucosDuelos,
   mira: {
     elo: 'Platinum 3',
     armas: [
-      {
-        arma: 'Vandal',
-        valor: 27.3,
-        media: 26.8,
-        margemDaDiferenca: [-4.4, 5.6],
-        tiros: 431,
-        sinal: 'incerto',
-        certeza: 'baixa',
-      },
-      {
-        arma: 'Phantom',
-        valor: 22.6,
-        media: 23.9,
-        margemDaDiferenca: [-7.8, 5.1],
-        tiros: 212,
-        sinal: 'incerto',
-        certeza: 'baixa',
-      },
+      mira('Vandal', 27.3, 26.8, [-4.4, 5.6], 162, 'incerto'),
+      mira('Phantom', 22.6, 23.9, [-7.8, 5.1], 81, 'incerto'),
     ],
   },
   mapas: {

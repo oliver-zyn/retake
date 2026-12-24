@@ -21,7 +21,7 @@ internal sealed partial class Faxina(
         var sumidos = registro.Todos.Where(j => j.Ficha.VisitadoEm < limite).ToArray();
         foreach (var jogador in sumidos)
         {
-            registro.Apagar(jogador, pasta => pasta.ApagarTudo());
+            registro.Apagar(jogador);
             if (fila.De(jogador) is { } busca)
                 fila.Tirar(busca);
         }

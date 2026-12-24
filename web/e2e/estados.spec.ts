@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { completo } from '../src/dados/exemplos/relatorio';
 import { TELAS } from './telas';
 import { expect, test } from './teste';
 
@@ -106,6 +107,13 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
       expect.soft(await page.evaluate(problemasDeLayout), `${width} px`).toEqual([]);
     }
     expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    // De novo, com tudo o que abre aberto.
+    await page.evaluate(() => document.querySelectorAll('details').forEach(d => (d.open = true)));
+    for (const width of LARGURAS) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await page.evaluate(problemasDeLayout), `${width} px, aberto`).toEqual([]);
+    }
+    expect(await page.evaluate(contrasteBaixo)).toEqual([]);
   });
 
   test(`${tela}: teclado passa por todos os controles, com foco visível e alvo de 44 px`, async ({ page }) => {
@@ -140,6 +148,50 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
     }
     expect(vistos).toBe(total);
   });
+}
+
+const MODOS: Record<string, (resumo: Locator) => Promise<void>> = {
+  mouse: resumo => resumo.click(),
+  toque: resumo => resumo.tap(),
+  teclado: async resumo => {
+    await resumo.focus();
+    await resumo.press('Enter');
+  },
+};
+
+for (const width of [360, 1280]) {
+  for (const [modo, acionar] of Object.entries(MODOS)) {
+    test.describe(`${width} px, ${modo}`, () => {
+      test.use({ viewport: { width, height: 800 }, hasTouch: modo === 'toque' });
+
+      test('cada palavra do relatório abre e fecha a sua explicação', async ({ page }) => {
+        await abrir(page, TELAS.relatorio);
+        const numeros = page.getByRole('region', { name: 'Números principais' });
+        const resumos: Record<string, Locator> = {
+          saldo: page.locator('summary', { hasText: 'Saldo: o que é' }),
+          sessao: page.locator('summary', { hasText: 'Sessão: o que é' }),
+          certeza: page.locator('summary', { hasText: 'Certeza alta' }).first(),
+        };
+        for (const { id, nome, significado } of completo.numeros) {
+          const linha = numeros.locator('summary').filter({ has: page.getByText(nome, { exact: true }) });
+          // O básico está escrito sem abrir nada.
+          await expect(linha.getByText(significado)).toBeVisible();
+          resumos[id] = linha;
+        }
+        expect(Object.keys(resumos).toSorted()).toEqual(completo.explicacoes.map(e => e.id).toSorted());
+
+        for (const [id, resumo] of Object.entries(resumos)) {
+          const exemplo = completo.explicacoes.find(e => e.id === id)?.exemplo ?? id;
+          const aberto = resumo.locator('..').getByText(exemplo);
+          await expect(aberto, id).toBeHidden();
+          await acionar(resumo);
+          await expect(aberto, id).toBeVisible();
+          await acionar(resumo);
+          await expect(aberto, id).toBeHidden();
+        }
+      });
+    });
+  }
 }
 
 test('as barras dos mapas começam todas no mesmo ponto', async ({ page }) => {

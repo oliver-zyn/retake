@@ -7,7 +7,7 @@ internal static class Graficos
     public static Func<Banca, Candidato, Grafico?> Vantagem(string titulo, IEnumerable<Recorte> recortes) =>
         (banca, candidato) => Montar(
             titulo,
-            "Rounds a cada 100 acima ou abaixo dos outros nove da partida, com a margem de 95%.",
+            "Rounds a mais ou a menos que os outros nove da partida, a cada 10 partidas de cada tipo.",
             candidato,
             recortes.Select(r => (r.Nome, candidato.Metrica, r, banca.Vantagem(candidato.Metrica, r))),
             banca);
@@ -22,7 +22,7 @@ internal static class Graficos
         string titulo, IReadOnlyList<(string Rotulo, Metrica Metrica, Recorte Recorte)> barras) =>
         (banca, candidato) => Montar(
             titulo,
-            $"Pontos acima ou abaixo {DeQuem(banca.ReguaPara(candidato))}, com a margem de 95%.",
+            $"Pontos acima ou abaixo {DeQuem(banca.ReguaPara(candidato))}.",
             candidato,
             barras.Select(b => (b.Rotulo, b.Metrica, b.Recorte,
                 banca.Comparar(b.Metrica, b.Recorte, banca.ReguaPara(candidato with { Metrica = b.Metrica })))),
@@ -43,10 +43,11 @@ internal static class Graficos
             if (comparacao is not { Margem: { } margem })
                 continue;
 
+            var fator = banca.Fator(metrica);
             prontas.Add(new Barra(
                 rotulo,
-                comparacao.Diferenca * unidade.Fator(),
-                margem.Vezes(unidade.Fator()),
+                comparacao.Diferenca * fator,
+                margem.Vezes(fator),
                 banca.PartidasCom(metrica, recorte).Length,
                 Destaque: metrica == candidato.Metrica && recorte == candidato.Recorte));
         }

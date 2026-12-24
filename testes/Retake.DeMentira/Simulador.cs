@@ -186,8 +186,8 @@ public sealed class Simulador
             Atacante = ataque,
             PlantEm = plantado is { } plant ? TimeSpan.FromSeconds(plant) : null,
             DefuseEm = plantado is not null && vencedor != ataque ? TimeSpan.FromSeconds(segundo) : null,
+            Atuacoes = [.. mesa.Select(b => Atirar(b, kills))],
             Kills = kills,
-            Atuacoes = [.. mesa.Select(b => Atirar(b, kills.Count(k => k.Autor == b.Id)))],
         };
     }
 
@@ -283,19 +283,25 @@ public sealed class Simulador
         }
     }
 
-    private Atuacao Atirar(Boneco b, int kills)
+    /// <summary>Cada kill leva dois tiros. O resto acertou quem não morreu.</summary>
+    private Atuacao Atirar(Boneco b, List<Kill> doRound)
     {
+        int[] dele = [.. Enumerable.Range(0, doRound.Count).Where(i => doRound[i].Autor == b.Id)];
+        var kills = dele.Length;
         var chance = 0.29 + b.MiraDoDia + 0.05 * b.Forca
             - (b.Id == Eu && Metricas.HeadshotsPorArma.ContainsKey(b.Arma) ? _perfil.HeadshotsAMenos : 0);
         var acertos = kills * 2 + _acaso.Next(4);
-        var naCabeca = Enumerable.Range(0, acertos).Count(_ => _acaso.NextDouble() < chance);
+        bool[] naCabeca = [.. Enumerable.Range(0, acertos).Select(_ => _acaso.NextDouble() < chance)];
+        foreach (var (i, kill) in dele.Index())
+            doRound[kill] = doRound[kill] with { TirosNaCabeca = naCabeca[(2 * i)..(2 * i + 2)].Count(t => t), TirosAcertados = 2 };
+
         var dano = kills * 140 + _acaso.Next(80);
         return new Atuacao
         {
             Jogador = b.Id,
             Dano = dano,
             Score = dano + kills * 75,
-            TirosNaCabeca = naCabeca,
+            TirosNaCabeca = naCabeca.Count(t => t),
             TirosAcertados = acertos,
             ValorDaCompra = b.Compra,
             Arma = b.Arma,

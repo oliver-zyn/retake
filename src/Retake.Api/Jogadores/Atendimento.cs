@@ -1,6 +1,5 @@
 using System.Net;
 using Retake.Analise;
-using Retake.Analise.Conselhos;
 using Retake.Api.Arquivos;
 using Retake.Api.Http;
 
@@ -54,7 +53,7 @@ internal sealed class Atendimento(
                 throw RecusaException.BuscaDesligada();
 
             if (buscador.SemConta.Tem(nick))
-                return new Painel(new NaoEncontrado(), null);
+                return new Painel(new NaoEncontrado());
 
             var busca = EntrarNaFila(nick, ip);
             if (!busca.Autorizar(navegador, relogio.GetUtcNow()))
@@ -76,15 +75,14 @@ internal sealed class Atendimento(
             return new Painel(
                 busca.ForaDesde is { } desde
                     ? new ForaDoAr(desde, null)
-                    : new Buscando(new Progresso(0, configuracao.Limites.Partidas, SegundosPorPartida(busca, 0), null)),
-                null);
+                    : new Buscando(new Progresso(0, configuracao.Limites.Partidas, SegundosPorPartida(busca, 0), null)));
         }
 
         // Entre as duas perguntas acima, a conta pode ter sido achada
         if (registro.Achar(nick, out jogador))
             return Montar(jogador, navegador);
 
-        return buscador.SemConta.Tem(nick) ? new Painel(new NaoEncontrado(), null) : throw RecusaException.SemAutorizacao();
+        return buscador.SemConta.Tem(nick) ? new Painel(new NaoEncontrado()) : throw RecusaException.SemAutorizacao();
     }
 
     /// <summary>A pessoa pediu para buscar partidas novas: diferente da visita, a recusa tem de ser dita.</summary>
@@ -109,44 +107,6 @@ internal sealed class Atendimento(
         return Montar(jogador, navegador);
     }
 
-    /// <summary>
-    /// Assumir de novo continua a contagem aberta. A que já teve veredito dá lugar a uma nova, se o ponto ainda está no
-    /// relatório.
-    /// </summary>
-    public Evolucao AssumirMeta(Nick nick, string navegador, string? ponto)
-    {
-        var jogador = Exigir(nick, navegador);
-        lock (jogador.Trava)
-        {
-            ExigirQueExista(jogador);
-            var metas = jogador.Pasta.LerMetas(navegador);
-            var meta = metas.Todas.FirstOrDefault(m => m.PontoId == ponto);
-            if (meta is not { Fechada: false })
-            {
-                var proposta = jogador.Pasta.LerRelatorio()?.Propostas.FirstOrDefault(p => p.PontoId == ponto);
-                meta = proposta is null
-                    ? meta ?? throw RecusaException.PontoSumiu()
-                    : proposta with { AssumidaEm = relogio.GetUtcNow() };
-                metas = metas with { Todas = [.. metas.Todas.Where(m => m.PontoId != ponto), meta] };
-            }
-
-            jogador.Pasta.Gravar(navegador, metas with { Atual = meta.PontoId });
-            return Acompanhamento.Relatar(meta, configuracao.Fuso);
-        }
-    }
-
-    public void DesfazerMeta(Nick nick, string navegador)
-    {
-        var jogador = Exigir(nick, navegador);
-        lock (jogador.Trava)
-        {
-            ExigirQueExista(jogador);
-            var metas = jogador.Pasta.LerMetas(navegador);
-            if (metas.Atual is not null)
-                jogador.Pasta.Gravar(navegador, metas with { Atual = null });
-        }
-    }
-
     /// <returns>Verdadeiro quando não sobrou nada deste navegador em jogador nenhum.</returns>
     public bool Apagar(Nick nick, string navegador)
     {
@@ -158,7 +118,7 @@ internal sealed class Atendimento(
             if (!jogador.Ficha.AutorizadaPor(navegador))
                 throw RecusaException.SemAutorizacao();
 
-            registro.Apagar(jogador, pasta => pasta.ApagarTudoDe(navegador));
+            registro.Apagar(jogador);
             if (fila.De(jogador) is { } busca)
                 fila.Tirar(busca);
         }
@@ -210,12 +170,6 @@ internal sealed class Atendimento(
             ? jogador
             : throw RecusaException.SemAutorizacao();
 
-    private static void ExigirQueExista(Acompanhado jogador)
-    {
-        if (jogador.Apagado)
-            throw RecusaException.SemAutorizacao();
-    }
-
     private Painel Montar(Acompanhado jogador, string navegador)
     {
         lock (jogador.Trava)
@@ -239,10 +193,7 @@ internal sealed class Atendimento(
                 analista.Pedir(jogador);
             }
 
-            var meta = jogador.Pasta.LerMetas(navegador).Valendo;
-            return new Painel(
-                MontarConsulta(jogador, analisado, terminou),
-                meta is null ? null : Acompanhamento.Relatar(meta, configuracao.Fuso));
+            return new Painel(MontarConsulta(jogador, analisado, terminou));
         }
     }
 

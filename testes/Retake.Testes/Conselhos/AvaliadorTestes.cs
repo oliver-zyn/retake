@@ -102,7 +102,7 @@ public class AvaliadorTestes
         Assert.Contains(porChance, a => a.Chance is > 10 and < 15);
 
         static double ChanceDescontada(Avaliacao a) => double.Parse(
-            a.Tentativa("Pode ser sorte").Resultado.Split("a chance de ser acaso é de ")[1].TrimEnd('.', '%'),
+            a.Tentativa("Pode ser sorte").Resultado.Split("a chance de este ser acaso é de ")[1].TrimEnd('.', '%'),
             System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
     }
 
@@ -189,6 +189,7 @@ public class AvaliadorTestes
             Regua = Regua.Partida,
             Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(de, ate)),
             Margem = new Margem(de, ate),
+            Fator = 1,
             Partidas = 100,
             PartidasDoHistorico = 200,
             Testados = 1,
@@ -269,9 +270,10 @@ public class AvaliadorTestes
     }
 
     [Theory]
-    [InlineData(0, Certeza.Alta, nameof(Desfecho.Resistiu))] // só toma FD
-    [InlineData(6, null, nameof(Desfecho.Derrubou))] // toma mais FD, mas faz ainda mais FB
-    public void FD_so_e_defeito_se_ele_nao_compensa_com_FB(int fbACadaDez, Certeza? certeza, string desfecho)
+    [InlineData(0, Certeza.Alta, nameof(Desfecho.Resistiu), "a menos")] // só toma FD
+    [InlineData(6, null, nameof(Desfecho.Derrubou), "a mais")] // toma mais FD, mas faz ainda mais FB
+    public void FD_so_e_defeito_se_ele_nao_compensa_com_FB(
+        int fbACadaDez, Certeza? certeza, string desfecho, string lado)
     {
         // A cada dez rounds de ataque, dois começam com a morte dele; os aliados não tomam nenhuma FD
         var historico = PorDia(40, _ => 100, (p, _) =>
@@ -282,13 +284,21 @@ public class AvaliadorTestes
                 p.Round(Time.Red, r => r.Kill(10, autor, vitima));
             }
 
-            return p;
+            // Fecha o primeiro tempo e joga oito rounds de defesa sem kill, que não entram na conta do ataque
+            return p.Rounds(9, Time.Red, _ => { });
         });
         var fd = Candidatos.Para(historico).Single(c => c.Id == "fd-ataque");
 
         var avaliacao = Avaliar(historico, fd);
 
-        Assert.Equal(desfecho, avaliacao.Tentativa("É só estilo").Desfecho.ToString());
+        var estilo = avaliacao.Tentativa("É só estilo");
+        Assert.Equal(desfecho, estilo.Desfecho.ToString());
+
+        // Dez partidas têm 120 rounds de ataque
+        var porRound = historico.Analisar().Medicao(Metricas.SaldoDeAbertura, fd.Recorte)!.ContraOAgente!.Diferenca;
+        Assert.Equal(
+            $"Somando as FB e tirando as FD, a cada 10 partidas você fica com {Escala.Numero(Math.Abs(120 * porRound), 1)} {lado} que quem joga com os mesmos agentes.",
+            estilo.Resultado);
         Assert.Equal(certeza, avaliacao.Certeza);
     }
 
@@ -335,11 +345,21 @@ public class AvaliadorTestes
     }
 
     [Fact]
-    public void Custo_e_a_diferenca_vezes_o_peso_do_candidato()
+    public void Custo_leva_a_diferenca_de_cada_round_para_dez_partidas()
     {
-        var avaliacao = Avaliar(PorDia(40, _ => 80), Adr);
+        // Com o round que PorDia já põe, são 21 por partida
+        var historico = PorDia(40, _ => 80, (p, _) => p.Rounds(20, Time.Red, r =>
+        {
+            foreach (var j in (string[])["r2", "r3", "r4", "r5", "b1", "b2", "b3", "b4", "b5"])
+                r.Dano(j, 100);
+            r.Dano("eu", 80);
+        }));
 
-        Assert.Equal(-avaliacao.Diferenca, avaliacao.Custo, 9);
+        var avaliacao = Avaliar(historico, Adr);
+
+        // O peso diz que um ponto de ADR vale 0,01 round em cada round: em dez partidas de 21, são 2,1 por ponto
+        Assert.InRange(avaliacao.Diferenca, -22, -18);
+        Assert.Equal(-avaliacao.Diferenca * 0.01 * 21 * 10, avaliacao.Custo, 9);
     }
 
     /// <summary>Duas partidas coladas por dia, sempre no mesmo horário.</summary>

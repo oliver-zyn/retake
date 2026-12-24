@@ -1,4 +1,4 @@
-import { Recusada, type Conta, type Evolucao, type Fonte, type Painel, type Recusa } from '.';
+import { Recusada, type Conta, type Fonte, type Painel, type Recusa } from '.';
 import { lerContaSalva, salvarConta } from './contaSalva';
 
 /** O servidor segura a primeira resposta de um nick novo por até 8 segundos. */
@@ -21,8 +21,6 @@ export const api: Fonte = {
 
   consultar: () => daConta<Painel>('painel'),
   atualizar: () => daConta<Painel>('atualizar'),
-  assumirMeta: pontoId => daConta<Evolucao>('meta', { pontoId }),
-  desfazerMeta: () => daConta('meta/desfazer'),
 
   async apagarTudo() {
     await daConta('apagar');
@@ -35,9 +33,9 @@ function lembrar(nova: Conta | null) {
   salvarConta(nova);
 }
 
-async function daConta<T = void>(caminho: string, resto: object = {}): Promise<T> {
+async function daConta<T = void>(caminho: string): Promise<T> {
   try {
-    return await pedir<T>(caminho, { conta, ...resto });
+    return await pedir<T>(caminho, { conta });
   } catch (erro) {
     // O servidor não guarda mais nada deste nick para este navegador: insistir daria sempre no mesmo.
     if (erro instanceof Recusada && erro.motivo === 'semAutorizacao') lembrar(null);

@@ -198,7 +198,7 @@ public class LimitesTestes
     }
 
     [Fact]
-    public async Task Meta_de_um_jogador_apagado_tambem_sai_depois_de_30_dias()
+    public async Task Pasta_sem_ficha_que_a_versao_antiga_deixou_sai_depois_de_30_dias()
     {
         await using var servidor = await Servidor.Abrir();
         var solta = Path.Combine(servidor.Dados, "jogadores", new string('a', 32), "metas", new string('b', 32) + ".json");

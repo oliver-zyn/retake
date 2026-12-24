@@ -10,7 +10,7 @@ public class ImpressoraDoRelatorioTestes
     private static readonly Relatorio Frio = Relatorios.De(semente: 1, partidas: 200, Relatorios.FrioNaPrimeira);
 
     [Theory]
-    [InlineData(true, "resistiu    O teste? O resultado.")]
+    [InlineData(true, "passou      O teste? O resultado.")]
     [InlineData(false, "não fechou  O teste? O resultado.")]
     public void Diz_se_cada_tentativa_resistiu(bool resistiu, string linha)
     {
@@ -19,15 +19,20 @@ public class ImpressoraDoRelatorioTestes
         Assert.Contains(linha, Imprimir(Frio with { Consertar = [ponto], Manter = [] }));
     }
 
-    [Theory]
-    [InlineData(Sinal.Fraco, "Custo: ", "Ganho: ")]
-    [InlineData(Sinal.Forte, "Ganho: ", "Custo: ")]
-    public void Fraco_custa_e_forte_ganha(Sinal sinal, string tem, string naoTem)
+    [Fact]
+    public void Custo_vai_junto_da_frase_e_por_partida()
     {
-        var texto = Imprimir(Frio with { Consertar = [Frio.Consertar[0] with { Sinal = sinal }], Manter = [] });
+        var texto = Imprimir(Frio with { Consertar = [Frio.Consertar[0] with { Frase = "A frase.", Efeito = "Custa 2 rounds." }], Manter = [] });
 
-        Assert.Contains(tem, texto);
-        Assert.DoesNotContain(naoTem, texto);
+        Assert.Contains("A frase. Custa 2 rounds.", texto);
+    }
+
+    [Fact]
+    public void Nada_sai_a_cada_cem_rounds()
+    {
+        Relatorio[] todos = [Frio, Relatorios.ComCertezaMedia, Relatorios.De(semente: 1, partidas: 200, new Perfil { IsoladoAMais = 0.25 })];
+
+        Assert.All(todos, r => Assert.DoesNotMatch("cada (100|cem) (rounds|jogad|clutch)|100 jogados", Imprimir(r) + RelatorioEmJson.Escrever(r)));
     }
 
     [Fact]
@@ -64,18 +69,22 @@ public class ImpressoraDoRelatorioTestes
         Assert.DoesNotContain($"2. {ponto.Titulo} (fique de olho)", texto);
     }
 
-    [Theory]
-    [InlineData(Sinal.Forte, "*")]
-    [InlineData(Sinal.Fraco, "*")]
-    [InlineData(Sinal.Incerto, "?")]
-    [InlineData(Sinal.Igual, "")]
-    public void Marca_so_o_que_resistiu(Sinal sinal, string marca)
+    [Fact]
+    public void Diz_tudo_o_que_as_telas_dizem()
     {
-        var texto = Imprimir(Frio with { Numeros = [Frio.Numeros[0] with { Sinal = sinal }] });
-        var linha = texto.Split('\n').Single(l => l.StartsWith("ADR", StringComparison.Ordinal)).TrimEnd();
+        var texto = UmaLinhaSo(Imprimir(Frio));
 
-        Assert.EndsWith(marca.Length == 0 ? "]" : "] " + marca, linha);
+        Assert.All(Frio.Consertar.Concat(Frio.Manter), p => Assert.Contains($"{p.Frase} {p.Efeito}", texto));
+        Assert.All(Frio.Numeros, n => Assert.Contains($"{n.Veredito}. {n.Significado} {n.Detalhe}", texto));
+        Assert.All(Frio.Mira.Armas, a => Assert.Contains(a.Detalhe, texto));
+        Assert.All(Frio.Explicacoes, e => Assert.Contains($"{e.Nome}: {e.OQueE} {e.Exemplo}", texto));
+        Assert.All(
+            (string[])[Frio.MelhorArma.Titulo, Frio.MelhorArma.Frase, Frio.MelhorArma.Conta!, Frio.MelhorArma.ComoContamos],
+            t => Assert.Contains(t, texto));
     }
+
+    private static string UmaLinhaSo(string texto) =>
+        string.Join(' ', texto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static string Imprimir(Relatorio relatorio)
     {

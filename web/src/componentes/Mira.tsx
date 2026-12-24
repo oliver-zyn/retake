@@ -8,23 +8,20 @@ export function Mira({ mira: { armas, elo } }: { mira: Dados }) {
   return (
     <Secao
       titulo="Mira por arma"
-      nota={`HS% de cada arma. Média de comparação: ${elo}. Conta todo tiro que acertou; o Tracker, por arma, só conta os tiros em quem você matou, e por isso mostra um HS% maior.`}
+      nota={`HS% de cada arma: dos tiros que acertaram quem você matou com ela, quantos foram na cabeça. Média de comparação: ${elo}.`}
     >
       <Comparacao
-        coluna="Arma"
         contra="Média"
-        legenda="Traço: a média. À direita dele, melhor. Faixa: margem de erro."
         mesmaEscala
         linhas={armas.map(a => ({
+          ...a,
           id: a.arma,
           nome: a.arma,
-          detalhe: contagem(a.tiros, 'tiro', 'tiros'),
+          significado: contagem(a.kills, 'kill', 'kills'),
           voce: a.valor,
           outros: a.media,
           unidade: 'porcento',
           margem: a.margemDaDiferenca,
-          sinal: a.sinal,
-          certeza: a.certeza,
         }))}
       />
     </Secao>

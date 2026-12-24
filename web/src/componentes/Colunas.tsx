@@ -6,12 +6,12 @@ import estilo from './Colunas.module.css';
 /** O número fica em cima da coluna e precisa caber dentro do quadro. */
 const FOLGA_DO_VALOR = 0.25;
 
-export function Colunas({ rotulo, barras, textos, unidade, prova, meta }: PropsDaForma) {
-  const { posicao, zero, trecho } = escala({ barras, prova, meta }, FOLGA_DO_VALOR);
+export function Colunas({ rotulo, barras, textos, unidade, prova }: PropsDaForma) {
+  const { posicao, zero, trecho } = escala({ barras, prova }, FOLGA_DO_VALOR);
   const { ativa, props, dica } = useMarcas(textos);
 
   return (
-    <div className={`${estilo.quadro} ${prova ? estilo.prova : ''} ${meta ? estilo.comMeta : ''}`}>
+    <div className={`${estilo.quadro} ${prova ? estilo.prova : ''}`}>
       <div {...props} className={estilo.colunas} aria-label={`${rotulo}. Use as setas para ler cada coluna.`}>
         <i className={estilo.zero} style={{ bottom: `${zero}%` }} />
         {barras.map((b, i) => {
@@ -33,11 +33,6 @@ export function Colunas({ rotulo, barras, textos, unidade, prova, meta }: PropsD
             </div>
           );
         })}
-        {meta && (
-          <span className={estilo.meta} style={{ bottom: `${posicao(meta.valor)}%` }}>
-            <em>{meta.texto}</em>
-          </span>
-        )}
       </div>
       <div className={estilo.eixo}>
         {barras.map(b => (

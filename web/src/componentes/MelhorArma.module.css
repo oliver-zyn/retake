@@ -1,0 +1,88 @@
+.frase {
+  margin: var(--e-3) 0 var(--e-5);
+}
+
+.armas li {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(160px, 4fr) minmax(210px, 1fr);
+  gap: 4px var(--e-5);
+  align-items: center;
+  min-height: 64px;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.nome b {
+  font-weight: 600;
+}
+
+.nome small {
+  display: block;
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+  line-height: 1.25;
+}
+
+.trilho {
+  position: relative;
+  height: 18px;
+  background: var(--cor-plano-alto);
+}
+
+.barra {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--cor-outros);
+}
+
+.recomendada .barra {
+  background: var(--cor-forte);
+}
+
+/* A média dos outros com a mesma arma. */
+.media {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--cor-texto);
+}
+
+.taxas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e-3);
+  align-items: baseline;
+}
+
+.taxas b {
+  font-family: var(--fonte-titulo);
+  font-size: 2.125rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.taxas small,
+.poucos {
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+.nota {
+  margin-top: var(--e-4);
+}
+
+@media (max-width: 1000px) {
+  .armas li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--e-3) 0;
+  }
+
+  .trilho {
+    flex: 0 0 100%;
+    order: 1;
+    margin: var(--e-2) 0;
+  }
+}

@@ -1,4 +1,5 @@
 using Retake.Api.Jogadores;
+using Retake.Testes.Conselhos;
 
 namespace Retake.Testes.Api;
 
@@ -20,6 +21,37 @@ public class BuscaTestes
 
         Assert.Equal(Enumerable.Range(0, 20).Select(i => i * 10), servidor.Paginas());
         Assert.Equal(200, servidor.Arquivos.Count(a => a.EndsWith(".json.gz", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task Do_parcial_ao_relatorio_com_partida_nova()
+    {
+        await using var servidor = await Servidor.Abrir(limites: l => l with { Partidas = 160 });
+        var jogador = servidor.Henrik.Criar(Fulano, 170, Relatorios.FrioNaPrimeira);
+        servidor.Henrik.Demora = TimeSpan.FromMilliseconds(150);
+        var navegador = servidor.Navegador();
+        await navegador.Analisar(Fulano);
+
+        var buscando = await navegador.Esperar(Fulano, r => r.Consulta?["progresso"]?["parcial"] is not null);
+        Conferir(buscando);
+        Assert.Equal("numeros", buscando.Ler<string>("consulta.progresso.parcial.fase"));
+        Assert.Equal(160, buscando.Ler<int>("consulta.progresso.limite"));
+        Assert.InRange(buscando.Ler<double>("consulta.progresso.segundosPorPartida"), 0.001, 1);
+
+        var pronto = await navegador.EsperarPronto(Fulano);
+        Conferir(pronto);
+        Assert.Equal("completo", pronto.Ler<string>("consulta.relatorio.fase"));
+        Assert.Equal(160, pronto.Ler<int>("consulta.relatorio.amostra.partidas"));
+
+        servidor.Relogio.Pular(TimeSpan.FromDays(2));
+        jogador.Jogar(servidor.Relogio.GetUtcNow());
+        servidor.Relogio.Pular(TimeSpan.FromHours(1));
+        var antes = pronto.Ler<DateTimeOffset>("consulta.relatorio.amostra.ate");
+        var depois = await navegador.Esperar(
+            Fulano, r => r.Situacao == "pronta" && r.Ler<DateTimeOffset>("consulta.relatorio.amostra.ate") > antes);
+        Conferir(depois);
+
+        static void Conferir(Resposta painel) => Assert.Empty(Contrato.Ler().Conferir("Painel", painel.Texto));
     }
 
     [Theory]

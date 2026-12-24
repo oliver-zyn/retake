@@ -38,3 +38,12 @@ h3 .marca {
   width: 28px;
   height: 28px;
 }
+
+.certeza[open] {
+  flex: 1 0 100%;
+}
+
+.certeza p {
+  max-width: 62ch;
+  padding-bottom: var(--e-3);
+}

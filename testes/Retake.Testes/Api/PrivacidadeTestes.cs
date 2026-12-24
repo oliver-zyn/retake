@@ -26,7 +26,6 @@ public partial class PrivacidadeTestes
         respostas.Add(await servidor.Navegador().Painel("Segredoso#SGRD"));
         respostas.Add(await navegador.Atualizar("Segredoso#SGRD"));
         respostas.Add(await navegador.Analisar("Segredoso#SGRDX5"));
-        respostas.Add(await navegador.Assumir("Segredoso#SGRD", "nada"));
         respostas.Add(await navegador.Pedir(HttpMethod.Post, "/api/painel", new StringContent("""{ "conta": "Segredoso#SGRD", """, null, "application/json")));
         var ficha = Path.Combine(servidor.Dados, servidor.Arquivos.Single(a => a.EndsWith("jogador.json", StringComparison.Ordinal)));
         var relatorio = ficha.Replace("jogador.json", "relatorio.json", StringComparison.Ordinal);
@@ -187,7 +186,7 @@ public partial class PrivacidadeTestes
     private static partial Regex Arquivo();
 
     [Fact]
-    public async Task So_quem_autorizou_mexe_na_meta_e_pede_partidas_novas()
+    public async Task So_quem_autorizou_pede_partidas_novas()
     {
         await using var servidor = await Servidor.Abrir();
         servidor.Henrik.CriarOco(Fulano, 3);
@@ -196,11 +195,9 @@ public partial class PrivacidadeTestes
         var antes = servidor.Henrik.Consultas.Count;
         var outro = servidor.Navegador();
 
-        foreach (var recusa in (Resposta[])[
-            await outro.Assumir(Fulano, "primeira-da-sessao"), await outro.Desfazer(Fulano), await outro.Atualizar(Fulano)])
-        {
-            Assert.Equal((HttpStatusCode.Forbidden, "semAutorizacao"), (recusa.Codigo, recusa.Erro));
-        }
+        var recusa = await outro.Atualizar(Fulano);
+
+        Assert.Equal((HttpStatusCode.Forbidden, "semAutorizacao"), (recusa.Codigo, recusa.Erro));
 
         Assert.Equal(antes, servidor.Henrik.Consultas.Count);
     }

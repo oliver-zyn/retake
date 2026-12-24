@@ -108,34 +108,52 @@ public static class Metricas
     };
 
     /// <summary>Quanto uma kill mexe na chance de vencer o round, em média.</summary>
-    internal static readonly Metrica ValorDaKill = SoParaOCusto("Valor da kill", p =>
+    internal static readonly Metrica ValorDaKill = SoNoGeral("Valor da kill", p =>
         new Razao(p.SaldoDasKills, p.Kills.Count));
 
-    internal static readonly Metrica TradeComAliadoPerto = SoParaOCusto("Trade recebido com aliado perto", p =>
+    internal static readonly Metrica TradeComAliadoPerto = SoNoGeral("Trade recebido com aliado perto", p =>
         p.DistanciaDoAliadoAoMorrer < MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
 
-    internal static readonly Metrica TradeEmMorteIsolada = SoParaOCusto("Trade recebido em morte isolada", p =>
+    internal static readonly Metrica TradeEmMorteIsolada = SoNoGeral("Trade recebido em morte isolada", p =>
         p.DistanciaDoAliadoAoMorrer >= MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
 
-    internal static readonly Metrica SaldoNaCompraFraca = SoParaOCusto("Saldo em compra fraca", p =>
+    internal static readonly Metrica SaldoNaCompraFraca = SoNoGeral("Saldo em compra fraca", p =>
         CompraFraca.Medir(p) is { Amostra: 1, Soma: 1 } ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
 
-    internal static readonly Metrica SaldoNaCompraCerta = SoParaOCusto("Saldo sem compra fraca", p =>
+    internal static readonly Metrica SaldoNaCompraCerta = SoNoGeral("Saldo sem compra fraca", p =>
         CompraFraca.Medir(p) is { Amostra: 1, Soma: 0 } ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
 
     /// <summary>As quatro armas juntas. Só serve para saber quanto vale um ponto de HS%, nunca para comparar pessoas.</summary>
-    internal static readonly Metrica HeadshotsDasQuatro = SoParaOCusto("HS% das quatro armas", p =>
+    internal static readonly Metrica HeadshotsDasQuatro = SoNoGeral("HS% das quatro armas", p =>
         HeadshotsPorArma.Values.Aggregate(Razao.SemAmostra, (soma, m) => soma + m.Medir(p)));
 
-    internal static readonly Metrica SaldoComAsQuatro = SoParaOCusto("Saldo com as quatro armas", p =>
+    /// <summary>
+    /// Todos os tiros dos rounds em que ele entrou com uma das quatro e não matou com outra. O preço da mira sai daqui: olhar
+    /// só para quem morreu esconde os duelos perdidos, que é onde a mira ruim custa.
+    /// </summary>
+    internal static readonly Metrica TodosOsTirosDasQuatro = SoNoGeral("Tiros na cabeça com as quatro armas", p =>
+        p.Atuacao.Arma is { } arma && HeadshotsPorArma.ContainsKey(arma) && p.SoMatouCom(arma)
+            ? new Razao(p.Atuacao.TirosNaCabeca, p.Atuacao.TirosAcertados)
+            : Razao.SemAmostra);
+
+    internal static readonly Metrica SaldoComAsQuatro = SoNoGeral("Saldo com as quatro armas", p =>
         p.Atuacao.Arma is { } arma && HeadshotsPorArma.ContainsKey(arma) ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
 
     /// <summary>Em que parte dos rounds o jogador entrou com cada arma.</summary>
     internal static readonly IReadOnlyDictionary<string, Metrica> RoundsComArma = HeadshotsPorArma.Keys.ToDictionary(
         arma => arma,
-        arma => SoParaOCusto($"Rounds com {arma}", p => Razao.Uma(p.Atuacao.Arma == arma)));
+        arma => SoNoGeral($"Rounds com {arma}", p => Razao.Uma(p.Atuacao.Arma == arma)));
 
-    internal static IReadOnlyList<Metrica> DoCusto { get; } =
+    internal static readonly IReadOnlyDictionary<string, Metrica> KillsComArma = HeadshotsPorArma.Keys.ToDictionary(
+        arma => arma,
+        arma => SoNoGeral($"Kills com {arma}", p => Razao.Uma(p.KillsCom(arma).Count())));
+
+    /// <summary>Contra quem está de arma forte. Só entra o round em que ele não matou com outra arma.</summary>
+    internal static readonly IReadOnlyDictionary<string, Metrica> DuelosPorArma = Armas.DeDuelo.ToDictionary(
+        arma => arma,
+        arma => SoNoGeral($"Duelos ganhos com {arma} contra arma forte", p => p.DuelosContraArmaForte(arma)));
+
+    internal static IReadOnlyList<Metrica> Auxiliares { get; } =
     [
         ValorDaKill,
         TradeComAliadoPerto,
@@ -143,8 +161,11 @@ public static class Metricas
         SaldoNaCompraFraca,
         SaldoNaCompraCerta,
         HeadshotsDasQuatro,
+        TodosOsTirosDasQuatro,
         SaldoComAsQuatro,
         .. RoundsComArma.Values,
+        .. KillsComArma.Values,
+        .. DuelosPorArma.Values,
     ];
 
     public static IReadOnlyList<Metrica> Todas { get; } =
@@ -179,15 +200,14 @@ public static class Metricas
     ];
 
     /// <summary>
-    /// Os tiros do round contam para a arma da compra. Quem matou com outra trocou de arma no meio, e o round sai da conta.
+    /// Como o Tracker: a API não diz de que arma saiu cada tiro, só de que arma foi a kill. Contam os tiros que acertaram
+    /// quem ele matou com a arma.
     /// </summary>
     private static Metrica HeadshotsCom(string arma) => new($"HS% de {arma}", Unidade.Fracao, p =>
-        p.Atuacao.Arma == arma && p.SoMatouCom(arma)
-            ? new Razao(p.Atuacao.TirosNaCabeca, p.Atuacao.TirosAcertados)
-            : Razao.SemAmostra);
+        p.KillsCom(arma).Aggregate(Razao.SemAmostra, (soma, k) => soma + new Razao(k.TirosNaCabeca, k.TirosAcertados)));
 
-    private static Metrica SoParaOCusto(string nome, Func<Participacao, Razao> medir) =>
-        new(nome, Unidade.Fracao, medir) { SoParaOCusto = true };
+    private static Metrica SoNoGeral(string nome, Func<Participacao, Razao> medir) =>
+        new(nome, Unidade.Fracao, medir) { SoNoGeral = true };
 
     private static Metrica DueloEntre(string nome, double de, double ate) => new(nome, Unidade.Fracao, p =>
         Razao.De(p.Duelos.Where(d => d.Distancia >= de && d.Distancia < ate), d => d.Venceu));

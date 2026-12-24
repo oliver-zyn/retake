@@ -13,22 +13,12 @@ interface Props {
   conta: string;
   /** Elo, ou o que está acontecendo agora. */
   detalhe: string | null;
-  atual: 'relatorio' | 'evolucao' | null;
 }
 
-export function Topo({ conta, detalhe, atual }: Props) {
-  const aba = (tela: 'relatorio' | 'evolucao', nome: string) => (
-    <Link href={`/${tela}`} aria-current={atual === tela ? 'page' : undefined}>
-      {nome}
-    </Link>
-  );
+export function Topo({ conta, detalhe }: Props) {
   return (
     <header className={estilo.topo}>
       <Logo />
-      <nav aria-label="Principal">
-        {aba('relatorio', 'Relatório')}
-        {aba('evolucao', 'Evolução')}
-      </nav>
       <div className={estilo.quem}>
         <b>{conta}</b>
         {detalhe && <span>{detalhe}</span>}

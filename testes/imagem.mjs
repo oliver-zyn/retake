@@ -145,7 +145,6 @@ try {
   assert.ok(pico <= MEMORIA_MB * (1 - FOLGA), 'a folga de memória passou do limite');
 
   const [{ consulta }] = finais;
-  await navegadores[0]('/meta', { conta: CONTAS[0], pontoId: consulta.relatorio.consertar[0].id });
 
   const log = docker('logs', SITE) + spawnSync('docker', ['logs', SITE], { encoding: 'utf8' }).stderr;
   assert.doesNotMatch(log, /fail:|crit:|Exception/);
@@ -157,9 +156,8 @@ try {
   subirSite();
   await esperarSaude();
   const painel = await navegadores[0]('/painel', { conta: CONTAS[0] });
-  assert.deepEqual(painel.consulta.relatorio, consulta.relatorio);
-  assert.ok(painel.meta, 'a meta não sobreviveu à troca do contêiner');
-  console.log('busca, reinício, meta e troca do contêiner: tudo certo');
+  assert.deepEqual(painel.consulta.relatorio, consulta.relatorio, 'o relatório não sobreviveu à troca do contêiner');
+  console.log('busca, reinício e troca do contêiner: tudo certo');
 } finally {
   limpar();
 }

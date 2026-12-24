@@ -2,8 +2,8 @@ import type { Ponto } from '../dados';
 import { caminhoDoPonto, Link } from '../rota';
 import estilo from './LinkDaProva.module.css';
 
-const temProva = ({ grafico, apoio, tentativas, causa, treino, meta }: Ponto) =>
-  Boolean(grafico || apoio.length || tentativas.length || causa || treino || meta);
+const temProva = ({ grafico, apoio, tentativas, causa, treino }: Ponto) =>
+  Boolean(grafico || apoio.length || tentativas.length || causa || treino);
 
 export function LinkDaProva({ ponto }: { ponto: Ponto }) {
   if (!temProva(ponto)) return null;

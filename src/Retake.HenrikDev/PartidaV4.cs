@@ -21,6 +21,9 @@ internal sealed record MetadadosV4(
 
 internal sealed record NomeV4(string? Name);
 
+/// <summary>Numa kill, o <c>type</c> diz se foi arma, habilidade, faca, spike ou queda.</summary>
+internal sealed record ArmaV4(string? Name, string? Type);
+
 internal sealed record FilaV4(string? Id);
 
 internal sealed record JogadorV4(string? Puuid, string? TeamId, NomeV4? Agent, HabilidadesV4? AbilityCasts, EloV4? Tier);
@@ -63,7 +66,8 @@ internal sealed record AtuacaoV4(
 
 internal sealed record ReferenciaV4(string? Puuid);
 
-internal sealed record DanoV4(ReferenciaV4? Player, int? Damage);
+/// <summary>Quanto o jogador causou em outro no round. O <c>player</c> é quem levou.</summary>
+internal sealed record DanoV4(ReferenciaV4? Player, int? Damage, int? Headshots, int? Bodyshots, int? Legshots);
 
 internal sealed record NumerosV4(int? Score, int? Headshots, int? Bodyshots, int? Legshots);
 
@@ -74,7 +78,7 @@ internal sealed record KillV4(
     long? TimeInRoundInMs,
     ReferenciaV4? Killer,
     ReferenciaV4? Victim,
-    NomeV4? Weapon,
+    ArmaV4? Weapon,
     IReadOnlyList<ReferenciaV4?>? Assistants,
     PontoV4? Location,
     IReadOnlyList<LocalDeJogadorV4?>? PlayerLocations);

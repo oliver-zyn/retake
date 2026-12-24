@@ -1,43 +1,39 @@
-import { TreinoEMeta } from '../componentes/BlocoDoTreino';
+import { Termos } from '../componentes/Explica';
 import { Grafico } from '../componentes/Grafico';
 import { Marca, Selo, Visto } from '../componentes/Icones';
 import { Titulo } from '../componentes/Titulo';
-import type { Evolucao, Ponto as Dados } from '../dados';
+import { Treino } from '../componentes/Treino';
+import type { Ponto as Dados } from '../dados';
 import { margemDaDiferenca, valor } from '../formato';
 import { Link } from '../rota';
 import estilo from './Ponto.module.css';
 
-interface Props {
-  ponto: Dados;
-  meta: Evolucao | null;
-  aoAssumir: () => Promise<void>;
-  aoDesfazer: () => Promise<void>;
-}
-
-export function Ponto({ ponto, meta, aoAssumir, aoDesfazer }: Props) {
-  const { grafico, apoio, tentativas, causa } = ponto;
-  const alvo = ponto.meta && ponto.meta.unidade === grafico?.unidade ? ponto.meta.alvo : null;
+export function Ponto({ ponto }: { ponto: Dados }) {
+  const { grafico, apoio, tentativas, causa, treino } = ponto;
   return (
     <>
       <div className={`dentro ${estilo.abertura}`}>
         <VoltarAoRelatorio />
         <Titulo>{ponto.titulo}</Titulo>
         <div className={estilo.frase}>
-          <p className="lead">{ponto.frase}</p>
+          <p className="lead">
+            {ponto.frase} {ponto.efeito}
+          </p>
           <Selo certeza={ponto.certeza} />
         </div>
         {ponto.porQueNaoMais && <p className="apoio respiro">{ponto.porQueNaoMais}</p>}
+        <Termos ids={ponto.termos} />
       </div>
 
       <section className={`dentro ${estilo.bloco}`} aria-label="A prova">
         <div className={grafico ? estilo.provas : ''}>
-          {grafico && <Grafico grafico={grafico} modo="prova" meta={alvo} />}
+          {grafico && <Grafico grafico={grafico} modo="prova" />}
           <ul className={estilo.fatos}>
             {!grafico && (
               <Fato
                 {...ponto}
                 rotuloValor="você"
-                frase={`Diferença ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}, com margem de 95%.`}
+                frase={`${ponto.unidade === 'saldo' ? 'Em rounds a cada 10 partidas. ' : ''}Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
               />
             )}
             {apoio.map(fato => (
@@ -51,14 +47,14 @@ export function Ponto({ ponto, meta, aoAssumir, aoDesfazer }: Props) {
         <div className={`dentro ${estilo.bloco} ${estilo.duplo}`}>
           {tentativas.length > 0 && (
             <section aria-labelledby="tentativas">
-              <h2 id="tentativas">Tentamos derrubar</h2>
+              <h2 id="tentativas">Testamos se é verdade</h2>
               <ul className={estilo.tentativas}>
                 {tentativas.map(({ teste, resultado, resistiu }) => (
                   <li key={teste}>
                     {resistiu ? <Visto /> : <Marca sinal="incerto" decorativa />}
                     <span>
-                      <span className="so-leitor">{resistiu ? 'Resistiu. ' : 'Não resistiu. '}</span>
-                      <b>{teste}:</b> {resultado}
+                      <span className="so-leitor">{resistiu ? 'Passou. ' : 'Não passou. '}</span>
+                      <b>{teste}</b> {resultado}
                     </span>
                   </li>
                 ))}
@@ -79,7 +75,7 @@ export function Ponto({ ponto, meta, aoAssumir, aoDesfazer }: Props) {
         </div>
       )}
 
-      <TreinoEMeta {...{ ponto, meta, aoAssumir, aoDesfazer }} />
+      {treino && <Treino treino={treino} />}
     </>
   );
 }

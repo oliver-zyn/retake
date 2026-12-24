@@ -84,6 +84,16 @@ internal static class PartidaEmJson
         ["stats"] = new JsonArray([.. Puuids.Select((_, i) => Atuacao(i))]),
     };
 
+    /// <summary>Os tiros de um jogador que acertaram outro no round.</summary>
+    public static JsonObject Tiros(int vitima, int naCabeca, int noCorpo) => new()
+    {
+        ["player"] = Referencia(vitima),
+        ["damage"] = 0,
+        ["headshots"] = naCabeca,
+        ["bodyshots"] = noCorpo,
+        ["legshots"] = 0,
+    };
+
     private static JsonObject Atuacao(int jogador) => new()
     {
         ["player"] = Referencia(jogador),
@@ -98,12 +108,12 @@ internal static class PartidaEmJson
         ["was_afk"] = false,
     };
 
-    private static JsonObject Kill(int round) => new()
+    public static JsonObject Kill(int round, int autor = 0, int vitima = 5) => new()
     {
         ["round"] = round,
         ["time_in_round_in_ms"] = 15_805,
-        ["killer"] = Referencia(0),
-        ["victim"] = Referencia(5),
+        ["killer"] = Referencia(autor),
+        ["victim"] = Referencia(vitima),
         ["assistants"] = new JsonArray(Referencia(1)),
         ["location"] = new JsonObject { ["x"] = 1000, ["y"] = -500 },
         ["weapon"] = new JsonObject { ["name"] = "Phantom", ["type"] = "Weapon" },

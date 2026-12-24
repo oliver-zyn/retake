@@ -28,31 +28,6 @@
   background: linear-gradient(135deg, var(--cor-acao) 50%, transparent 50.5%);
 }
 
-.topo nav {
-  display: flex;
-  gap: var(--e-5);
-}
-
-.topo nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 68px;
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
-  color: var(--cor-texto-2);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.topo nav a:hover {
-  color: var(--cor-texto);
-}
-
-.topo nav a[aria-current] {
-  border-bottom-color: var(--cor-acao);
-  color: var(--cor-texto);
-}
-
 .quem {
   min-width: 0;
   margin-left: auto;
@@ -71,18 +46,7 @@
 
 @media (max-width: 620px) {
   .topo {
-    flex-wrap: wrap;
     gap: 0 var(--e-5);
-    padding-top: var(--e-2);
-  }
-
-  .topo nav {
-    order: 3;
-    width: 100%;
-  }
-
-  .topo nav a {
-    min-height: 44px;
   }
 
   .quem span {

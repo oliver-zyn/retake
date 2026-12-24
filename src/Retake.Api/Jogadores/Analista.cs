@@ -106,8 +106,6 @@ internal sealed partial class Analista(
         var historico = Historico.Criar(usadas, new JogadorId(jogador.Ficha.Puuid));
         var ranked = historico.Partidas.Count;
         var relatorio = ranked < Conselheiro.MinimoParaRelatorio ? null : Conselheiro.Relatar(historico, configuracao.Fuso);
-        var acompanhamento = new Acompanhamento(historico);
-        var propostas = relatorio is null ? [] : acompanhamento.Propor(relatorio);
 
         lock (jogador.Trava)
         {
@@ -120,12 +118,6 @@ internal sealed partial class Analista(
                 jogador.Salvas.Remove(velha.Nome);
             }
 
-            foreach (var navegador in jogador.Pasta.NavegadoresComMeta())
-            {
-                var metas = jogador.Pasta.LerMetas(navegador);
-                jogador.Pasta.Gravar(navegador, metas with { Todas = [.. metas.Todas.Select(acompanhamento.Atualizar)] });
-            }
-
             jogador.Pasta.Gravar(new Analisado
             {
                 Em = relogio.GetUtcNow(),
@@ -134,7 +126,6 @@ internal sealed partial class Analista(
                 ComTudo = jogador.Ficha.Busca.TerminouEm is not null,
                 Ranked = ranked,
                 Relatorio = relatorio,
-                Propostas = propostas,
             });
         }
 

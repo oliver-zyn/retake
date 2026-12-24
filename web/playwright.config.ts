@@ -3,16 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-/** Portas próprias, para não testar sem querer outro servidor já aberto na máquina. */
-const DEV = 3283;
-const SERVIDOR = 3284;
-export const HENRIK_DE_MENTIRA = 13294;
+/** Portas próprias, para não testar sem querer outro servidor já aberto na máquina. PORTA_E2E muda as três. */
+const DEV = Number(process.env.PORTA_E2E ?? 3283);
+const SERVIDOR = DEV + 1;
+export const HENRIK_DE_MENTIRA = DEV + 10_011;
 
 const dotnet = (projeto: string, resto = '') =>
   `dotnet run --no-build -c Release -p:Telas=false --project ../${projeto} ${resto}`;
 
 // Os trabalhadores também leem este arquivo, com o servidor já de pé.
-const dados = join(tmpdir(), 'retake-e2e');
+const dados = join(tmpdir(), `retake-e2e-${DEV}`);
 if (process.env.TEST_WORKER_INDEX === undefined) rmSync(dados, { recursive: true, force: true });
 
 export default defineConfig({
@@ -40,6 +40,7 @@ export default defineConfig({
       command: dotnet('src/Retake.Api'),
       port: SERVIDOR,
       env: {
+        PORT: String(SERVIDOR),
         DADOS: dados,
         HENRIK_API_URL: `http://localhost:${HENRIK_DE_MENTIRA}`,
         HENRIK_API_KEY: 'chave-de-mentira',

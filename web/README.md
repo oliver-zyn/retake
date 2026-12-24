@@ -1,6 +1,6 @@
 # Retake na web
 
-As telas do Retake: entrada, busca, relatório, prova de cada ponto e evolução da meta. React, Vite e TypeScript, sem
+As telas do Retake: entrada, busca, relatório e prova de cada ponto. React, Vite e TypeScript, sem
 biblioteca de componentes nem de gráfico.
 
 No site os dados vêm da API do Retake. No desenvolvimento, de exemplos inventados: nenhum deles vem de um jogador ou de
@@ -16,7 +16,6 @@ npm run dev
 ```
 
 Na entrada, qualquer `nick#tag` serve, e a busca de mentira leva uns 9 segundos. `Ninguem#0000` é o nick que não existe.
-Assumir a meta do primeiro ponto já abre a evolução com 8 sessões.
 
 Com o servidor de pé em `localhost:3284`, `npm run dev:api` usa os dados dele no lugar dos exemplos.
 
@@ -24,20 +23,19 @@ Com o servidor de pé em `localhost:3284`, `npm run dev:api` usa os dados dele n
 
 Só no `npm run dev`: junte `?estado=` ao endereço. O estado vale até recarregar a página sem ele.
 
-| Estado                                              | Onde abrir                               | O que mostra                                  |
-| --------------------------------------------------- | ---------------------------------------- | --------------------------------------------- |
-| `relatorio`                                         | `/relatorio`, `/ponto/<id>`, `/evolucao` | tudo preenchido, sem meta assumida            |
-| `relatorio-longo`                                   | os mesmos                                | textos da análise 50% mais longos             |
-| `relatorio-vazio`                                   | `/relatorio`                             | um ponto só, com listas vazias e campos nulos |
-| `relatorio-so-de-olho`                              | `/relatorio`                             | só um ponto, de certeza baixa                 |
-| `nada`, `nada-vazio`                                | `/relatorio`                             | nada a consertar                              |
-| `atualizando`, `relatorio-api-fora`                 | `/relatorio`, `/evolucao`                | partidas novas chegando; a fonte fora         |
-| `poucas`, `menos-de-20`                             | `/relatorio`                             | ainda sem conselho; ainda sem números         |
-| `carregando`, `carregando-inicio`, `carregando-100` | `/relatorio`                             | busca parada em 64, 3 e 120 partidas          |
-| `nao-encontrado`                                    | `/relatorio`                             | nick que não existe                           |
-| `api-fora`, `api-fora-sem-salvo`                    | `/relatorio`                             | a fonte das partidas não responde             |
-| `falha`                                             | `/relatorio`                             | o próprio Retake não responde                 |
-| `meta`, `meta-nova`, `meta-bateu`, `meta-nao-bateu` | `/evolucao`                              | a meta em cada fase                           |
+| Estado                                              | Onde abrir                  | O que mostra                                  |
+| --------------------------------------------------- | --------------------------- | --------------------------------------------- |
+| `relatorio`                                         | `/relatorio`, `/ponto/<id>` | tudo preenchido                               |
+| `relatorio-longo`                                   | os mesmos                   | textos da análise 50% mais longos             |
+| `relatorio-vazio`                                   | `/relatorio`                | um ponto só, com listas vazias e campos nulos |
+| `relatorio-so-de-olho`                              | `/relatorio`                | só um ponto, de certeza baixa                 |
+| `nada`, `nada-vazio`                                | `/relatorio`                | nada a consertar                              |
+| `atualizando`, `relatorio-api-fora`                 | `/relatorio`                | partidas novas chegando; a fonte fora         |
+| `poucas`, `menos-de-20`                             | `/relatorio`                | ainda sem conselho; ainda sem números         |
+| `carregando`, `carregando-inicio`, `carregando-100` | `/relatorio`                | busca parada em 64, 3 e 120 partidas          |
+| `nao-encontrado`                                    | `/relatorio`                | nick que não existe                           |
+| `api-fora`, `api-fora-sem-salvo`                    | `/relatorio`                | a fonte das partidas não responde             |
+| `falha`                                             | `/relatorio`                | o próprio Retake não responde                 |
 
 ## Conferir
 
@@ -50,8 +48,12 @@ npm run e2e
 ```
 
 `npm run e2e` usa o Chrome instalado e o SDK do .NET 10, e precisa do `build` antes. Ele percorre o caminho completo no
-que vai para o ar, com o servidor de verdade e uma HenrikDev de mentira, e abre cada estado de 360 a 1920 px, atrás de rolagem lateral, texto cortado ou sobreposto, contraste baixo, foco invisível
-e erro no console. `npm run peso` falha se a primeira abertura do relatório passar de 200 KB comprimidos ou se um exemplo for parar no pacote.
+que vai para o ar, com o servidor de verdade e uma HenrikDev de mentira, e abre cada estado de 360 a 1920 px, atrás de
+rolagem lateral, texto cortado ou sobreposto, contraste baixo, foco invisível e erro no console. Também abre cada
+explicação com mouse, toque e teclado. As portas são a 3283, a 3284 e a 13294; com `PORTA_E2E=3383`, por exemplo, viram
+3383, 3384 e 13394.
+
+`npm run peso` falha se a primeira abertura do relatório passar de 200 KB comprimidos ou se um exemplo for parar no pacote.
 
 ## Onde fica cada coisa
 

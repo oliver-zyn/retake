@@ -1,22 +1,15 @@
 .quadro {
   --altura: 230px;
-  --calha: 0px;
 }
 
 .prova {
   --altura: 380px;
 }
 
-/* Espaço à direita para o nome da linha da meta. */
-.comMeta {
-  --calha: 72px;
-}
-
 .colunas {
   position: relative;
   display: flex;
   height: var(--altura);
-  padding-right: var(--calha);
 }
 
 .coluna {
@@ -86,34 +79,15 @@
 
 .zero {
   position: absolute;
-  right: var(--calha);
+  right: 0;
   left: 0;
   height: 1px;
   background: var(--cor-contorno);
 }
 
-.meta {
-  position: absolute;
-  right: var(--calha);
-  left: 0;
-  border-top: 2px dashed var(--cor-texto-2);
-}
-
-.meta em {
-  position: absolute;
-  bottom: -7px;
-  left: 100%;
-  margin-left: 8px;
-  font-size: var(--t-menor);
-  font-style: normal;
-  line-height: 1;
-  white-space: nowrap;
-}
-
 .eixo {
   display: flex;
   margin-top: 8px;
-  padding-right: var(--calha);
   color: var(--cor-texto-2);
   font-size: var(--t-menor);
   line-height: 1.25;
