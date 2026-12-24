@@ -1,16 +1,17 @@
 name: CI
 
+# Em cada pull request e, chamado pelo deploy.yml (workflow_call), antes do build da imagem.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Nome fixo: num workflow chamado, github.workflow é o de quem chama. No deploy, nada é cancelado.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verificar:
@@ -28,3 +29,19 @@ jobs:
         run: dotnet build --no-restore --configuration Release
       - name: Testes
         run: dotnet test --no-build --configuration Release
+
+  # Memória, usuário, volume e o que há dentro da imagem só aparecem com o contêiner no ar.
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: docker build -t retake .
+      - run: dotnet build testes/Retake.DeMentira --configuration Release
+      - run: node testes/imagem.mjs retake

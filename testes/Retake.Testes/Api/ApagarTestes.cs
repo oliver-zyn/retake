@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Net;
 using System.Runtime.Versioning;
+using Retake.Analise;
 using Retake.Api.Jogadores;
 
 namespace Retake.Testes.Api;
@@ -60,20 +62,19 @@ public class ApagarTestes
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(700)]
-    public async Task Apagar_durante_a_analise_nao_deixa_relatorio_para_tras(int milissegundosDepois)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Apagar_durante_a_analise_nao_deixa_relatorio_para_tras(bool jaNaConta)
     {
-        await using var servidor = await Servidor.Abrir(limites: l => l with { Partidas = 100 });
-        servidor.Henrik.Criar(Fulano, 100);
+        using var parada = new Parada();
+        await using var servidor = await Servidor.Abrir(fonte: original => new FonteQueEspera(original, parada, jaNaConta));
+        servidor.Henrik.Criar(Fulano, 20);
         var navegador = servidor.Navegador();
         await navegador.Analisar(Fulano);
-        await Espera.Ate(() => servidor.Log.Any(l => l.Contains("Busca terminou", StringComparison.Ordinal)), "o fim da busca");
+        await Espera.Ate(() => parada.Chegou, "a análise chegar no ponto");
 
-        // Primeiro com a análise lendo as partidas, depois com ela já fazendo a conta
-        await Task.Delay(milissegundosDepois, TestContext.Current.CancellationToken);
-        Assert.True(servidor.Servico<Analista>().Ocupado);
         await navegador.Apagar(Fulano);
+        parada.Soltar();
 
         await Espera.Ate(() => !servidor.Servico<Analista>().Ocupado, "a análise parar");
         Assert.Empty(servidor.Arquivos);
@@ -192,5 +193,65 @@ public class ApagarTestes
         }
 
         public void Dispose() => File.SetUnixFileMode(_pasta, _antes);
+    }
+
+    /// <summary>Um ponto em que a análise para até o teste mandar seguir.</summary>
+    private sealed class Parada : IDisposable
+    {
+        private readonly ManualResetEventSlim _solta = new();
+
+        public bool Chegou { get; private set; }
+
+        public void Esperar()
+        {
+            Chegou = true;
+            _solta.Wait(TimeSpan.FromSeconds(60));
+        }
+
+        public void Soltar() => _solta.Set();
+
+        public void Dispose() => _solta.Dispose();
+    }
+
+    /// <param name="original">De onde as partidas vêm.</param>
+    /// <param name="parada">Onde esperar.</param>
+    /// <param name="naConta">Falso para com a primeira partida ainda por ler; verdadeiro, com todas lidas e a conta começando.</param>
+    private sealed class FonteQueEspera(IFonteDePartidas original, Parada parada, bool naConta) : IFonteDePartidas, IDisposable
+    {
+        public int PartidasPorPagina => original.PartidasPorPagina;
+
+        public Task<Conta?> AcharConta(Nick nick, CancellationToken cancelar) => original.AcharConta(nick, cancelar);
+
+        public Task<IReadOnlyList<PartidaBaixada>> BaixarPagina(Conta conta, int inicio, CancellationToken cancelar) =>
+            original.BaixarPagina(conta, inicio, cancelar);
+
+        public TimeSpan Estimar(int consultas) => original.Estimar(consultas);
+
+        public Partida Ler(Stream conteudo)
+        {
+            if (!naConta)
+                parada.Esperar();
+
+            var partida = original.Ler(conteudo);
+            return naConta ? partida with { Jogadores = new ListaQueEspera(partida.Jogadores, parada) } : partida;
+        }
+
+        public void Dispose() => (original as IDisposable)?.Dispose();
+    }
+
+    /// <summary>Ler uma partida não olha os jogadores dela; a conta começa por eles.</summary>
+    private sealed class ListaQueEspera(IReadOnlyList<Jogador> original, Parada parada) : IReadOnlyList<Jogador>
+    {
+        public int Count => original.Count;
+
+        public Jogador this[int index] => original[index];
+
+        public IEnumerator<Jogador> GetEnumerator()
+        {
+            parada.Esperar();
+            return original.GetEnumerator();
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

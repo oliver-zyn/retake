@@ -483,3 +483,4 @@ $RECYCLE.BIN/
 
 # Partidas de verdade nunca entram no git
 /dados/
+/src/*/dados/
