@@ -52,7 +52,7 @@ internal static class Cortes
         };
     }
 
-    private static string OQueMudou(IReadOnlyList<Numero> numeros, int quantas, int antigas)
+    internal static string OQueMudou(IReadOnlyList<Numero> numeros, int quantas, int antigas)
     {
         if (antigas < Banca.MinimoDePartidas)
             return $"Estas {quantas} são quase todas as suas partidas: ainda não dá para ver mudança.";
@@ -63,7 +63,9 @@ internal static class Cortes
             return "Tudo igual ao de sempre: as diferenças que aparecem podem ser só oscilação.";
 
         var resto = melhoraram.Length + pioraram.Length < numeros.Count ? " O resto está igual ao de sempre." : "";
-        return (Frase("Melhorou", melhoraram) + Frase("Piorou", pioraram)).TrimEnd() + resto;
+        // Com oito números, um ou outro passa da margem por sorte mesmo quando nada mudou
+        var cautela = melhoraram.Length + pioraram.Length == 1 ? " Um número só que mudou ainda pode ser acaso." : "";
+        return (Frase("Melhorou", melhoraram) + Frase("Piorou", pioraram)).TrimEnd() + resto + cautela;
 
         static string Frase(string verbo, string[] nomes) => nomes.Length == 0 ? "" : $"{verbo}: {Escala.Lista(nomes)}. ";
     }
