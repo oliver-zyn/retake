@@ -80,6 +80,35 @@ public sealed class AplicacaoTestes : IDisposable
     }
 
     [Fact]
+    public void Partida_que_perde_rounds_fica_de_fora_do_total_com_aviso()
+    {
+        var semVencedor = PartidaEmJson.Nova("torta", "2026-01-20T20:00:00.000Z");
+        semVencedor["rounds"]![0]!["winning_team"] = null;
+        Gravar("torta.json", semVencedor.ToJsonString());
+        Gravar("vazia.json", PartidaEmJson.Nova("vazia", "2026-01-21T20:00:00.000Z").ComRounds().ToJsonString());
+
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--tabelas"));
+
+        Assert.StartsWith("6 partidas, 12 rounds", _saida.ToString());
+        Assert.Contains("torta.json ficou de fora. Só deu para ler 1 dos 2 rounds.", _erros.ToString());
+        Assert.Contains("vazia.json ficou de fora. Nenhum round foi jogado.", _erros.ToString());
+    }
+
+    [Fact]
+    public void Partida_antiga_sem_o_campo_do_lado_conta_todos_os_rounds()
+    {
+        var antiga = PartidaEmJson.Nova("antiga", "2026-01-20T20:00:00.000Z");
+        foreach (var round in antiga["rounds"]!.AsArray())
+            round!["winning_team_role"] = null;
+        Gravar("antiga.json", antiga.ToJsonString());
+
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--tabelas"));
+
+        Assert.StartsWith("7 partidas, 14 rounds", _saida.ToString());
+        Assert.Empty(_erros.ToString());
+    }
+
+    [Fact]
     public void Arquivo_preso_por_outro_programa_fica_de_fora_com_aviso()
     {
         Gravar("presa.json", "{}");

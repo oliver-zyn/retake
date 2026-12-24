@@ -23,11 +23,22 @@ internal static class PartidaEmJson
         },
         ["players"] = new JsonArray([.. Puuids.Select(Jogador)]),
         ["teams"] = new JsonArray(
-            new JsonObject { ["team_id"] = "Red", ["won"] = true },
-            new JsonObject { ["team_id"] = "Blue", ["won"] = false }),
+            new JsonObject { ["team_id"] = "Red", ["won"] = true, ["rounds"] = Placar(2, 0) },
+            new JsonObject { ["team_id"] = "Blue", ["won"] = false, ["rounds"] = Placar(0, 2) }),
         ["rounds"] = new JsonArray(Round(0), Round(1)),
         ["kills"] = new JsonArray(Kill(0), Kill(1)),
     };
+
+    /// <summary>Troca os rounds por estes e acerta o placar.</summary>
+    public static JsonObject ComRounds(this JsonObject json, params JsonObject[] rounds)
+    {
+        json["rounds"] = new JsonArray([.. rounds]);
+        var red = rounds.Count(r => (string?)r["winning_team"] == "Red" && (string?)r["result"] != "Surrendered");
+        var blue = rounds.Count(r => (string?)r["winning_team"] == "Blue" && (string?)r["result"] != "Surrendered");
+        json["teams"]![0]!["rounds"] = Placar(red, blue);
+        json["teams"]![1]!["rounds"] = Placar(blue, red);
+        return json;
+    }
 
     public static Partida Ler(this JsonNode json)
     {
@@ -60,13 +71,15 @@ internal static class PartidaEmJson
         },
     };
 
-    private static JsonObject Round(int id) => new()
+    private static JsonObject Placar(int ganhos, int perdidos) => new() { ["won"] = ganhos, ["lost"] = perdidos };
+
+    public static JsonObject Round(int id) => new()
     {
         ["id"] = id,
         ["result"] = "Elimination",
         ["winning_team"] = "Red",
         ["winning_team_role"] = "Attacker",
-        ["plant"] = new JsonObject { ["round_time_in_ms"] = 40_000, ["site"] = "A" },
+        ["plant"] = new JsonObject { ["round_time_in_ms"] = 40_000, ["site"] = "A", ["player"] = Referencia(0) },
         ["defuse"] = null,
         ["stats"] = new JsonArray([.. Puuids.Select((_, i) => Atuacao(i))]),
     };
