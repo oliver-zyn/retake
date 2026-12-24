@@ -27,7 +27,7 @@ public sealed class Acompanhamento
     /// </summary>
     public MetaAssumida Atualizar(MetaAssumida meta)
     {
-        if (meta.AssumidaEm is not { } desde || meta.Depois.Count >= meta.Janela
+        if (meta.AssumidaEm is not { } desde || meta.Fechada
             || Candidatos.ComId(meta.PontoId, _historico) is not { } candidato
             || ComecoDoQueDaParaMedir(candidato) is not { } comeco)
             return meta;
@@ -42,7 +42,7 @@ public sealed class Acompanhamento
     public static Evolucao Relatar(MetaAssumida meta, TimeZoneInfo fuso)
     {
         var (media, margem) = MediaDe(meta.Depois);
-        var situacao = meta.Depois.Count < meta.Janela ? SituacaoDaMeta.Poucas
+        var situacao = !meta.Fechada ? SituacaoDaMeta.Poucas
             : Chegou(meta, media!.Value) ? SituacaoDaMeta.Bateu
             : SituacaoDaMeta.NaoBateu;
 

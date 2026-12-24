@@ -89,7 +89,7 @@ internal sealed record Metas
     /// <summary>A que está valendo. Nulo depois de desfazer.</summary>
     public string? Atual { get; init; }
 
-    /// <summary>Também as desfeitas: assumir de novo o mesmo ponto continua de onde estava.</summary>
+    /// <summary>Uma por ponto, também as desfeitas: a de janela aberta continua de onde estava ao ser assumida de novo.</summary>
     public IReadOnlyList<MetaAssumida> Todas { get; init; } = [];
 
     [JsonIgnore]

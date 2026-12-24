@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Retake.Analise.Conselhos;
 
 /// <summary>
@@ -30,6 +32,10 @@ public sealed record MetaAssumida
 
     /// <summary>As primeiras medidas depois dela, no máximo uma janela.</summary>
     public IReadOnlyList<Medida> Depois { get; init; } = [];
+
+    /// <summary>A janela encheu: o veredito está dado, e não muda mais.</summary>
+    [JsonIgnore]
+    public bool Fechada => Depois.Count >= Janela;
 }
 
 /// <summary>O que uma partida somou para a meta. O valor de um período é a soma dividida pela amostra inteira.</summary>

@@ -109,6 +109,10 @@ internal sealed class Atendimento(
         return Montar(jogador, navegador);
     }
 
+    /// <summary>
+    /// Assumir de novo continua a contagem aberta. A que já teve veredito dá lugar a uma nova, se o ponto ainda está no
+    /// relatório.
+    /// </summary>
     public Evolucao AssumirMeta(Nick nick, string navegador, string? ponto)
     {
         var jogador = Exigir(nick, navegador);
@@ -117,12 +121,13 @@ internal sealed class Atendimento(
             ExigirQueExista(jogador);
             var metas = jogador.Pasta.LerMetas(navegador);
             var meta = metas.Todas.FirstOrDefault(m => m.PontoId == ponto);
-            if (meta is null)
+            if (meta is not { Fechada: false })
             {
-                var proposta = jogador.Pasta.LerRelatorio()?.Propostas.FirstOrDefault(p => p.PontoId == ponto)
-                    ?? throw RecusaException.PontoSumiu();
-                meta = proposta with { AssumidaEm = relogio.GetUtcNow() };
-                metas = metas with { Todas = [.. metas.Todas, meta] };
+                var proposta = jogador.Pasta.LerRelatorio()?.Propostas.FirstOrDefault(p => p.PontoId == ponto);
+                meta = proposta is null
+                    ? meta ?? throw RecusaException.PontoSumiu()
+                    : proposta with { AssumidaEm = relogio.GetUtcNow() };
+                metas = metas with { Todas = [.. metas.Todas.Where(m => m.PontoId != ponto), meta] };
             }
 
             jogador.Pasta.Gravar(navegador, metas with { Atual = meta.PontoId });
