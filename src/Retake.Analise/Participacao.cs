@@ -63,7 +63,7 @@ internal sealed class Participacao
         && b.Kill.Posicoes.TryGetValue(Jogador.Id, out var posicao)
         && posicao.DistanciaAte(local) <= metros);
 
-    public bool FezTradeDe(Baixa morte) => _round.TradeDe(morte)?.Kill.Autor == Jogador.Id;
+    public bool FezTradeDe(Baixa morte) => _round.TradeDe(morte)?.Autor == Jogador.Id;
 
     /// <summary>Distância do aliado vivo mais perto quando um inimigo matou este jogador.</summary>
     public double? DistanciaDoAliadoAoMorrer()
@@ -111,16 +111,21 @@ internal sealed class Participacao
         var ficouSozinho = _round.Baixas.FirstOrDefault(b =>
             !b.RoundJaDecidido && b.TimeDaVitima == Jogador.Time && b.Depois.Vivos(Lado) == 1);
 
-        if (ficouSozinho is null || ficouSozinho.Depois.Decidido || Morte?.Instante <= ficouSozinho.Instante)
+        if (ficouSozinho is null || Morte?.Instante <= ficouSozinho.Instante)
             return null;
 
         return (Venceu ? 1 : 0) - _chances.Chance(Lado, ficouSozinho.Depois);
     }
 
-    /// <summary>Valor médio da compra no time dele ou no adversário. Nulo se a API não trouxe nenhum valor.</summary>
-    public double? CompraMedia(bool doProprioTime) => _round.Round.Atuacoes
-        .Where(a => Partida.TimeDe(a.Jogador) is { } time && time == Jogador.Time == doProprioTime)
-        .Average(a => a.ValorDaCompra);
+    /// <summary>Sem a dele: uma compra muito fraca puxaria a média do time para baixo e esconderia a si mesma.</summary>
+    public double? CompraMediaDosAliados() => CompraMedia(a =>
+        a.Jogador != Jogador.Id && Partida.TimeDe(a.Jogador) == Jogador.Time);
+
+    public double? CompraMediaDosInimigos() => CompraMedia(a =>
+        Partida.TimeDe(a.Jogador) is { } time && time != Jogador.Time);
+
+    private double? CompraMedia(Func<Atuacao, bool> deQuem) =>
+        _round.Round.Atuacoes.Where(deQuem).Average(a => a.ValorDaCompra);
 
     private double Mudanca(Baixa baixa) => baixa.RoundJaDecidido
         ? 0

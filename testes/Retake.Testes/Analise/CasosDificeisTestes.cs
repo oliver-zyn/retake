@@ -21,6 +21,28 @@ public class CasosDificeisTestes
     }
 
     [Fact]
+    public void Trade_em_quem_ja_tinha_revivido_conta()
+    {
+        static void Morrer(RoundFabricado r) => r
+            .Kill(5, "r3", "b1").Revive("b1").Kill(20, "b1", "eu").Kill(22, "r2", "b1");
+        static void Tradar(RoundFabricado r) => r
+            .Kill(5, "r3", "b1").Revive("b1").Kill(20, "b1", "r2").Kill(22, "eu", "b1");
+
+        Assert.Equal(1, NoRound(Metricas.TradeRecebido, Morrer)!.Valor);
+        Assert.Equal(1, NoRound(Metricas.Kast, Morrer)!.Valor);
+        Assert.Equal(1, NoRound(Metricas.TradeFeito, Tradar)!.Valor);
+    }
+
+    [Fact]
+    public void Kills_fora_de_ordem_sao_postas_em_ordem()
+    {
+        static void Round(RoundFabricado r) => r.Kill(20, "b2", "eu").Kill(10, "eu", "b1");
+
+        Assert.Equal(1, NoRound(Metricas.FirstBlood, Round)!.Valor);
+        Assert.Equal(0, NoRound(Metricas.FirstDeath, Round)!.Valor);
+    }
+
+    [Fact]
     public void Suicidio_custa_saldo_mas_nao_e_duelo_nem_FD_nem_morte_que_pedia_trade()
     {
         static void Round(RoundFabricado r) => r.Suicidio(10, "eu").Kill(20, "r2", "b1");

@@ -73,7 +73,7 @@ public static class Metricas
         Razao.Uma(p.ClutchContraOEsperado()));
 
     public static readonly Metrica CompraFraca = new("Compra fraca com o time em full buy", Unidade.Fracao, p =>
-        p.Atuacao.ValorDaCompra is { } compra && p.CompraMedia(doProprioTime: true) >= CompraDeFullBuy
+        p.Atuacao.ValorDaCompra is { } compra && p.CompraMediaDosAliados() >= CompraDeFullBuy
             ? Razao.Uma(compra < CompraFracaDemais)
             : Razao.SemAmostra);
 
@@ -83,7 +83,7 @@ public static class Metricas
 
     /// <summary>Full buy dele contra full buy do adversário.</summary>
     public static readonly Metrica KillsEmFullBuy = new("Kills em full buy", Unidade.PorRound, p =>
-        p.Atuacao.ValorDaCompra >= CompraDeFullBuy && p.CompraMedia(doProprioTime: false) >= CompraDeFullBuy
+        p.Atuacao.ValorDaCompra >= CompraDeFullBuy && p.CompraMediaDosInimigos() >= CompraDeFullBuy
             ? Razao.Uma(p.Kills.Count)
             : Razao.SemAmostra);
 

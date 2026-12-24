@@ -191,6 +191,15 @@ public class MetricasTestes
         Assert.Null(NoRound(Metricas.CompraFraca, r => r.CompraDoTime(Time.Red, 3000).Compra("eu", compra)));
     }
 
+    [Fact]
+    public void Compra_fraca_olha_so_para_a_compra_dos_aliados()
+    {
+        // Com a dele, a média do time cairia para 3.120
+        Assert.Equal(1, NoRound(Metricas.CompraFraca, r => r.Compra("eu", 0))!.Valor);
+        Assert.Null(NoRound(Metricas.CompraFraca, r => r.CompraDoTime(Time.Red, 3400).Compra("eu", 9000)));
+        Assert.NotNull(NoRound(Metricas.CompraFraca, r => r.CompraDoTime(Time.Blue, 0)));
+    }
+
     [Theory]
     [InlineData(1999, 1.0)]
     [InlineData(2000, null)]
@@ -208,7 +217,7 @@ public class MetricasTestes
 
         Assert.Equal(1, NoRound(Metricas.KillsEmFullBuy, r => Matar(r))!.Valor);
         Assert.Null(NoRound(Metricas.KillsEmFullBuy, r => Matar(r).Compra("eu", 3499)));
-        Assert.Null(NoRound(Metricas.KillsEmFullBuy, r => Matar(r).CompraDoTime(Time.Blue, 3000)));
+        Assert.Null(NoRound(Metricas.KillsEmFullBuy, r => Matar(r).CompraDoTime(Time.Blue, 3400)));
     }
 
     [Fact]
@@ -220,5 +229,7 @@ public class MetricasTestes
         Assert.NotNull(resultado.Medicao(Metricas.Habilidades, Recorte.ComAgente("Sova")));
         Assert.Null(resultado.Medicao(Metricas.Habilidades, Recorte.Ataque));
         Assert.Null(resultado.Medicao(Metricas.Habilidades, Recorte.NoMapa("Haven", Lado.Ataque)));
+        Assert.Null(resultado.Medicao(Metricas.Habilidades, Recorte.GanhandoPorTres));
+        Assert.Null(resultado.Medicao(Metricas.Habilidades, Recorte.Pistol));
     }
 }
