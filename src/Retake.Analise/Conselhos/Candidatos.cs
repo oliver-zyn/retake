@@ -436,7 +436,7 @@ internal static class Candidatos
             new Treino(
                 "15 minutos de DM procurando o duelo",
                 "Não segure ângulo: ande até o próximo inimigo, pare e atire primeiro. Conte só as kills em que você viu antes.",
-                "Ande até o próximo inimigo, pare e atire primeiro.")),
+                "Ande até o inimigo, pare e atire primeiro.")),
         Forte = f => new Elogio(
             $"Continue abrindo o round {No(lado)}",
             $"Você faz a FB em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
