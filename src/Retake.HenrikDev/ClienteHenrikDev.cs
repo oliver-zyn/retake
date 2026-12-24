@@ -1,5 +1,5 @@
+using System.Buffers.Text;
 using System.Net;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Retake.Analise;
@@ -28,11 +28,10 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
     public async Task<Conta?> AcharConta(Nick nick, CancellationToken cancelar)
     {
         var caminho = $"/valorant/v2/account/{Uri.EscapeDataString(nick.Nome)}/{Uri.EscapeDataString(nick.Tag)}";
-        using var resposta = await Pedir(caminho, cancelar);
-        if (resposta is null)
+        if (await Pedir(caminho, cancelar) is not { } resposta)
             return null;
 
-        var dados = resposta.RootElement.GetProperty("data");
+        var dados = JsonElement.Parse(resposta.Span);
         if (dados.ValueKind != JsonValueKind.Object || Texto(dados, "puuid") is not { Length: > 0 } puuid)
             throw new FonteForaDoArException("a conta veio sem id");
 
@@ -52,17 +51,15 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
     {
         var caminho = $"/valorant/v4/by-puuid/matches/{conta.Regiao}/{conta.Plataforma}/{Uri.EscapeDataString(conta.Id.Valor)}"
             + $"?mode=competitive&size={PartidasPorPagina}&start={inicio}";
-        using var resposta = await Pedir(caminho, cancelar);
 
         // Para quem nunca jogou ranked, a API responde que não achou
-        if (resposta is null)
+        if (await Pedir(caminho, cancelar) is not { } dados)
             return [];
 
-        var dados = resposta.RootElement.GetProperty("data");
-        if (dados.ValueKind != JsonValueKind.Array)
+        if (dados.Span[0] != '[')
             throw new FonteForaDoArException("a página veio sem a lista de partidas");
 
-        return [.. dados.EnumerateArray().Select(Embrulhar).OfType<PartidaBaixada>()];
+        return [.. Itens(dados).Select(Embrulhar).OfType<PartidaBaixada>()];
     }
 
     public Partida Ler(Stream conteudo) => LeitorDePartidas.Ler(conteudo);
@@ -75,11 +72,10 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
         _umaPorVez.Dispose();
     }
 
-    private static PartidaBaixada? Embrulhar(JsonElement partida)
+    private static PartidaBaixada? Embrulhar(ReadOnlyMemory<byte> partida)
     {
-        if (partida.ValueKind != JsonValueKind.Object
-            || !partida.TryGetProperty("metadata", out var metadados)
-            || metadados.ValueKind != JsonValueKind.Object
+        if (Campo(partida, "metadata") is not { } cru
+            || JsonElement.Parse(cru.Span) is var metadados && metadados.ValueKind != JsonValueKind.Object
             || Texto(metadados, "match_id") is not { Length: > 0 } id
             || !metadados.TryGetProperty("started_at", out var quando)
             || quando.ValueKind != JsonValueKind.String
@@ -88,11 +84,11 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
             return null;
         }
 
-        return new PartidaBaixada(id, inicio, JsonMarshal.GetRawUtf8Value(partida).ToArray());
+        return new PartidaBaixada(id, inicio, partida.ToArray());
     }
 
-    /// <returns>Nulo quando a API diz que não existe.</returns>
-    private async Task<JsonDocument?> Pedir(string caminho, CancellationToken cancelar)
+    /// <returns>O texto do campo <c>data</c>. Nulo quando a API diz que não existe.</returns>
+    private async Task<ReadOnlyMemory<byte>?> Pedir(string caminho, CancellationToken cancelar)
     {
         await _umaPorVez.WaitAsync(cancelar);
         try
@@ -101,11 +97,11 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
             while (true)
             {
                 await _ritmo.EsperarAVez(cancelar);
-                var (codigo, corpo, motivo) = await PedirUmaVez(caminho, cancelar);
+                var (codigo, dados, motivo) = await PedirUmaVez(caminho, cancelar);
                 switch (codigo)
                 {
                     case 200:
-                        return corpo;
+                        return dados;
 
                     // Nick com caractere que o jogo não aceita é nick que não existe
                     case 400 or 404:
@@ -129,7 +125,7 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
     }
 
     /// <returns>O código 200 só quando o corpo também diz que deu certo. Zero quando não houve resposta que se entenda.</returns>
-    private async Task<(int Codigo, JsonDocument? Corpo, string Motivo)> PedirUmaVez(string caminho, CancellationToken cancelar)
+    private async Task<(int Codigo, ReadOnlyMemory<byte> Dados, string Motivo)> PedirUmaVez(string caminho, CancellationToken cancelar)
     {
         using var limite = new CancellationTokenSource(opcoes.TempoLimite, relogio);
         using var parar = CancellationTokenSource.CreateLinkedTokenSource(cancelar, limite.Token);
@@ -138,16 +134,16 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
         pedido.Headers.TryAddWithoutValidation("Accept", "application/json");
 
         var comeco = relogio.GetTimestamp();
-        JsonDocument? corpo = null;
         try
         {
             using var resposta = await http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, parar.Token);
             var codigo = (int)resposta.StatusCode;
+            ReadOnlyMemory<byte> dados = default;
             if (codigo == 200)
             {
-                await using var conteudo = await resposta.Content.ReadAsStreamAsync(parar.Token);
-                corpo = await JsonDocument.ParseAsync(conteudo, cancellationToken: parar.Token);
-                codigo = CodigoNoCorpo(corpo);
+                using var corpo = new MemoryStream();
+                await resposta.Content.CopyToAsync(corpo, parar.Token);
+                (codigo, dados) = Abrir(corpo.GetBuffer().AsMemory(0, (int)corpo.Length));
             }
 
             var zeraEm = Segundos(resposta, "x-ratelimit-reset") ?? Segundos(resposta, "retry-after");
@@ -157,22 +153,21 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
                 _ritmo.Anotar(Inteiro(resposta, "x-ratelimit-remaining"), zeraEm, relogio.GetElapsedTime(comeco));
 
             if (codigo == 200)
-                return (200, corpo, "");
+                return (200, dados, "");
 
-            corpo?.Dispose();
-            return (codigo, null, codigo == 0 ? "a resposta veio com erro no corpo" : $"resposta {codigo}");
+            return (codigo, default, codigo == 0 ? "a resposta veio com erro no corpo" : $"resposta {codigo}");
         }
         catch (OperationCanceledException) when (!cancelar.IsCancellationRequested)
         {
-            return (0, null, "o tempo esgotou");
+            return (0, default, "o tempo esgotou");
         }
         catch (JsonException)
         {
-            return (0, null, "a resposta não é um JSON");
+            return (0, default, "a resposta não é um JSON");
         }
         catch (Exception erro) when (erro is HttpRequestException or IOException)
         {
-            return (0, null, "sem conexão");
+            return (0, default, "sem conexão");
         }
         finally
         {
@@ -181,19 +176,59 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
     }
 
     /// <summary>A API também responde 200 com o erro dentro.</summary>
-    private static int CodigoNoCorpo(JsonDocument corpo)
+    private static (int Codigo, ReadOnlyMemory<byte> Dados) Abrir(ReadOnlyMemory<byte> corpo)
     {
-        var raiz = corpo.RootElement;
-        if (raiz.ValueKind != JsonValueKind.Object)
-            return 0;
+        var dados = Campo(corpo, "data");
+        if (Campo(corpo, "status") is { } status && Utf8Parser.TryParse(status.Span, out int codigo, out _) && codigo >= 400)
+            return (codigo, default);
 
-        var status = raiz.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out var n) ? n : 200;
-        if (status >= 400)
-            return status;
+        var temErro = Campo(corpo, "errors") is { } erros && erros.Span[0] == '[' && Itens(erros).Count > 0;
+        return temErro || dados is null ? (0, default) : (200, dados.Value);
+    }
 
-        var temErro = raiz.TryGetProperty("errors", out var erros)
-            && erros.ValueKind == JsonValueKind.Array && erros.GetArrayLength() > 0;
-        return temErro || !raiz.TryGetProperty("data", out _) ? 0 : 200;
+    /// <summary>
+    /// O texto de um campo, sem montar o objeto em volta. Uma página tem 4 MB, e o <see cref="JsonDocument"/> dela alugaria
+    /// mais 15 do <c>ArrayPool</c>, que os guarda para cada linha de execução: falta memória para a análise.
+    /// </summary>
+    private static ReadOnlyMemory<byte>? Campo(ReadOnlyMemory<byte> objeto, string nome)
+    {
+        var leitor = new Utf8JsonReader(objeto.Span);
+        ReadOnlyMemory<byte>? valor = null;
+        while (leitor.Read())
+        {
+            if (leitor.TokenType != JsonTokenType.PropertyName)
+            {
+                // Lista na raiz: pular, para nenhum campo de dentro dela passar por campo do objeto
+                if (leitor.TokenType == JsonTokenType.StartArray)
+                    leitor.Skip();
+
+                continue;
+            }
+
+            var achou = leitor.ValueTextEquals(nome);
+            leitor.Read();
+            var inicio = (int)leitor.TokenStartIndex;
+            leitor.Skip();
+            if (achou)
+                valor = objeto[inicio..(int)leitor.BytesConsumed];
+        }
+
+        return valor;
+    }
+
+    private static List<ReadOnlyMemory<byte>> Itens(ReadOnlyMemory<byte> lista)
+    {
+        var leitor = new Utf8JsonReader(lista.Span);
+        var itens = new List<ReadOnlyMemory<byte>>();
+        leitor.Read();
+        while (leitor.Read() && leitor.TokenType != JsonTokenType.EndArray)
+        {
+            var inicio = (int)leitor.TokenStartIndex;
+            leitor.Skip();
+            itens.Add(lista[inicio..(int)leitor.BytesConsumed]);
+        }
+
+        return itens;
     }
 
     private static string? Texto(JsonElement objeto, string campo) =>

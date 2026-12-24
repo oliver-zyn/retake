@@ -1,3 +1,4 @@
+using System.Diagnostics.Tracing;
 using Microsoft.AspNetCore.Http;
 using Retake.Analise;
 using Retake.HenrikDev;
@@ -185,5 +186,41 @@ public sealed class ClienteHenrikDevTestes : IAsyncLifetime
             await resposta(contexto);
             return true;
         };
+    }
+
+    [Fact]
+    public async Task Pagina_inteira_nao_deixa_blocos_grandes_presos_no_pool()
+    {
+        var jogador = _api.Criar("Fulano de Tal#BR1", 10);
+        var conta = new Conta(new JogadorId(jogador.Puuid), Nick, "na", "pc");
+        using var alugueis = new Alugueis();
+
+        var pagina = await _cliente.BaixarPagina(conta, 0, Parar);
+
+        Assert.Equal(10, pagina.Count);
+        Assert.InRange(pagina.Sum(p => p.Conteudo.Length), 1_000_000, int.MaxValue);
+        Assert.InRange(alugueis.Maior, 1, 200_000);
+    }
+
+    /// <summary>O maior bloco que este teste, e não os que rodam ao lado, alugou do <c>ArrayPool</c>.</summary>
+    private sealed class Alugueis : EventListener
+    {
+        private static readonly AsyncLocal<bool> DesteTeste = new();
+
+        public Alugueis() => DesteTeste.Value = true;
+
+        public int Maior { get; private set; }
+
+        protected override void OnEventSourceCreated(EventSource eventSource)
+        {
+            if (eventSource.Name == "System.Buffers.ArrayPoolEventSource")
+                EnableEvents(eventSource, EventLevel.Verbose);
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs eventData)
+        {
+            if (DesteTeste.Value && eventData is { EventName: "BufferRented", Payload: [_, int tamanho, ..] })
+                Maior = Math.Max(Maior, tamanho);
+        }
     }
 }
