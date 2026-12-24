@@ -74,13 +74,15 @@
 
 @media (max-width: 1000px) {
   .armas li {
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     padding: var(--e-3) 0;
   }
 
   .trilho {
-    grid-row: 2;
-    grid-column: 1 / -1;
+    flex: 0 0 100%;
+    order: 1;
     margin: var(--e-2) 0;
   }
 }

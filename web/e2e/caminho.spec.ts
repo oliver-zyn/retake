@@ -42,10 +42,12 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click();
   await expect(page.getByText(/A busca continua/)).toBeVisible();
   await naHenrik(page, 'soltar?nick=Exemplo%20Um%230000');
-  await expect(page.getByText('200 ranked')).toBeVisible();
+  await expect(page.getByText(/200 ranked, /).first()).toBeVisible();
   await expect(page.getByText(/A busca continua/)).toBeHidden();
   await expect(page.getByText(/^Partidas buscadas hoje/)).toBeVisible();
-  await expect(page.getByText(/Conta os tiros que acertaram quem você matou com ela/)).toBeVisible();
+  await expect(
+    page.getByText(/dos tiros que acertaram quem você matou com ela, quantos foram na cabeça/),
+  ).toBeVisible();
   await expect(page).toHaveURL('/relatorio');
 
   // Abrir a prova lá embaixo e voltar devolve a mesma altura e o mesmo foco.

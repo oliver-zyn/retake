@@ -318,10 +318,18 @@ describe('explicações', () => {
 
   it('saldo e sessão se explicam no ponto em que aparecem, no relatório e na prova', async () => {
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
-    expect(screen.getByText('O que é Saldo').parentElement).toHaveTextContent(
+    expect(screen.getByText('Saldo: o que é').parentElement).toHaveTextContent(
       /não são rounds que apareceram no placar/,
     );
-    expect(screen.getByText('O que é Sessão').parentElement).toHaveTextContent(/58 abriram uma sessão/);
+    expect(screen.getByText('Sessão: o que é').parentElement).toHaveTextContent(/58 abriram uma sessão/);
+  });
+
+  it.each([
+    ['com o que consertar', completo],
+    ['só com pontos fortes', semDefeito],
+  ])('o relatório explica cada palavra uma vez só, %s', async (_, relatorio) => {
+    await abrirEm('/relatorio', fonteCom(pronta(relatorio)));
+    expect(screen.getAllByText('Saldo: o que é')).toHaveLength(1);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { LinkBotao } from '../componentes/Botao';
-import { Termos } from '../componentes/Explica';
+import { Termos, termosNovos } from '../componentes/Explica';
 import { Fortes } from '../componentes/Fortes';
 import { Grafico } from '../componentes/Grafico';
 import { Marca, Selo } from '../componentes/Icones';
@@ -17,6 +17,7 @@ import estilo from './Relatorio.module.css';
 export function Relatorio({ relatorio }: { relatorio: Dados }) {
   const { amostra, resumo, consertar, manter } = relatorio;
   const [primeiro, ...outros] = consertar;
+  const termos = termosNovos([...consertar, ...manter]);
   return (
     <>
       <div className={`dentro ${estilo.resumo}`}>
@@ -29,23 +30,28 @@ export function Relatorio({ relatorio }: { relatorio: Dados }) {
           {periodo(amostra.de, amostra.ate)}
         </p>
       </div>
-      {primeiro && <Ordem ponto={primeiro} />}
+      {primeiro && <Ordem ponto={primeiro} termos={termos[primeiro.id]} />}
       {outros.length > 0 && (
         <Secao titulo="Depois disso">
           <ul className={estilo.outros}>
             {outros.map(ponto => (
-              <Outro key={ponto.id} ponto={ponto} />
+              <Outro key={ponto.id} ponto={ponto} termos={termos[ponto.id]} />
             ))}
           </ul>
         </Secao>
       )}
-      <Fortes titulo="Continue fazendo" pontos={manter} />
+      <Fortes titulo="Continue fazendo" pontos={manter} termos={termos} />
       <ParaLer relatorio={relatorio} />
     </>
   );
 }
 
-function Ordem({ ponto }: { ponto: Ponto }) {
+interface PropsDoPonto {
+  ponto: Ponto;
+  termos: string[] | undefined;
+}
+
+function Ordem({ ponto, termos }: PropsDoPonto) {
   const id = useId();
   return (
     <Plano titulo={id} entra>
@@ -64,7 +70,7 @@ function Ordem({ ponto }: { ponto: Ponto }) {
             </LinkBotao>
             <Selo certeza={ponto.certeza} porque={ponto.porQueNaoMais} />
           </div>
-          <Termos ids={ponto.termos} />
+          <Termos ids={termos} />
         </div>
         {ponto.grafico && <Grafico grafico={ponto.grafico} modo="resumo" sobreVermelho />}
       </div>
@@ -72,7 +78,7 @@ function Ordem({ ponto }: { ponto: Ponto }) {
   );
 }
 
-function Outro({ ponto }: { ponto: Ponto }) {
+function Outro({ ponto, termos }: PropsDoPonto) {
   return (
     <li>
       <h3>
@@ -85,7 +91,7 @@ function Outro({ ponto }: { ponto: Ponto }) {
         <Selo certeza={ponto.certeza} porque={ponto.porQueNaoMais} />
         <LinkDaProva ponto={ponto} />
       </div>
-      <Termos ids={ponto.termos} />
+      <Termos ids={termos} />
     </li>
   );
 }
