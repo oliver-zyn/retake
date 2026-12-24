@@ -23,6 +23,7 @@ internal sealed class Avaliador(Banca banca)
             Comparacao = comparacao,
             Margem = margem,
             Partidas = banca.PartidasCom(candidato.Metrica, candidato.Recorte).Length,
+            PartidasDoHistorico = banca.Historico.Partidas.Count,
             Testados = 0,
         };
     }
@@ -58,8 +59,8 @@ internal sealed class Avaliador(Banca banca)
     }
 
     /// <summary>
-    /// Alta se resistiu a tudo; média se alguma não fechou. Se o mais provável é ser sorte, só merece atenção quando
-    /// nenhuma outra tentativa deixou dúvida.
+    /// Alta se resistiu a tudo; média se alguma não fechou. Com chance de sorte acima do teto da média, só merece atenção
+    /// quando nenhuma outra tentativa deixou dúvida.
     /// </summary>
     private static Certeza? CertezaDe(List<ResultadoDaTentativa> tentativas)
     {

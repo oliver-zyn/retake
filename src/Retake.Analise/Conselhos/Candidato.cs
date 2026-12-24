@@ -75,8 +75,19 @@ internal sealed record Candidato
 /// <param name="Referencia">O de quem serve de régua.</param>
 /// <param name="Distancia">A diferença entre os dois, sem sinal.</param>
 /// <param name="Partidas">Em quantas partidas a situação apareceu.</param>
+/// <param name="ParteDasPartidas">Que parte do histórico são essas partidas, de 0 a 1.</param>
 /// <param name="MesmoElo">Se a régua foi mesmo a do elo, e não os outros nove.</param>
-internal sealed record Fatos(string Valor, string Referencia, string Distancia, int Partidas, bool MesmoElo);
+/// <param name="SoContraSiMesmo">Se contra os outros da partida o achado é o contrário.</param>
+/// <param name="MesmoAssim">Fecha a frase com o que dizem os outros da partida. Vazio se não a desmentem.</param>
+internal sealed record Fatos(
+    string Valor,
+    string Referencia,
+    string Distancia,
+    int Partidas,
+    double ParteDasPartidas,
+    bool MesmoElo,
+    bool SoContraSiMesmo,
+    string MesmoAssim);
 
 /// <summary>
 /// O que dizer de um ponto a consertar. <see cref="NoResumo"/> completa "o que mais custa rounds a você é ...".

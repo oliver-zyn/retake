@@ -45,9 +45,10 @@ em 100.
 3. **Tentativas de derrubar.** A diferença repete na metade antiga e na nova? Sobra contra quem joga com os mesmos
    agentes? Aparece embaralhando as partidas, descontado o número de candidatos testados? A da sessão enfrenta também
    outras pausas e a mesma faixa de horário. O que cai não aparece no relatório.
-4. **Certeza.** Alta só para o que resistiu a tudo. Média quando alguma tentativa não fechou. Se o mais provável ainda é
-   ser sorte, sobra no máximo um "fique de olho".
-5. **Ordem.** Rounds perdidos a cada cem, pesados pela certeza. Pontos que contam a mesma história viram um só.
+4. **Certeza.** Alta só para o que resistiu a tudo. Média quando alguma tentativa não fechou, com chance de sorte de até
+   10%. Acima disso, sobra no máximo um "fique de olho".
+5. **Ordem.** Rounds perdidos a cada cem, pesados pela certeza. Pontos que contam a mesma história viram um só, e também
+   os dois lados do mesmo achado: quem só joga com dois agentes não ouve "escolha um" e "largue o outro".
 
 "Nada a consertar" é uma resposta. Em partidas inventadas sem defeito nenhum, conselho de certeza alta aparece em menos
 de 5% dos históricos; com um defeito plantado, ele vai para o primeiro lugar. Os testes conferem as duas coisas.

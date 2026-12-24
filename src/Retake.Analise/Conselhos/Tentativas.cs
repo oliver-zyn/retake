@@ -7,7 +7,7 @@ internal enum Desfecho
     /// <summary>Aponta para o mesmo lado, mas sem força para dizer com certeza.</summary>
     NaoFechou,
 
-    /// <summary>O mais provável é que seja sorte. Sobra, no máximo, como "fique de olho".</summary>
+    /// <summary>A chance de ser sorte é alta demais. Sobra, no máximo, como "fique de olho".</summary>
     QuaseCaiu,
 
     /// <summary>A diferença sumiu ou virou: o achado não vai para o relatório.</summary>
@@ -27,8 +27,8 @@ internal static class Tentativas
 {
     private const double ChanceAceita = 0.05;
 
-    /// <summary>Daqui para cima, é mais fácil o achado ser sorte do que não ser.</summary>
-    private const double MaisSorteQueDefeito = 0.5;
+    /// <summary>O teto da certeza média, já descontado o número de candidatos. Acima dele, só "fique de olho".</summary>
+    private const double ChanceTolerada = 0.10;
 
     private const int VezesContraASorte = 5000;
     private const int VezesPorGrupo = 2000;
@@ -110,14 +110,15 @@ internal static class Tentativas
                 banca.Serie(c.Metrica, c.Recorte)!, avaliacao.Regua, VezesContraASorte);
 
         var descontada = Math.Min(1, chance * avaliacao.Testados);
+        var desfecho = descontada <= ChanceAceita ? Desfecho.Resistiu
+            : descontada <= ChanceTolerada ? Desfecho.NaoFechou
+            : Desfecho.QuaseCaiu;
         return new ResultadoDaTentativa(
             "Pode ser sorte?",
             $"Embaralhando {Escala.Numero(VezesContraASorte, 0)} vezes, uma diferença assim saiu em {Porcento(chance)} delas. "
             + $"Descontados os {avaliacao.Testados} pontos testados, a chance de ser acaso é de {Porcento(descontada)}.",
-            descontada <= ChanceAceita ? Desfecho.Resistiu
-                : descontada <= MaisSorteQueDefeito ? Desfecho.NaoFechou
-                : Desfecho.QuaseCaiu,
-            $"testamos {avaliacao.Testados} pontos, e uma diferença assim ainda {(descontada <= MaisSorteQueDefeito ? "pode sair" : "sai fácil")} por sorte");
+            desfecho,
+            $"testamos {avaliacao.Testados} pontos, e uma diferença assim ainda {(desfecho == Desfecho.QuaseCaiu ? "sai fácil" : "pode sair")} por sorte");
     }
 
     public static ResultadoDaTentativa OutrasPausas(Banca banca, Avaliacao avaliacao)

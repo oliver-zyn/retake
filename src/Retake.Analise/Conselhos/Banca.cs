@@ -67,6 +67,24 @@ internal sealed class Banca
         return noRecorte >= MinimoDePartidas && (candidato.Regua != Regua.SiMesmo || noResto >= MinimoDePartidas);
     }
 
+    /// <summary>
+    /// Verdadeiro quando a diferença de um recorte contra o resto some sem as partidas do outro: o resto só parecia pior,
+    /// ou melhor, por causa delas.
+    /// </summary>
+    public bool EReflexo(Avaliacao achado, Avaliacao doOutro)
+    {
+        var (c, outro) = (achado.Candidato, doOutro.Candidato);
+        if (achado.Regua != Regua.SiMesmo || doOutro.Regua != Regua.SiMesmo || c.Recorte.Dimensao != outro.Recorte.Dimensao)
+            return false;
+
+        var tiradas = PartidasCom(outro.Metrica, outro.Recorte).ToHashSet();
+        var noResto = PartidasCom(c.Metrica, Recorte.Geral).Except(PartidasCom(c.Metrica, c.Recorte)).Except(tiradas).Count();
+        return noResto < MinimoDePartidas
+            || Comparar(ReguasCom(i => !tiradas.Contains(i), Sorteio.Sorteios), c.Metrica, c.Recorte, Regua.SiMesmo)
+                is not { Margem.SeparaDoAcaso: true } semElas
+            || semElas.Diferenca > 0 != achado.Diferenca > 0;
+    }
+
     public Serie? Serie(Metrica metrica, Recorte recorte) => Historico.SerieDe(metrica, recorte);
 
     private Reguas ReguasCom(Func<int, bool> partidas, int sorteios)

@@ -28,12 +28,23 @@ internal static class Resumos
             (_, []) => $"Nada a consertar: testamos {testados} pontos e nenhum defeito se separou do acaso.",
             (_, [{ Certeza: Certeza.Baixa } deOlho, ..]) =>
                 $"Nada a consertar com certeza, mas fique de olho: {NoConserto(deOlho)}.",
-            (_, [var maior, ..]) => $"O que mais custa rounds a você é {NoConserto(maior)}: {CustoDe(maior)} a cada 100 jogados.",
+            (_, [var primeiro, ..]) when TemOMaiorCusto(primeiro, consertar) =>
+                $"O que mais custa rounds a você é {NoConserto(primeiro)}: {CustoDe(primeiro)} a cada 100 jogados.",
+
+            // A ordem pesa a certeza: se outro custa mais e veio depois, é porque é menos certo
+            (_, [var primeiro, ..]) => $"O primeiro ponto a consertar é {NoConserto(primeiro)}: custa {CustoDe(primeiro)} a cada 100 "
+                + "jogados e é mais certo que os que custam mais.",
         };
 
-        var segunda = manter is [var melhor, ..]
-            ? $"O que você faz de melhor é {melhor.Candidato.Forte!(melhor.Fatos).NoResumo}."
-            : "Nenhum ponto forte se separou do acaso ainda.";
+        var contraOsOutros = manter.Where(a => !a.SoContraSiMesmo).ToArray();
+        var segunda = (contraOsOutros, manter) switch
+        {
+            ([var primeiro, ..], _) when TemOMaiorCusto(primeiro, contraOsOutros) => $"O que você faz de melhor é {NoElogio(primeiro)}.",
+            ([var primeiro, ..], _) => $"O seu primeiro ponto forte é {NoElogio(primeiro)}, mais certo que os que rendem mais.",
+            (_, [var soContraSi, ..]) =>
+                $"Um ponto a seu favor é {NoElogio(soContraSi)}, mas ali você ainda fica abaixo dos outros da partida.",
+            _ => "Nenhum ponto forte se separou do acaso ainda.",
+        };
 
         return primeira + " " + segunda;
     }
@@ -97,6 +108,11 @@ internal static class Resumos
         var elos = historico.Partidas.Select(p => p.Elo).OfType<Elo>().OrderBy(e => e.Ordem).ToArray();
         return elos is [var menor, ..] ? (menor.Nome, elos[^1].Nome) : ("Sem elo", "Sem elo");
     }
+
+    private static bool TemOMaiorCusto(Avaliacao avaliacao, IEnumerable<Avaliacao> todas) =>
+        todas.All(outra => outra.Custo <= avaliacao.Custo);
+
+    private static string NoElogio(Avaliacao a) => a.Candidato.Forte!(a.Fatos).NoResumo;
 
     private static string NoConserto(Avaliacao a) => a.Candidato.Fraco!(a.Fatos).NoResumo;
 

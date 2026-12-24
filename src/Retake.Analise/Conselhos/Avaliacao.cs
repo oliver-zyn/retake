@@ -20,6 +20,8 @@ internal sealed record Avaliacao
 
     public required int Partidas { get; init; }
 
+    public required int PartidasDoHistorico { get; init; }
+
     /// <summary>Contra quantos outros candidatos este disputou. Quanto mais se procura, mais se acha por sorte.</summary>
     public required int Testados { get; init; }
 
@@ -65,12 +67,22 @@ internal sealed record Avaliacao
         _ => Candidato.RotuloDoResto,
     };
 
+    /// <summary>
+    /// Contra ele mesmo é forte, ou fraco, mas contra os outros da partida é o contrário. Só a régua
+    /// <see cref="Regua.SiMesmo"/> esconde isso: nela, o valor já é o que ele fez além dos outros nove.
+    /// </summary>
+    public bool SoContraSiMesmo =>
+        Regua == Regua.SiMesmo && Unidade.Arredondar(Valor) != 0 && Valor > 0 != Diferenca > 0;
+
     public Fatos Fatos => new(
         Unidade.Escrever(Valor),
         Unidade.Escrever(Referencia),
         Unidade.Escrever(Math.Abs(Valor - Referencia)),
         Partidas,
-        Regua == Regua.MesmoElo);
+        (double)Partidas / PartidasDoHistorico,
+        Regua == Regua.MesmoElo,
+        SoContraSiMesmo,
+        !SoContraSiMesmo ? "" : $", mas ainda fica {Unidade.Escrever(Math.Abs(Valor))} {(Valor > 0 ? "acima" : "abaixo")} dos outros da partida");
 
     public double CustoPesado => Custo * Certeza switch
     {

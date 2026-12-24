@@ -10,6 +10,9 @@ internal static class Candidatos
     private const string Junto = "junto";
     private const string Duelo = "duelo";
 
+    /// <summary>Com tantas partidas com o agente, falta de prática já não explica ir mal com ele.</summary>
+    private const int PartidasDeQuemTemPratica = 30;
+
     private static readonly Treino DeMira = new(
         "15 minutos de mira antes da ranked",
         "5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM sem spray: um ou dois tiros e reposiciona.");
@@ -24,7 +27,7 @@ internal static class Candidatos
         DaQuartaEmDiante,
         .. AgentesDe(historico).Select(NoAgente),
         FirstDeath(Lado.Ataque, "Espere a flash para entrar no ataque",
-            "Você entra ou abre o ângulo antes de a habilidade do time sair.",
+            "Você entra ou abre o ângulo antes de a flash ou a smoke sair, a sua ou a do time.",
             new Treino(
                 "10 minutos de entrada com um aliado",
                 "Numa partida personalizada, entre dez vezes em cada site logo depois da flash ou da smoke, nunca antes.")),
@@ -45,7 +48,7 @@ internal static class Candidatos
         DueloA("medio", "a média distância, de 10 a 25 m", Metricas.DueloMedio, "A média distância, pare antes de atirar",
             "Você atira ainda andando, e o primeiro tiro sai torto."),
         DueloA("longe", "de longe, a mais de 25 m", Metricas.DueloLonge, "De longe, atire de um em um e saia",
-            "Você segura o spray a uma distância em que ele não acerta."),
+            "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro."),
         PosPlant,
         Retake,
         Clutch,
@@ -63,9 +66,9 @@ internal static class Candidatos
         RotuloDoValor = "na primeira",
         Fraco = f => new Conserto(
             "Aqueça antes da primeira",
-            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a menos que nas outras.",
+            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a menos que nas outras{f.MesmoAssim}.",
             "a primeira partida da sessão",
-            "Falta de aquecimento: você entra frio e só engrena na segunda.",
+            "Falta de aquecimento: você entra frio e só engrena depois.",
             new Treino(
                 "15 minutos antes da ranked",
                 "5 minutos de bots no range e 10 minutos de DM, com a arma que você mais compra. Só depois entre na fila."))
@@ -74,7 +77,7 @@ internal static class Candidatos
         },
         Forte = f => new Elogio(
             "Mantenha o que você faz antes da primeira",
-            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a mais que nas outras.",
+            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a mais que nas outras{f.MesmoAssim}.",
             "a primeira partida da sessão"),
     };
 
@@ -86,7 +89,7 @@ internal static class Candidatos
         RotuloDoValor = "da quarta em diante",
         Fraco = f => new Conserto(
             "Pare depois da terceira",
-            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a menos que antes.",
+            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a menos que antes{f.MesmoAssim}.",
             "o que vem depois da terceira partida seguida",
             "Cansaço: a atenção cai antes de você perceber.",
             new Treino(
@@ -94,7 +97,7 @@ internal static class Candidatos
                 "Levante, beba água e fique longe da tela. Volte só se ainda estiver com vontade; senão, acabou por hoje.")),
         Forte = f => new Elogio(
             "Deixe tempo para mais de três partidas",
-            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a mais que antes.",
+            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a mais que antes{f.MesmoAssim}.",
             "o fim das sessões longas"),
     };
 
@@ -216,7 +219,7 @@ internal static class Candidatos
             "No clutch, pegue um duelo de cada vez",
             $"Sozinho contra um ou mais, você ganha {f.Distancia} rounds a menos a cada 100 clutches que os outros da partida.",
             "o clutch",
-            "Pressa: você se mostra para dois ao mesmo tempo com tempo sobrando.",
+            "Pressa: você se mostra para dois inimigos ao mesmo tempo.",
             new Treino(
                 "10 minutos de DM só com 1v1",
                 "Antes de cada peek, escolha um ângulo que mostre um inimigo só. Apareceram dois, recue e comece de novo.")),
@@ -261,7 +264,7 @@ internal static class Candidatos
             "No eco, espere o inimigo chegar perto",
             $"Em eco e pistol você faz {f.Valor} kill por round. Os outros da partida, {f.Referencia}.",
             "o eco",
-            "Você aceita duelo de longe com arma que só mata de perto.",
+            "Você aceita duelo de longe, onde a arma barata perde para o rifle.",
             new Treino(
                 "10 minutos de DM de pistola",
                 "Só Ghost ou Sheriff, e só duelo a menos de 15 m: escolha cantos fechados e espere.")),
@@ -284,9 +287,9 @@ internal static class Candidatos
             "Gaste as habilidades antes do duelo",
             $"Você usa {f.Valor} habilidades por round. Quem joga com os mesmos agentes, {f.Referencia}.",
             "a habilidade que sobra no fim do round",
-            "Você guarda para depois e morre com elas na mão.",
+            "Você guarda para depois, e o round acaba com elas na mão.",
             new Treino(
-                "15 minutos com o seu agente",
+                "15 minutos com o agente que você mais joga",
                 "Numa partida personalizada, decore dois usos por site: um para entrar e um para segurar. Use os dois em todo round.")),
         Forte = f => new Elogio(
             "Continue gastando as habilidades",
@@ -326,19 +329,38 @@ internal static class Candidatos
         Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
         JanelaDaMeta = 10,
         RotuloDaJanela = $"partidas com {agente}",
-        Fraco = f => new Conserto(
-            $"Tire {agente} da ranked por enquanto",
-            $"Com {agente} você rende {f.Distancia} rounds a cada 100 a menos que com os seus outros agentes, em {f.Partidas} partidas.",
-            $"jogar com {agente}",
-            "Falta de prática com o kit: a cabeça fica nas habilidades e não no duelo.",
-            new Treino(
-                $"20 minutos com {agente} fora da ranked",
-                $"10 minutos no range com o kit e 10 minutos de DM com {agente}. Volte para a ranked quando as habilidades saírem sem pensar.")),
+        Fraco = f => f.Partidas < PartidasDeQuemTemPratica ? SemPratica(agente, f) : ComPratica(agente, f),
         Forte = f => new Elogio(
-            $"Escolha {agente} sempre que der",
-            $"Com {agente} você rende {f.Distancia} rounds a cada 100 a mais que com os seus outros agentes, em {f.Partidas} partidas.",
+            f.SoContraSiMesmo ? $"Entre os seus agentes, prefira {agente}"
+                : f.ParteDasPartidas >= 0.5 ? $"Continue escolhendo {agente}"
+                : $"Escolha {agente} sempre que der",
+            $"Em {f.Partidas} partidas com {agente}, você rende {f.Distancia} rounds a cada 100 a mais que com os seus outros agentes{f.MesmoAssim}.",
             $"jogar com {agente}"),
     };
+
+    private static Conserto SemPratica(string agente, Fatos f) => new(
+        // Quem ainda vai melhor que a partida não precisa largar o agente
+        f.SoContraSiMesmo ? TrocarQuandoDer(agente) : $"Tire {agente} da ranked por enquanto",
+        RendeMenos(agente, f),
+        $"jogar com {agente}",
+        "Pouca prática recente com o kit: a cabeça fica nas habilidades e não no duelo.",
+        new Treino(
+            $"20 minutos com {agente} fora da ranked",
+            $"10 minutos no range com o kit e 10 minutos de DM com {agente}. Volte para a ranked quando as habilidades saírem sem pensar."));
+
+    private static Conserto ComPratica(string agente, Fatos f) => new(
+        TrocarQuandoDer(agente),
+        RendeMenos(agente, f),
+        $"jogar com {agente}",
+        $"Com {f.Partidas} partidas, falta de prática não explica. O que {agente} pede no round talvez não combine com o seu jeito de jogar.",
+        new Treino(
+            $"15 minutos revendo uma derrota com {agente}",
+            "Olhe só as suas mortes: onde você estava e que habilidade ainda tinha. Escolha uma coisa para mudar na próxima."));
+
+    private static string TrocarQuandoDer(string agente) => $"Troque {agente} por outro agente quando der";
+
+    private static string RendeMenos(string agente, Fatos f) =>
+        $"Em {f.Partidas} partidas com {agente}, você rende {f.Distancia} rounds a cada 100 a menos que com os seus outros agentes{f.MesmoAssim}.";
 
     private static Candidato FirstDeath(Lado lado, string titulo, string palpite, Treino treino) => new()
     {

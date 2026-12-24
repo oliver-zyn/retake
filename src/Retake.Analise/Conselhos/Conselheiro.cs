@@ -28,6 +28,9 @@ public static class Conselheiro
         var banca = new Banca(historico, fuso);
         var avaliador = new Avaliador(banca);
         var avaliacoes = avaliador.Avaliar(Candidatos.Para(historico));
+        var testados = avaliacoes.Count;
+        if (fase == Fase.Completo)
+            avaliacoes = SemReflexos(avaliacoes, banca.EReflexo);
 
         var consertar = fase == Fase.Completo ? EscolherOQueConsertar(avaliacoes) : [];
         var manter = EscolherOQueManter(avaliacoes, consertar, soCertezaAlta: fase == Fase.Numeros);
@@ -38,7 +41,7 @@ public static class Conselheiro
             Amostra = Resumos.DaAmostra(historico, fuso),
             Fase = fase,
             FaltamParaConselhos = faltam,
-            Resumo = Resumos.EmDuasFrases(consertar, manter, faltam, avaliacoes.Count),
+            Resumo = Resumos.EmDuasFrases(consertar, manter, faltam, testados),
             Consertar = [.. consertar.Select(a => MontarConserto(a, avaliacoes, banca))],
             Manter = [.. manter.Select(a => MontarElogio(a, avaliacoes, banca))],
             Numeros = Numeros.Montar(avaliador),
@@ -47,11 +50,44 @@ public static class Conselheiro
         };
     }
 
+    /// <summary>
+    /// Quem quase só joga com dois agentes vai mal com um porque vai bem com o outro: é um achado só, visto dos dois
+    /// lados. Fica um.
+    /// </summary>
+    /// <param name="avaliacoes">Todas, inclusive as que caíram.</param>
+    /// <param name="eReflexo">Se a primeira some quando se tiram as partidas da segunda.</param>
+    internal static IReadOnlyList<Avaliacao> SemReflexos(
+        IReadOnlyList<Avaliacao> avaliacoes, Func<Avaliacao, Avaliacao, bool> eReflexo)
+    {
+        var sobram = avaliacoes.ToList();
+        foreach (var fraco in avaliacoes.Where(PodeConsertar))
+        {
+            foreach (var forte in avaliacoes.Where(PodeManter))
+            {
+                if (!sobram.Contains(fraco) || !sobram.Contains(forte))
+                    continue;
+
+                var (oFraco, oForte) = (eReflexo(fraco, forte), eReflexo(forte, fraco));
+                if (oFraco && oForte)
+                    sobram.Remove(forte.CustoPesado > fraco.CustoPesado ? fraco : forte);
+                else if (oFraco)
+                    sobram.Remove(fraco);
+                else if (oForte)
+                    sobram.Remove(forte);
+            }
+        }
+
+        return sobram;
+    }
+
+    private static bool PodeConsertar(Avaliacao a) => a is { Certeza: not null, Forte: false, Candidato.Fraco: not null };
+
+    private static bool PodeManter(Avaliacao a) =>
+        a is { Certeza: Certeza.Alta or Certeza.Media, Forte: true, Candidato.Forte: not null };
+
     internal static List<Avaliacao> EscolherOQueConsertar(IReadOnlyList<Avaliacao> avaliacoes)
     {
-        var fracos = UmPorHistoria(
-            avaliacoes.Where(a => a is { Certeza: not null, Forte: false, Candidato.Fraco: not null }),
-            aCausaPuxa: true);
+        var fracos = UmPorHistoria(avaliacoes.Where(PodeConsertar), aCausaPuxa: true);
 
         // "Fique de olho" vai por último e uma vez só, por mais que custasse se fosse verdade
         var certos = fracos.Where(a => a.Certeza != Certeza.Baixa);
@@ -64,7 +100,7 @@ public static class Conselheiro
     {
         var jaContadas = consertar.Select(a => a.Candidato.Historia).ToHashSet();
         var fortes = avaliacoes.Where(a =>
-            a is { Certeza: Certeza.Alta or Certeza.Media, Forte: true, Candidato.Forte: not null }
+            PodeManter(a)
             && (a.Certeza == Certeza.Alta || !soCertezaAlta)
             && !jaContadas.Contains(a.Candidato.Historia));
 
