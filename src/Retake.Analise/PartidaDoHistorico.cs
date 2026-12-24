@@ -31,7 +31,7 @@ public sealed class PartidaDoHistorico
     public bool Venceu { get; }
 
     /// <summary>
-    /// Começa em 1. É contada no histórico inteiro: analisar só um subconjunto não transforma a terceira partida do dia
+    /// Começa em 1 e conta partidas de qualquer modo. É contada no histórico inteiro: analisar só um subconjunto não transforma a terceira partida do dia
     /// em primeira.
     /// </summary>
     public int PosicaoNaSessao { get; }

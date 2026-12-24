@@ -19,6 +19,17 @@ public class RecortesTestes
     }
 
     [Fact]
+    public void Partida_de_outro_modo_tambem_faz_parte_da_sessao()
+    {
+        var historico = Historico(
+            new PartidaFabricada().Em(Noite, minutos: 40).Round(Time.Red),
+            new PartidaFabricada().Em(Noite.AddMinutes(50), minutos: 40).ForaDaRanked().Round(Time.Red),
+            new PartidaFabricada().Em(Noite.AddMinutes(100), minutos: 40).Round(Time.Red));
+
+        Assert.Equal([1, 3], historico.Partidas.Select(p => p.PosicaoNaSessao));
+    }
+
+    [Fact]
     public void Da_quarta_partida_em_diante_a_sessao_e_um_recorte_so()
     {
         var partidas = Enumerable.Range(0, 6)
@@ -46,6 +57,17 @@ public class RecortesTestes
         Assert.Null(resultado.Medicao(Metricas.Adr, Recorte.PerdendoPorTres));
         // Ganhando por três só há os quatro aliados dele
         Assert.Equal((0, 8), (ganhando.ContraAPartida!.Referencia, ganhando.ContraAPartida.AmostraDaReferencia));
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 1)]
+    [InlineData(4, 2)]
+    public void Perdendo_por_tres_comeca_com_tres_de_desvantagem(int derrotas, double esperados)
+    {
+        var resultado = Historico(new PartidaFabricada().Rounds(derrotas + 1, Time.Blue)).Analisar();
+
+        Assert.Equal(esperados, resultado.Medicao(Metricas.Adr, Recorte.PerdendoPorTres)?.Amostra ?? 0);
     }
 
     [Fact]

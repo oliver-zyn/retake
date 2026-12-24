@@ -33,16 +33,17 @@ public sealed class Historico
     /// <summary>Sai do histórico inteiro, também quando a análise é de um subconjunto.</summary>
     public TabelaDeChances Chances { get; }
 
-    /// <summary>Partida repetida, de outro modo de jogo ou sem o jogador é ignorada.</summary>
+    /// <summary>Partida repetida ou sem o jogador é ignorada. A de outro modo de jogo só conta para a sessão.</summary>
     public static Historico Criar(IEnumerable<Partida> partidas, JogadorId jogador)
     {
         var doJogador = partidas
-            .Where(p => p.Ranked && p.Jogadores.Any(j => j.Id == jogador))
+            .Where(p => p.Jogadores.Any(j => j.Id == jogador))
             .DistinctBy(p => p.Id)
             .OrderBy(p => p.Inicio)
             .ThenBy(p => p.Id, StringComparer.Ordinal);
 
-        return new Historico([.. ComPosicaoNaSessao(doJogador, jogador)], jogador);
+        // Quem jogou outro modo não estava parado: a sessão é contada antes de ficar só com as ranked
+        return new Historico([.. ComPosicaoNaSessao(doJogador, jogador).Where(p => p.Dados.Ranked)], jogador);
     }
 
     /// <param name="filtro">Quais partidas analisar. Sem ele, todas.</param>
