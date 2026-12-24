@@ -1,24 +1,37 @@
 .linha {
   display: grid;
-  grid-template-columns: minmax(170px, 1.3fr) 110px 130px minmax(160px, 3fr) 170px;
+  grid-template-columns: minmax(260px, 2.4fr) 110px 130px minmax(200px, 1fr) 1ch;
   gap: var(--e-5);
   align-items: center;
-  min-height: 64px;
+  min-height: 72px;
+  text-decoration: none;
+}
+
+.lista li {
   border-top: 1px solid var(--cor-linha);
+}
+
+.lista summary:hover .nome b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .cabeca {
   min-height: 44px;
-  border: 0;
   color: var(--cor-texto-2);
   font-size: var(--t-menor);
 }
 
-.detalhe {
+.nome b {
+  font-weight: 600;
+}
+
+.nome small {
   display: block;
   color: var(--cor-texto-2);
   font-size: var(--t-menor);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .valor {
@@ -40,39 +53,38 @@
   clip-path: inset(50%);
 }
 
+.aberta {
+  display: grid;
+  gap: var(--e-3);
+  max-width: 62ch;
+  padding-bottom: var(--e-5);
+}
+
 @media (max-width: 1000px) {
   /* Em linha que quebra, e não em grade: com a letra aumentada o nome desce em vez de cruzar com o número. */
   .linha {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 4px var(--e-4);
-    padding: var(--e-3) 0;
+    padding: var(--e-3) 2ch var(--e-3) 0;
   }
 
-  .linha > :first-child {
-    flex: 1 1 auto;
+  .nome {
+    flex: 1 1 100%;
   }
 
-  .linha > :nth-child(4),
-  .linha > :nth-child(5) {
-    flex: 0 0 100%;
+  .veredito {
+    margin-left: auto;
   }
 
-  .linha > :nth-child(5) {
-    font-size: var(--t-menor);
+  .linha::after {
+    position: absolute;
+    top: var(--e-3);
+    right: 0;
   }
 
-  .linha > :nth-child(5) svg {
-    width: 22px;
-    height: 22px;
-  }
-
-  /* Sem as colunas lado a lado, do cabeçalho só a legenda ainda diz algo. */
-  .linha.cabeca {
-    padding-top: 0;
-  }
-
-  .cabeca > :not(:nth-child(4)) {
+  .cabeca {
     display: none;
   }
 

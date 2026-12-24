@@ -15,7 +15,7 @@ it('o sinal de cada número combina com a margem dele', () => {
       sinal,
       margemDaDiferenca: [menor, maior],
     } of [...numeros, ...mira.armas]) {
-      expect(sinal === 'incerto').toBe(menor <= 0 && maior >= 0);
+      expect(sinal === 'incerto' || sinal === 'igual').toBe(menor <= 0 && maior >= 0);
     }
   }
 });

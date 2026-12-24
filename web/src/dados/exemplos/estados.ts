@@ -41,6 +41,13 @@ const CHAVES_DE_TEXTO = new Set([
   'palpite',
   'ressalva',
   'elo',
+  'significado',
+  'veredito',
+  'detalhe',
+  'conta',
+  'comoContamos',
+  'oQueE',
+  'exemplo',
 ]);
 
 /** Alonga só o que a análise escreve; número, id e nome de mapa ou arma ficam como estão. */
@@ -70,6 +77,7 @@ const vazio: Relatorio = {
   consertar: [pelado(primeiraDaSessao)],
   manter: [],
   numeros: [],
+  melhorArma: poucas.melhorArma,
   mira: { elo: 'Platinum 3', armas: [] },
   mapas: { lista: [], melhor: null, pior: null },
 };

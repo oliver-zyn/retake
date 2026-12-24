@@ -1,12 +1,11 @@
 import { useId } from 'react';
 import { LinkBotao } from '../componentes/Botao';
+import { Termos } from '../componentes/Explica';
 import { Fortes } from '../componentes/Fortes';
 import { Grafico } from '../componentes/Grafico';
-import { Marca, nomeDaCerteza, Selo } from '../componentes/Icones';
+import { Marca, Selo } from '../componentes/Icones';
 import { LinkDaProva } from '../componentes/LinkDaProva';
-import { Mapas } from '../componentes/Mapas';
-import { Mira } from '../componentes/Mira';
-import { Numeros } from '../componentes/Numeros';
+import { ParaLer } from '../componentes/ParaLer';
 import { Plano } from '../componentes/Plano';
 import { Secao } from '../componentes/Secao';
 import { Titulo } from '../componentes/Titulo';
@@ -16,7 +15,7 @@ import { caminhoDoPonto } from '../rota';
 import estilo from './Relatorio.module.css';
 
 export function Relatorio({ relatorio }: { relatorio: Dados }) {
-  const { amostra, resumo, consertar, manter, numeros, mira, mapas } = relatorio;
+  const { amostra, resumo, consertar, manter } = relatorio;
   const [primeiro, ...outros] = consertar;
   return (
     <>
@@ -41,9 +40,7 @@ export function Relatorio({ relatorio }: { relatorio: Dados }) {
         </Secao>
       )}
       <Fortes titulo="Continue fazendo" pontos={manter} />
-      <Mapas mapas={mapas} />
-      <Mira mira={mira} />
-      <Numeros titulo="Números principais" numeros={numeros} />
+      <ParaLer relatorio={relatorio} />
     </>
   );
 }
@@ -65,8 +62,9 @@ function Ordem({ ponto }: { ponto: Ponto }) {
             <LinkBotao tipo="sobreVermelho" href={caminhoDoPonto(ponto.id)}>
               {ponto.treino ? 'Ver a prova e o treino' : 'Ver a prova'}
             </LinkBotao>
-            <Selo certeza={ponto.certeza} />
+            <Selo certeza={ponto.certeza} porque={ponto.porQueNaoMais} />
           </div>
+          <Termos ids={ponto.termos} />
         </div>
         {ponto.grafico && <Grafico grafico={ponto.grafico} modo="resumo" sobreVermelho />}
       </div>
@@ -84,19 +82,10 @@ function Outro({ ponto }: { ponto: Ponto }) {
         {ponto.frase} {ponto.efeito}
       </p>
       <div className={estilo.pe}>
-        <Selo certeza={ponto.certeza} />
+        <Selo certeza={ponto.certeza} porque={ponto.porQueNaoMais} />
         <LinkDaProva ponto={ponto} />
       </div>
-      {ponto.porQueNaoMais && (
-        <details>
-          <summary>
-            {ponto.certeza === 'baixa'
-              ? 'Por que não é um defeito claro'
-              : `Por que só ${nomeDaCerteza(ponto.certeza)}`}
-          </summary>
-          <p className="apoio">{ponto.porQueNaoMais}</p>
-        </details>
-      )}
+      <Termos ids={ponto.termos} />
     </li>
   );
 }

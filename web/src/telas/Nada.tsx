@@ -1,6 +1,5 @@
 import { Fortes } from '../componentes/Fortes';
-import { Mapas } from '../componentes/Mapas';
-import { Mira } from '../componentes/Mira';
+import { ParaLer } from '../componentes/ParaLer';
 import { Titulo } from '../componentes/Titulo';
 import type { Relatorio } from '../dados';
 
@@ -16,8 +15,7 @@ export function Nada({ relatorio }: { relatorio: Relatorio }) {
         </p>
       </div>
       <Fortes titulo="Continue fazendo" pontos={relatorio.manter} />
-      <Mapas mapas={relatorio.mapas} />
-      <Mira mira={relatorio.mira} />
+      <ParaLer relatorio={relatorio} />
     </>
   );
 }

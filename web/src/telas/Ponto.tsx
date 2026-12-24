@@ -1,3 +1,4 @@
+import { Termos } from '../componentes/Explica';
 import { Grafico } from '../componentes/Grafico';
 import { Marca, Selo, Visto } from '../componentes/Icones';
 import { Titulo } from '../componentes/Titulo';
@@ -21,6 +22,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
           <Selo certeza={ponto.certeza} />
         </div>
         {ponto.porQueNaoMais && <p className="apoio respiro">{ponto.porQueNaoMais}</p>}
+        <Termos ids={ponto.termos} />
       </div>
 
       <section className={`dentro ${estilo.bloco}`} aria-label="A prova">
@@ -31,7 +33,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
               <Fato
                 {...ponto}
                 rotuloValor="você"
-                frase={`Diferença ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}, com margem de 95%.`}
+                frase={`Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
               />
             )}
             {apoio.map(fato => (
@@ -45,14 +47,14 @@ export function Ponto({ ponto }: { ponto: Dados }) {
         <div className={`dentro ${estilo.bloco} ${estilo.duplo}`}>
           {tentativas.length > 0 && (
             <section aria-labelledby="tentativas">
-              <h2 id="tentativas">Tentamos derrubar</h2>
+              <h2 id="tentativas">Testamos se é verdade</h2>
               <ul className={estilo.tentativas}>
                 {tentativas.map(({ teste, resultado, resistiu }) => (
                   <li key={teste}>
                     {resistiu ? <Visto /> : <Marca sinal="incerto" decorativa />}
                     <span>
-                      <span className="so-leitor">{resistiu ? 'Resistiu. ' : 'Não resistiu. '}</span>
-                      <b>{teste}:</b> {resultado}
+                      <span className="so-leitor">{resistiu ? 'Passou. ' : 'Não passou. '}</span>
+                      <b>{teste}</b> {resultado}
                     </span>
                   </li>
                 ))}

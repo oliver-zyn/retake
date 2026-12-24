@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Botao, LinkBotao } from './componentes/Botao';
 import { BuscarNovas } from './componentes/BuscarNovas';
+import { Explicacoes } from './componentes/Explica';
 import { Rodape } from './componentes/Rodape';
 import { Topo } from './componentes/Topo';
 import type { Fonte } from './dados';
@@ -71,6 +72,9 @@ export function App({ fonte }: { fonte: Fonte }) {
         ? 'sem conexão com a API'
         : relatorio && elos(relatorio.amostra);
 
+  const parcial = painel?.consulta.situacao === 'buscando' ? painel.consulta.progresso.parcial : null;
+  const explicacoes = (relatorio ?? parcial)?.explicacoes;
+
   return (
     <>
       <a className="pular" href="#conteudo">
@@ -78,7 +82,7 @@ export function App({ fonte }: { fonte: Fonte }) {
       </a>
       {!naEntrada && conta && <Topo conta={conta} detalhe={detalhe} />}
       <main id="conteudo" ref={principal} tabIndex={-1}>
-        {tela.conteudo}
+        <Explicacoes value={explicacoes ?? []}>{tela.conteudo}</Explicacoes>
       </main>
       <Rodape conta={conta} ocupado={retake.ocupado !== null} aoApagar={apagarTudo} />
     </>

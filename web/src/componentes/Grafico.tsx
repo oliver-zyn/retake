@@ -31,12 +31,15 @@ export function Grafico({ grafico, modo, sobreVermelho = false }: Props) {
     <figure className={`${estilo.grafico} ${sobreVermelho ? estilo.sobreVermelho : ''}`}>
       <figcaption>
         <b>{titulo}</b>
-        <span>{legenda}</span>
+        <span>
+          {legenda}
+          {modo === 'prova' && ' O traço fino é a margem de erro.'}
+        </span>
       </figcaption>
       <Forma rotulo={titulo} barras={barras} textos={textos} unidade={unidade} prova={modo === 'prova'} />
       {modo === 'prova' && (
         <VerTabela
-          colunas={['', 'Valor', 'Margem de 95%', 'Partidas']}
+          colunas={['', 'Valor', 'Margem de erro', 'Partidas']}
           linhas={barras.map(b => ({
             id: b.rotulo,
             celulas: [b.rotulo, valor(b.valor, unidade), margemDoValor(b.margem, unidade), String(b.partidas)],

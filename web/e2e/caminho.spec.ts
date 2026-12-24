@@ -61,7 +61,7 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(altura);
 
   await page.locator('a[href="/ponto/primeira-da-sessao"]').click();
-  await expect(page.getByRole('heading', { name: 'Tentamos derrubar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Testamos se é verdade' })).toBeVisible();
 
   // Quem guardou o endereço da evolução, que não existe mais, cai no relatório, já com a partida nova.
   await naHenrik(page, 'jogar?nick=Exemplo%20Um%230000');
