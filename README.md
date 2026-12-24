@@ -16,7 +16,8 @@ agente.
 
 O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, a arma com que você ganha
 mais duelos, o HS% por arma, as vitórias por mapa e os números principais. Cada número se explica ali mesmo, com um
-exemplo feito do seu.
+exemplo feito do seu. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e diz o
+que melhorou ou piorou.
 
 ## Rodar o site
 
@@ -58,7 +59,7 @@ meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco.
   um DM ou de uma unrated conta como primeira da sessão.
 - **Continua de onde parou** depois de reiniciar, e quem volta baixa só o que há de novo.
 - **A análise roda à parte**, uma por vez, sem segurar a busca nem as respostas. Com 200 partidas e um processador, leva
-  uns 9 segundos e o processo chega a 250 MB.
+  de 3 a 7 segundos, já com os cortes do filtro, e o processo chega a 212 MB.
 - **O site é aberto, sem senha.** Os limites por IP, por jogador, da fila e do disco é que o protegem. Cada recusa diz na
   tela o que houve e quando tentar de novo.
 
@@ -96,6 +97,7 @@ O id nunca é argumento nem aparece na saída.
 | Opção | O que faz |
 | --- | --- |
 | `--json <arquivo>` | grava também o relatório em JSON |
+| `--ultimas 20` | troca os números, a mira e os mapas pelos das últimas 20 partidas (ou 50, ou 100) |
 | `--tabelas` | no lugar do relatório, todas as métricas nas três réguas |
 | `--recortes ADR` | as tabelas, com essa métrica aberta por recorte (`todas` abre todas) |
 
@@ -137,6 +139,22 @@ de 500 duelos, em 95% das vezes a taxa do pedaço fica, em média, a esta distâ
 
 Com 100 o erro médio cai abaixo de dez pontos. Pedir 200 tiraria só mais dois pontos e meio, e esconderia a arma de quem joga
 pouco com ela.
+
+### As últimas 100, 50 ou 20
+
+O filtro mexe nos números, nas armas e nos mapas. Os conselhos usam sempre todas as partidas: em poucas, defeito e acaso
+se confundem.
+
+- **As contas são as mesmas**, com os mesmos mínimos. O que não chega ao mínimo no corte diz que faltam partidas, sem taxa.
+  O resultado é o de analisar só aquelas partidas, menos no que depende do histórico inteiro: a tabela de chances de vencer
+  o round e a posição da partida na sessão.
+- **"Melhorou" e "piorou"** só aparecem quando a margem de 95% da diferença para todas as partidas não passa pelo zero e
+  há pelo menos dez partidas fora do corte. No resto, "igual ao de sempre". As últimas também estão no total, então as duas
+  contas usam o mesmo sorteio.
+- **Cada número é julgado sozinho.** Em históricos inventados sem mudança nenhuma, uns 6% dos números saem como mudança, por
+  acaso. Um só que mudou pede cautela; vários na mesma direção dizem mais.
+- **Os três cortes saem junto com o relatório.** Trocar de um para outro não faz pedido nenhum. Quem não tem mais partidas
+  que o corte não vê a opção.
 
 ## Testar
 
