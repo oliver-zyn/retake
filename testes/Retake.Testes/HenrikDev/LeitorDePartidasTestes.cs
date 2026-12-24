@@ -56,6 +56,62 @@ public class LeitorDePartidasTestes
     }
 
     [Fact]
+    public void Morrer_na_explosao_da_spike_nao_e_dano_causado()
+    {
+        var json = PartidaEmJson.Nova();
+        var danos = json["rounds"]![0]!["stats"]![0]!["damage_events"]!.AsArray();
+        danos.Add(new JsonObject { ["player"] = PartidaEmJson.Referencia(0), ["damage"] = 999 });
+        danos.Add(new JsonObject { ["player"] = PartidaEmJson.Referencia(0), ["damage"] = 30 });
+
+        // Os 140 de sempre e a queda de 30, que o jogo também soma
+        Assert.Equal(170, json.Ler().Rounds[0].Atuacoes[0].Dano);
+    }
+
+    [Fact]
+    public void Le_o_AFK_e_o_instante_do_defuse()
+    {
+        var json = PartidaEmJson.Nova();
+        json["rounds"]![0]!["stats"]![3]!["was_afk"] = true;
+        json["rounds"]![0]!["defuse"] = new JsonObject { ["round_time_in_ms"] = 61_500 };
+
+        var round = json.Ler().Rounds[0];
+
+        Assert.Equal([3], round.Atuacoes.Index().Where(a => a.Item.Afk).Select(a => a.Index));
+        Assert.Equal(TimeSpan.FromSeconds(61.5), round.DefuseEm);
+    }
+
+    [Fact]
+    public void Item_nulo_em_qualquer_lista_e_ignorado()
+    {
+        var json = PartidaEmJson.Nova();
+        var round = json["rounds"]![0]!;
+        JsonNode?[] listas =
+        [
+            json["players"], json["teams"], json["rounds"], json["kills"],
+            round["stats"], round["stats"]![0]!["damage_events"],
+            json["kills"]![0]!["assistants"], json["kills"]![0]!["player_locations"],
+        ];
+        foreach (var lista in listas)
+            lista!.AsArray().Insert(0, null);
+
+        var partida = json.Ler();
+
+        Assert.Equal((10, 2), (partida.Jogadores.Count, partida.Rounds.Count));
+        Assert.Equal(140, partida.Rounds[0].Atuacoes[0].Dano);
+        Assert.Single(partida.Rounds[0].Kills[0].Assistentes);
+        Assert.Single(partida.Rounds[0].Kills[0].Posicoes);
+    }
+
+    [Fact]
+    public void Jogador_repetido_entra_uma_vez_so()
+    {
+        var json = PartidaEmJson.Nova();
+        json["players"]!.AsArray().Add(json["players"]![0]!.DeepClone());
+
+        Assert.Equal(10, json.Ler().Jogadores.Count);
+    }
+
+    [Fact]
     public void Round_entregue_por_rendicao_nao_foi_jogado()
     {
         var json = PartidaEmJson.Nova();

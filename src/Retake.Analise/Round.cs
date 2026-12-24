@@ -37,7 +37,9 @@ public sealed record Atuacao
 
     public bool Afk { get; init; }
 
-    /// <summary>Como o jogo soma: entra também o dano em aliados e em si mesmo, como o de queda.</summary>
+    /// <summary>
+    /// Como o total do jogo: entra o dano em aliados e em si mesmo, como o de queda, mas não o da explosão da spike.
+    /// </summary>
     public int Dano { get; init; }
 
     public int TirosNaCabeca { get; init; }

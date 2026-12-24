@@ -3,14 +3,14 @@ using System.Text.Json.Serialization;
 namespace Retake.HenrikDev;
 
 // O contrato de GET /valorant/v4/match, só com o que a análise usa. Tudo é anulável porque a API não promete nada:
-// campos somem ou vêm nulos conforme a partida.
+// campos e itens de lista somem ou vêm nulos conforme a partida.
 
 internal sealed record PartidaV4(
     MetadadosV4? Metadata,
-    IReadOnlyList<JogadorV4>? Players,
-    IReadOnlyList<TimeV4>? Teams,
-    IReadOnlyList<RoundV4>? Rounds,
-    IReadOnlyList<KillV4>? Kills);
+    IReadOnlyList<JogadorV4?>? Players,
+    IReadOnlyList<TimeV4?>? Teams,
+    IReadOnlyList<RoundV4?>? Rounds,
+    IReadOnlyList<KillV4?>? Kills);
 
 internal sealed record MetadadosV4(
     string? MatchId,
@@ -40,20 +40,20 @@ internal sealed record RoundV4(
     string? WinningTeamRole,
     EventoV4? Plant,
     EventoV4? Defuse,
-    IReadOnlyList<AtuacaoV4>? Stats);
+    IReadOnlyList<AtuacaoV4?>? Stats);
 
 internal sealed record EventoV4(long? RoundTimeInMs);
 
 internal sealed record AtuacaoV4(
     ReferenciaV4? Player,
-    IReadOnlyList<DanoV4>? DamageEvents,
+    IReadOnlyList<DanoV4?>? DamageEvents,
     TirosV4? Stats,
     EconomiaV4? Economy,
     bool? WasAfk);
 
 internal sealed record ReferenciaV4(string? Puuid);
 
-internal sealed record DanoV4(int? Damage);
+internal sealed record DanoV4(ReferenciaV4? Player, int? Damage);
 
 internal sealed record TirosV4(int? Headshots, int? Bodyshots, int? Legshots);
 
@@ -64,9 +64,9 @@ internal sealed record KillV4(
     long? TimeInRoundInMs,
     ReferenciaV4? Killer,
     ReferenciaV4? Victim,
-    IReadOnlyList<ReferenciaV4>? Assistants,
+    IReadOnlyList<ReferenciaV4?>? Assistants,
     PontoV4? Location,
-    IReadOnlyList<LocalDeJogadorV4>? PlayerLocations);
+    IReadOnlyList<LocalDeJogadorV4?>? PlayerLocations);
 
 internal sealed record PontoV4(double? X, double? Y);
 

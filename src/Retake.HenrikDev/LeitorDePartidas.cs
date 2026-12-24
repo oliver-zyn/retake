@@ -10,6 +10,11 @@ public static class LeitorDePartidas
     private const string Rendicao = "Surrendered";
     private const double UnidadesPorMetro = 100;
 
+    /// <summary>
+    /// A explosão da spike vem como 999 ou mais de dano do morto em si mesmo. O total de dano da própria API não a soma.
+    /// </summary>
+    private const int DanoDaExplosao = 999;
+
     /// <exception cref="FormatException">O texto não é JSON ou falta algo sem o qual não há partida.</exception>
     public static Partida Ler(Stream json)
     {
@@ -27,7 +32,7 @@ public static class LeitorDePartidas
     private static Partida Traduzir(PartidaV4 partida)
     {
         var metadados = Exigir(partida.Metadata, "metadata");
-        var kills = (partida.Kills ?? []).ToLookup(k => k.Round);
+        var kills = SemNulos(partida.Kills).ToLookup(k => k.Round);
 
         return new Partida
         {
@@ -36,9 +41,12 @@ public static class LeitorDePartidas
             Duracao = TimeSpan.FromMilliseconds(metadados.GameLengthInMs ?? throw Falta("metadata.game_length_in_ms")),
             Mapa = Exigir(metadados.Map?.Name, "metadata.map.name"),
             Ranked = metadados.Queue?.Id == FilaRanked,
-            Vencedor = TimeDe(partida.Teams?.FirstOrDefault(t => t.Won == true)?.TeamId),
-            Jogadores = [.. Exigir(partida.Players, "players").Select(Traduzir).OfType<Jogador>()],
-            Rounds = [.. (partida.Rounds ?? []).Select(r => Traduzir(r, kills[r.Id])).OfType<Round>()],
+            Vencedor = TimeDe(SemNulos(partida.Teams).FirstOrDefault(t => t.Won == true)?.TeamId),
+            Jogadores =
+            [
+                .. SemNulos(Exigir(partida.Players, "players")).Select(Traduzir).OfType<Jogador>().DistinctBy(j => j.Id),
+            ],
+            Rounds = [.. SemNulos(partida.Rounds).Select(r => Traduzir(r, kills[r.Id])).OfType<Round>()],
         };
     }
 
@@ -75,7 +83,7 @@ public static class LeitorDePartidas
             Atacante = ladoDoVencedor == Lado.Ataque ? vencedor : Adversario(vencedor),
             PlantEm = InstanteDe(round.Plant?.RoundTimeInMs),
             DefuseEm = InstanteDe(round.Defuse?.RoundTimeInMs),
-            Atuacoes = [.. (round.Stats ?? []).Select(Traduzir).OfType<Atuacao>()],
+            Atuacoes = [.. SemNulos(round.Stats).Select(Traduzir).OfType<Atuacao>()],
             Kills = [.. kills.Select(Traduzir).OfType<Kill>()],
         };
     }
@@ -91,7 +99,9 @@ public static class LeitorDePartidas
         {
             Jogador = jogador,
             Afk = atuacao.WasAfk ?? false,
-            Dano = atuacao.DamageEvents?.Sum(d => d.Damage ?? 0) ?? 0,
+            Dano = SemNulos(atuacao.DamageEvents)
+                .Where(d => !(d.Damage >= DanoDaExplosao && IdDe(d.Player?.Puuid) == jogador))
+                .Sum(d => d.Damage ?? 0),
             TirosNaCabeca = naCabeca,
             TirosAcertados = naCabeca + (tiros?.Bodyshots ?? 0) + (tiros?.Legshots ?? 0),
             ValorDaCompra = atuacao.Economy?.LoadoutValue,
@@ -104,7 +114,7 @@ public static class LeitorDePartidas
             return null;
 
         var posicoes = new Dictionary<JogadorId, Posicao>();
-        foreach (var local in kill.PlayerLocations ?? [])
+        foreach (var local in SemNulos(kill.PlayerLocations))
         {
             if (IdDe(local.Player?.Puuid) is { } jogador && PosicaoDe(local.Location) is { } posicao)
                 posicoes[jogador] = posicao;
@@ -115,7 +125,7 @@ public static class LeitorDePartidas
             Instante = instante,
             Autor = IdDe(kill.Killer?.Puuid),
             Vitima = vitima,
-            Assistentes = [.. (kill.Assistants ?? []).Select(a => IdDe(a.Puuid)).OfType<JogadorId>()],
+            Assistentes = [.. SemNulos(kill.Assistants).Select(a => IdDe(a.Puuid)).OfType<JogadorId>()],
             LocalDaVitima = PosicaoDe(kill.Location),
             Posicoes = posicoes,
         };
@@ -145,6 +155,9 @@ public static class LeitorDePartidas
     private static Posicao? PosicaoDe(PontoV4? ponto) => ponto is { X: { } x, Y: { } y }
         ? new Posicao(x / UnidadesPorMetro, y / UnidadesPorMetro)
         : null;
+
+    private static IEnumerable<T> SemNulos<T>(IEnumerable<T?>? itens)
+        where T : class => (itens ?? []).OfType<T>();
 
     private static T Exigir<T>(T? valor, string campo)
         where T : class => valor ?? throw Falta(campo);
