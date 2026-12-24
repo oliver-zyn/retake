@@ -1,0 +1,20 @@
+# Nada entra no build, fora o que está liberado aqui: a imagem é pública, e o repositório não.
+*
+!.editorconfig
+!Directory.Build.props
+!global.json
+!src/Retake.Analise
+!src/Retake.Api
+!src/Retake.HenrikDev
+!web/public
+!web/src
+!web/index.html
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/vite.config.ts
+**/bin
+**/obj
+**/.env*
+**/*.teste.ts
+**/*.teste.tsx
