@@ -17,6 +17,7 @@ const MEMORIA_MB = 384;
 const FOLGA = 0.3;
 const CONTAS = ['Exemplo Um#0001', 'Exemplo Dois#0002'];
 const CHAVE = 'chave-de-mentira';
+const ALPINE = 'mirror.gcr.io/library/alpine:3';
 
 // Tudo o que pode haver ao lado do programa. O que é novo e legítimo entra aqui: a imagem é pública, e publicar não tem volta.
 const PERMITIDOS = [
@@ -82,7 +83,7 @@ async function acompanhar(ate) {
 /** O maior uso desde que o contêiner subiu, contado pelo próprio Linux. */
 function lerPico() {
   const id = docker('inspect', '-f', '{{.Id}}', SITE);
-  const bytes = docker('run', '--rm', '--cgroupns', 'host', '-v', '/sys/fs/cgroup:/cg:ro', 'mirror.gcr.io/library/alpine:3',
+  const bytes = docker('run', '--rm', '--cgroupns', 'host', '-v', '/sys/fs/cgroup:/cg:ro', ALPINE,
     'sh', '-c', `cat "$(find /cg -type d -name '*${id}*' | head -n 1)/memory.peak"`);
   return Math.round(Number(bytes) / 1024 / 1024);
 }
@@ -118,6 +119,8 @@ const pronto = ({ consulta }) => consulta.situacao === 'pronta' && !consulta.atu
 
 limpar();
 try {
+  // Baixada no meio da busca, ela daria tempo de a busca acabar antes do reinício
+  docker('pull', ALPINE);
   conferirConteudo();
   subirFalsa();
   subirSite();
