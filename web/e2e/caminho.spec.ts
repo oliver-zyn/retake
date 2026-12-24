@@ -32,6 +32,8 @@ async function buscarNovas(page: Page) {
 }
 
 test('do nick novo à evolução da meta, e apagar tudo', async ({ page, context }) => {
+  // Sem segurar, numa máquina lenta a busca acaba antes de o relatório parcial ficar pronto.
+  await naHenrik(page, 'segurar?nick=Exemplo%20Um%230000&partidas=150');
   await analisar(page, 'Exemplo Um#0000');
 
   await expect(titulo(page)).toContainText('para os conselhos');
@@ -39,6 +41,7 @@ test('do nick novo à evolução da meta, e apagar tudo', async ({ page, context
   await expect(page.getByRole('heading', { name: 'O que já dá para ver' })).toBeVisible();
   await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click();
   await expect(page.getByText(/A busca continua/)).toBeVisible();
+  await naHenrik(page, 'soltar?nick=Exemplo%20Um%230000');
   await expect(page.getByText('200 ranked')).toBeVisible();
   await expect(page.getByText(/A busca continua/)).toBeHidden();
   await expect(page.getByText(/^Partidas buscadas hoje/)).toBeVisible();
