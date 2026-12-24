@@ -59,7 +59,7 @@ meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco.
   um DM ou de uma unrated conta como primeira da sessão.
 - **Continua de onde parou** depois de reiniciar, e quem volta baixa só o que há de novo.
 - **A análise roda à parte**, uma por vez, sem segurar a busca nem as respostas. Com 200 partidas e um processador, leva
-  de 3 a 7 segundos, já com os cortes do filtro, e o processo chega a 212 MB.
+  de 3 a 7 segundos, já com os cortes do filtro, e o processo chega a uns 230 MB.
 - **O site é aberto, sem senha.** Os limites por IP, por jogador, da fila e do disco é que o protegem. Cada recusa diz na
   tela o que houve e quando tentar de novo.
 
@@ -149,10 +149,10 @@ se confundem.
   O resultado é o de analisar só aquelas partidas, menos no que depende do histórico inteiro: a tabela de chances de vencer
   o round e a posição da partida na sessão.
 - **"Melhorou" e "piorou"** só aparecem quando a margem de 95% da diferença para todas as partidas não passa pelo zero e
-  há pelo menos dez partidas fora do corte. No resto, "igual ao de sempre". As últimas também estão no total, então as duas
-  contas usam o mesmo sorteio.
+  há pelo menos dez partidas fora do corte, e se a diferença aparece no número escrito. No resto, "igual ao de sempre". As
+  últimas também estão no total, então as duas contas usam o mesmo sorteio.
 - **Cada número é julgado sozinho.** Em históricos inventados sem mudança nenhuma, uns 6% dos números saem como mudança, por
-  acaso. Um só que mudou pede cautela; vários na mesma direção dizem mais.
+  acaso. Quando só um muda, o relatório avisa que ainda pode ser acaso.
 - **Os três cortes saem junto com o relatório.** Trocar de um para outro não faz pedido nenhum. Quem não tem mais partidas
   que o corte não vê a opção.
 
