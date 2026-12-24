@@ -73,7 +73,7 @@ export interface Numero {
 /** HS% só de Vandal, Phantom, Guardian e Sheriff. Sem conselho aqui: quando há, ele vira um Ponto em consertar. */
 export interface Mira {
   elo: string; // contra quem se compara: "Ascendant 3"
-  armas: { arma: string; valor: number; media: number; margemDaDiferenca: Margem; tiros: number; sinal: Sinal; certeza: Certeza }[];
+  armas: { arma: string; valor: number; media: number; margemDaDiferenca: Margem; kills: number; sinal: Sinal; certeza: Certeza }[];
 }
 
 /** Só para ler, sem conselho. Do melhor para o pior. */

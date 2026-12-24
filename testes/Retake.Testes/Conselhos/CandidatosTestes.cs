@@ -50,7 +50,7 @@ public class CandidatosTestes
     {
         var c = new Custos(Historico);
         double Vezes(Metrica metrica, Recorte? recorte = null) => c.CasosPorRound(metrica, recorte ?? Recorte.Geral);
-        double Mira(string arma) => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro);
+        double Mira(string arma) => c.RoundsCom(arma) * c.Mira;
         var esperados = new Dictionary<string, double>
         {
             ["primeira-da-sessao"] = Vezes(Metricas.Saldo, Recorte.NaSessao(1)),
@@ -115,6 +115,27 @@ public class CandidatosTestes
         Assert.InRange(custos.Kill, 0.05, 0.3);
         Assert.Equal(outros.Valor, custos.Kill, 9);
         Assert.Equal(2 * outros.Valor, custos.Duelo, 9);
+    }
+
+    [Fact]
+    public void O_preco_da_mira_sai_de_todos_os_tiros_e_nao_so_dos_que_mataram()
+    {
+        // Todo mundo mata com dois tiros, um na cabeça: nas kills, a mira de b1 é igual todo dia. O que muda é quanto ele
+        // acerta na cabeça de quem o matou, e nesses dias o saldo dele muda junto.
+        var historico = PorDia(40, _ => 100, (p, i) => p.Round(i % 2 == 0 ? Time.Blue : Time.Red, r =>
+        {
+            r.Arma("b1", "Vandal").Tiros("b1", i % 2 == 0 ? 6 : 1, 10).Kill(10, "b1", "r2", arma: "Vandal", tiros: (1, 2));
+            if (i % 2 != 0)
+                r.Kill(20, "r3", "b1");
+        }));
+        var custos = new Custos(historico);
+        var porPonto = custos.SaldoPorUnidade(Metricas.TodosOsTirosDasQuatro, Metricas.SaldoComAsQuatro);
+
+        Assert.True(porPonto > 0);
+        Assert.Equal(0, custos.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro), 9);
+
+        // 7 de 20 em todos os tiros são 0,35; 1 de 2 nas kills é 0,50: o ponto da segunda conta vale 0,7 do da primeira
+        Assert.Equal(porPonto * 0.7, custos.Mira, 9);
     }
 
     [Fact]

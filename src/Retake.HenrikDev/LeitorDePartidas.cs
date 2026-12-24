@@ -8,6 +8,7 @@ public static class LeitorDePartidas
 {
     private const string FilaRanked = "competitive";
     private const string Rendicao = "Surrendered";
+    private const string TipoArma = "Weapon";
     private const double UnidadesPorMetro = 100;
 
     private const int RoundsPorTempo = 12;
@@ -105,6 +106,10 @@ public static class LeitorDePartidas
         if (round.Result == Rendicao || TimeDe(round.WinningTeam) is not { } vencedor)
             return null;
 
+        var danos = SemNulos(round.Stats)
+            .SelectMany(a => SemNulos(a.DamageEvents).Select(d => (De: IdDe(a.Player?.Puuid), Em: IdDe(d.Player?.Puuid), Dano: d)))
+            .ToLookup(d => (d.De, d.Em), d => d.Dano);
+
         return new Round
         {
             Numero = round.Id,
@@ -113,7 +118,7 @@ public static class LeitorDePartidas
             PlantEm = InstanteDe(round.Plant?.RoundTimeInMs),
             DefuseEm = InstanteDe(round.Defuse?.RoundTimeInMs),
             Atuacoes = [.. SemNulos(round.Stats).Select(Traduzir).OfType<Atuacao>()],
-            Kills = [.. kills.Select(Traduzir).OfType<Kill>()],
+            Kills = [.. kills.Select(k => Traduzir(k, danos)).OfType<Kill>()],
         };
     }
 
@@ -157,7 +162,7 @@ public static class LeitorDePartidas
         };
     }
 
-    private static Kill? Traduzir(KillV4 kill)
+    private static Kill? Traduzir(KillV4 kill, ILookup<(JogadorId?, JogadorId?), DanoV4> danos)
     {
         if (IdDe(kill.Victim?.Puuid) is not { } vitima || InstanteDe(kill.TimeInRoundInMs) is not { } instante)
             return null;
@@ -169,12 +174,17 @@ public static class LeitorDePartidas
                 posicoes[jogador] = posicao;
         }
 
+        var autor = IdDe(kill.Killer?.Puuid);
+        var naVitima = autor is null ? [] : danos[(autor, vitima)];
+        var naCabeca = naVitima.Sum(d => d.Headshots ?? 0);
         return new Kill
         {
             Instante = instante,
-            Autor = IdDe(kill.Killer?.Puuid),
+            Autor = autor,
             Vitima = vitima,
-            Arma = kill.Weapon?.Name,
+            Arma = kill.Weapon is { Type: null or TipoArma } arma ? arma.Name : null,
+            TirosNaCabeca = naCabeca,
+            TirosAcertados = naCabeca + naVitima.Sum(d => (d.Bodyshots ?? 0) + (d.Legshots ?? 0)),
             Assistentes = [.. SemNulos(kill.Assistants).Select(a => IdDe(a.Puuid)).OfType<JogadorId>()],
             LocalDaVitima = PosicaoDe(kill.Location),
             Posicoes = posicoes,

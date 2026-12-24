@@ -42,6 +42,45 @@ public class LeitorDePartidasTestes
     }
 
     [Fact]
+    public void Kill_traz_os_tiros_do_autor_que_acertaram_a_vitima()
+    {
+        var json = PartidaEmJson.Nova();
+        var danos = json["rounds"]![0]!["stats"]![0]!["damage_events"]!.AsArray();
+        danos.Add(Em(5, cabeca: 1, corpo: 2, perna: 1));
+        danos.Add(Em(5, cabeca: 1, corpo: 0, perna: null));
+        danos.Add(Em(6, cabeca: 7, corpo: 7, perna: 7));
+
+        // Os da vítima no autor não são da kill, e o outro round não tem tiro nenhum
+        json["rounds"]![0]!["stats"]![5]!["damage_events"]!.AsArray().Add(Em(0, cabeca: 9, corpo: 9, perna: 9));
+
+        var rounds = json.Ler().Rounds;
+
+        Assert.Equal((2, 5), (rounds[0].Kills[0].TirosNaCabeca, rounds[0].Kills[0].TirosAcertados));
+        Assert.Equal((0, 0), (rounds[1].Kills[0].TirosNaCabeca, rounds[1].Kills[0].TirosAcertados));
+
+        static JsonObject Em(int vitima, int? cabeca, int? corpo, int? perna) => new()
+        {
+            ["player"] = PartidaEmJson.Referencia(vitima),
+            ["damage"] = 10,
+            ["headshots"] = cabeca,
+            ["bodyshots"] = corpo,
+            ["legshots"] = perna,
+        };
+    }
+
+    [Theory]
+    [InlineData("Weapon", "Phantom")]
+    [InlineData("Ability", null)]
+    [InlineData("Melee", null)]
+    public void So_kill_de_arma_diz_a_arma(string tipo, string? arma)
+    {
+        var json = PartidaEmJson.Nova();
+        json["kills"]![0]!["weapon"]!["type"] = tipo;
+
+        Assert.Equal(arma, json.Ler().Rounds[0].Kills[0].Arma);
+    }
+
+    [Fact]
     public void Unrated_nao_e_um_elo()
     {
         var json = PartidaEmJson.Nova();

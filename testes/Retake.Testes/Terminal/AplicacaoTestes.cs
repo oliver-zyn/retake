@@ -178,8 +178,8 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Contains("Faltam 80 partidas para os conselhos", _saida.ToString());
         Assert.DoesNotContain("CONSERTE PRIMEIRO", _saida.ToString());
         Assert.Matches(@"(?m)^ACS +250 +250", _saida.ToString());
-        Assert.Contains("Conta todos os tiros que acertaram.", _saida.ToString());
-        Assert.Matches(@"(?m)^Phantom +25,0% +25,0% .* 160 tiros", _saida.ToString());
+        Assert.Contains("Dos tiros que acertaram quem você matou com a arma, quantos foram na cabeça.", _saida.ToString());
+        Assert.Matches(@"(?m)^Phantom +50,0% +25,0% .* 40 kills", _saida.ToString());
         Assert.Matches(@"(?m)^Haven +20V +0D", _saida.ToString());
     }
 
@@ -285,7 +285,15 @@ public sealed class AplicacaoTestes : IDisposable
     private void GravarPartidas(int quantas)
     {
         for (var i = 0; i < quantas; i++)
-            Gravar($"{i}.json", PartidaEmJson.Nova($"p{i}", $"2026-01-{10 + i}T20:00:00.000Z").ToJsonString());
+        {
+            // Um duelo para cada lado, para haver mira dele e dos outros
+            var partida = PartidaEmJson.Nova($"p{i}", $"2026-01-{10 + i}T20:00:00.000Z");
+            partida["kills"]!.AsArray().Add(PartidaEmJson.Kill(1, autor: 6, vitima: 0));
+            foreach (var (jogador, tiros) in ((int, JsonObject)[])[(0, PartidaEmJson.Tiros(5, 1, 1)), (6, PartidaEmJson.Tiros(0, 1, 3))])
+                partida["rounds"]![1]!["stats"]![jogador]!["damage_events"]!.AsArray().Add(tiros);
+
+            Gravar($"{i}.json", partida.ToJsonString());
+        }
     }
 
     private void Gravar(string nome, string conteudo) => File.WriteAllText(Path.Combine(Partidas, nome), conteudo);

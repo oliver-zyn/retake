@@ -249,7 +249,7 @@ describe('mapas e mira', () => {
   it('compara cada arma com a média e diz a amostra', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
     const phantom = within(
-      secao('Mira por arma').getByText('1.746 tiros', { selector: 'small' }).closest('li') as HTMLElement,
+      secao('Mira por arma').getByText('655 kills', { selector: 'small' }).closest('li') as HTMLElement,
     );
     expect(phantom.getByText('20,1%')).toBeVisible();
     expect(phantom.getByText('23,8%')).toBeVisible();

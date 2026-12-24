@@ -80,15 +80,23 @@ public class MetricasTestes
     }
 
     [Fact]
-    public void HS_por_arma_usa_a_arma_da_compra()
+    public void HS_por_arma_conta_so_os_tiros_em_quem_ele_matou_com_ela()
     {
+        // Todos os tiros do round contam no HS% geral; por arma, só os que acertaram quem morreu, pela arma da kill
         var resultado = Historico(new PartidaFabricada()
-            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 2, 5))
-            .Round(Time.Red, r => r.Arma("eu", "Phantom").Tiros("eu", 1, 10))
-            .Round(Time.Red, r => r.Arma("eu", "Operator").Tiros("eu", 0, 3))).Analisar();
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 9, 40)
+                .Kill(10, "eu", "b1", arma: "Vandal", tiros: (1, 2))
+                .Kill(12, "eu", "b2", arma: "Sheriff", tiros: (1, 1))
+                .Kill(14, "r2", "b3", arma: "Vandal", tiros: (5, 5)))
+            .Round(Time.Red, r => r.Arma("eu", "Phantom").Tiros("eu", 0, 9)
+                .Kill(10, "eu", "b1", arma: "Vandal", tiros: (1, 3))
+                .Kill(12, "eu", "b2", tiros: (0, 7))
+                .Kill(14, "eu", "r3", arma: "Vandal", tiros: (4, 4)))).Analisar();
 
         Assert.Equal((0.4, 5), NaArma("Vandal"));
-        Assert.Equal((0.1, 10), NaArma("Phantom"));
+        Assert.Equal((1, 1), NaArma("Sheriff"));
+        Assert.Null(resultado.Medicao(Metricas.HeadshotsPorArma["Phantom"], Recorte.Geral));
+        Assert.Equal(9 / 49.0, resultado.Medicao(Metricas.Headshots, Recorte.Geral)!.Valor);
         Assert.Equal(["Vandal", "Phantom", "Guardian", "Sheriff"], Metricas.HeadshotsPorArma.Keys);
 
         (double, double) NaArma(string arma)
@@ -96,21 +104,6 @@ public class MetricasTestes
             var medicao = resultado.Medicao(Metricas.HeadshotsPorArma[arma], Recorte.Geral)!;
             return (medicao.Valor, medicao.Amostra);
         }
-    }
-
-    [Fact]
-    public void HS_por_arma_descarta_o_round_em_que_ele_matou_com_outra()
-    {
-        var vandal = Historico(new PartidaFabricada()
-            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 1, 2).Kill(10, "eu", "b1", arma: "Vandal"))
-            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 0, 90)
-                .Kill(10, "eu", "b1", arma: "Vandal").Kill(12, "eu", "b2", arma: "Sheriff"))
-            // Kill de habilidade não tem arma, e a de um aliado não diz nada sobre a arma dele
-            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 1, 2)
-                .Kill(10, "eu", "b1").Kill(12, "r2", "b2", arma: "Sheriff")))
-            .Analisar().Medicao(Metricas.HeadshotsPorArma["Vandal"], Recorte.Geral)!;
-
-        Assert.Equal((0.5, 4), (vandal.Valor, vandal.Amostra));
     }
 
     [Fact]

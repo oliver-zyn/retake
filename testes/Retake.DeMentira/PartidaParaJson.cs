@@ -54,7 +54,17 @@ public static class PartidaParaJson
             ["stats"] = Lista(r.Atuacoes, a => new JsonObject
             {
                 ["player"] = Quem(a.Jogador),
-                ["damage_events"] = new JsonArray(new JsonObject { ["damage"] = a.Dano }),
+                ["damage_events"] = new JsonArray(
+                [
+                    new JsonObject { ["damage"] = a.Dano },
+                    .. r.Kills.Where(k => k.Autor == a.Jogador).Select(k => new JsonObject
+                    {
+                        ["player"] = Quem(k.Vitima),
+                        ["damage"] = 0,
+                        ["headshots"] = k.TirosNaCabeca,
+                        ["bodyshots"] = k.TirosAcertados - k.TirosNaCabeca,
+                    }),
+                ]),
                 ["stats"] = new JsonObject
                 {
                     ["score"] = a.Score,

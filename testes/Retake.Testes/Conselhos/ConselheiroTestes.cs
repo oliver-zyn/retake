@@ -484,12 +484,12 @@ public class ConselheiroTestes
 
         Assert.Equal("os outros nove da partida", semElo.Mira.Elo);
         Assert.Equal("Elo 20", comElo.Mira.Elo);
-        Assert.Equal((50, 25, 80), (comElo.Mira.Armas[0].Valor, comElo.Mira.Armas[0].Media, comElo.Mira.Armas[0].Tiros));
+        Assert.Equal((50, 25, 20), (comElo.Mira.Armas[0].Valor, comElo.Mira.Armas[0].Media, comElo.Mira.Armas[0].Kills));
 
         static PartidaFabricada ComVandal(PartidaFabricada p) => p.Round(Time.Red, r => r
-            .Arma("eu", "Vandal").Tiros("eu", 2, 4)
-            .Arma("b1", "Vandal").Tiros("b1", 1, 4)
-            .Arma("b2", "Vandal").Tiros("b2", 4, 4));
+            .Kill(10, "eu", "b3", arma: "Vandal", tiros: (2, 4))
+            .Kill(12, "b1", "r2", arma: "Vandal", tiros: (1, 4))
+            .Kill(14, "b2", "r3", arma: "Vandal", tiros: (4, 4)));
     }
 
     [Fact]

@@ -453,7 +453,7 @@ internal static class Candidatos
         PodeSeSeparar = true,
         Metrica = Metricas.HeadshotsPorArma[arma],
         Regua = Regua.MesmoElo,
-        Peso = c => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro),
+        Peso = c => c.RoundsCom(arma) * c.Mira,
         Grafico = Graficos.Diferenca(
             "HS% por arma", [.. Metricas.HeadshotsPorArma.Select(m => (m.Key, m.Value, Recorte.Geral))]),
         Fraco = f => new Conserto(

@@ -147,9 +147,9 @@ entra no repositório. Os das telas, e os que abrem o navegador, estão no [READ
   cem.
 - **A margem de 95%** sorteia partidas inteiras, porque os rounds da mesma partida não são independentes. A semente é
   fixa: a mesma entrada dá sempre a mesma saída.
-- **O HS% por arma** usa a arma da compra, porque o jogo não diz de que arma saiu cada tiro. O round em que o jogador
-  matou com outra sai da conta. A média é a de quem estava no mesmo elo. Contam todos os tiros que acertaram; o Tracker,
-  por arma, só conta os dados em quem o jogador matou, e por isso mostra um HS% maior.
+- **O HS% por arma** conta como o Tracker: dos tiros que acertaram quem o jogador matou com a arma, quantos foram na
+  cabeça. O jogo não diz de que arma saiu cada tiro, só de que arma foi a kill. A média é a de quem estava no mesmo elo. O
+  HS% geral conta todos os tiros, e é dele que sai quanto vale um ponto de mira.
 - **O relatório** segue um contrato com as telas, `web/src/dados/contrato.ts`. Um teste compara o JSON com ele, campo a campo.
 - **As partidas são somadas uma vez só.** `Historico.Analisar(filtro)` refaz valores, réguas e margens com qualquer
   subconjunto delas.

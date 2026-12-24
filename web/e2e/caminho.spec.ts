@@ -45,7 +45,7 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await expect(page.getByText('200 ranked')).toBeVisible();
   await expect(page.getByText(/A busca continua/)).toBeHidden();
   await expect(page.getByText(/^Partidas buscadas hoje/)).toBeVisible();
-  await expect(page.getByText(/o Tracker, por arma, só conta os tiros em quem você matou/)).toBeVisible();
+  await expect(page.getByText(/Conta os tiros que acertaram quem você matou com ela/)).toBeVisible();
   await expect(page).toHaveURL('/relatorio');
 
   // Abrir a prova lá embaixo e voltar devolve a mesma altura e o mesmo foco.

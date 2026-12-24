@@ -127,6 +127,15 @@ public static class Metricas
     internal static readonly Metrica HeadshotsDasQuatro = SoParaOCusto("HS% das quatro armas", p =>
         HeadshotsPorArma.Values.Aggregate(Razao.SemAmostra, (soma, m) => soma + m.Medir(p)));
 
+    /// <summary>
+    /// Todos os tiros dos rounds em que ele entrou com uma das quatro e não matou com outra. O preço da mira sai daqui: olhar
+    /// só para quem morreu esconde os duelos perdidos, que é onde a mira ruim custa.
+    /// </summary>
+    internal static readonly Metrica TodosOsTirosDasQuatro = SoParaOCusto("Tiros na cabeça com as quatro armas", p =>
+        p.Atuacao.Arma is { } arma && HeadshotsPorArma.ContainsKey(arma) && p.SoMatouCom(arma)
+            ? new Razao(p.Atuacao.TirosNaCabeca, p.Atuacao.TirosAcertados)
+            : Razao.SemAmostra);
+
     internal static readonly Metrica SaldoComAsQuatro = SoParaOCusto("Saldo com as quatro armas", p =>
         p.Atuacao.Arma is { } arma && HeadshotsPorArma.ContainsKey(arma) ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
 
@@ -134,6 +143,10 @@ public static class Metricas
     internal static readonly IReadOnlyDictionary<string, Metrica> RoundsComArma = HeadshotsPorArma.Keys.ToDictionary(
         arma => arma,
         arma => SoParaOCusto($"Rounds com {arma}", p => Razao.Uma(p.Atuacao.Arma == arma)));
+
+    internal static readonly IReadOnlyDictionary<string, Metrica> KillsComArma = HeadshotsPorArma.Keys.ToDictionary(
+        arma => arma,
+        arma => SoParaOCusto($"Kills com {arma}", p => Razao.Uma(p.KillsCom(arma).Count())));
 
     internal static IReadOnlyList<Metrica> DoCusto { get; } =
     [
@@ -143,8 +156,10 @@ public static class Metricas
         SaldoNaCompraFraca,
         SaldoNaCompraCerta,
         HeadshotsDasQuatro,
+        TodosOsTirosDasQuatro,
         SaldoComAsQuatro,
         .. RoundsComArma.Values,
+        .. KillsComArma.Values,
     ];
 
     public static IReadOnlyList<Metrica> Todas { get; } =
@@ -179,12 +194,11 @@ public static class Metricas
     ];
 
     /// <summary>
-    /// Os tiros do round contam para a arma da compra. Quem matou com outra trocou de arma no meio, e o round sai da conta.
+    /// Como o Tracker: a API não diz de que arma saiu cada tiro, só de que arma foi a kill. Contam os tiros que acertaram
+    /// quem ele matou com a arma.
     /// </summary>
     private static Metrica HeadshotsCom(string arma) => new($"HS% de {arma}", Unidade.Fracao, p =>
-        p.Atuacao.Arma == arma && p.SoMatouCom(arma)
-            ? new Razao(p.Atuacao.TirosNaCabeca, p.Atuacao.TirosAcertados)
-            : Razao.SemAmostra);
+        p.KillsCom(arma).Aggregate(Razao.SemAmostra, (soma, k) => soma + new Razao(k.TirosNaCabeca, k.TirosAcertados)));
 
     private static Metrica SoParaOCusto(string nome, Func<Participacao, Razao> medir) =>
         new(nome, Unidade.Fracao, medir) { SoParaOCusto = true };

@@ -106,17 +106,17 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         Secao("MIRA");
         saida.WriteLine($"HS% contra: {mira.Elo}");
         if (mira.Armas.Count == 0)
-            saida.WriteLine("Ainda não há tiros bastantes com Vandal, Phantom, Guardian ou Sheriff.");
+            saida.WriteLine("Ainda não há kills bastantes com Vandal, Phantom, Guardian ou Sheriff.");
 
         else
-            Paragrafo("Conta todos os tiros que acertaram. O Tracker, por arma, só conta os dados em quem você matou: lá o HS% sai maior.", "");
+            Paragrafo("Dos tiros que acertaram quem você matou com a arma, quantos foram na cabeça.", "");
 
         foreach (var a in mira.Armas)
         {
             saida.WriteLine(
                 $"{a.Arma,-16}{Valor(UnidadeNaTela.Porcento, a.Valor),8}{Valor(UnidadeNaTela.Porcento, a.Media),9}   "
                 + $"{Intervalo(a.MargemDaDiferenca, UnidadeNaTela.Porcento)} {Marca(a.Sinal)}".TrimEnd()
-                + string.Create(Brasil, $"  {a.Tiros:N0} tiros"));
+                + string.Create(Brasil, $"  {a.Kills:N0} kills"));
         }
     }
 

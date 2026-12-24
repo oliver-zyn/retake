@@ -165,7 +165,7 @@ public sealed record MiraDaArma(
     double Valor,
     double Media,
     Margem MargemDaDiferenca,
-    int Tiros,
+    int Kills,
     Sinal Sinal,
     Certeza Certeza);
 

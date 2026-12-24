@@ -16,6 +16,15 @@ internal sealed class Custos(Historico historico)
     public double RoundsCom(string arma) =>
         Somar(historico.SerieDe(Metricas.RoundsComArma[arma], Recorte.Geral)?.Jogador).Soma / _rounds;
 
+    /// <summary>
+    /// Um ponto de HS% por arma, que conta só os tiros em quem ele matou, vale menos que um ponto contado em todos os tiros,
+    /// de onde sai o preço: a primeira conta dá números maiores para a mesma mira.
+    /// </summary>
+    public double Mira => DosOutros(Metricas.HeadshotsDasQuatro) is var nasKills and > 0
+        ? SaldoPorUnidade(Metricas.TodosOsTirosDasQuatro, Metricas.SaldoComAsQuatro)
+            * DosOutros(Metricas.TodosOsTirosDasQuatro) / nasKills
+        : 0;
+
     public double Kill => DosOutros(Metricas.ValorDaKill);
 
     /// <summary>Entre vencer e perder um duelo há duas kills: a que ele deixa de fazer e a que ele dá.</summary>

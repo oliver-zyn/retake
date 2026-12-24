@@ -85,7 +85,7 @@ internal static class Resumos
                     a.Avaliacao.Valor,
                     a.Avaliacao.Referencia,
                     a.Avaliacao.MargemNaTela,
-                    (int)a.Avaliacao.Comparacao.AmostraDoJogador,
+                    (int)historico.SerieDe(Metricas.KillsComArma[a.Arma], Recorte.Geral)!.Jogador.Sum(r => r.Soma),
                     a.Avaliacao.Sinal,
                     a.Avaliacao.Certeza ?? Certeza.Baixa)),
             ]);

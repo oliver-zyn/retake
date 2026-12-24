@@ -54,6 +54,10 @@ internal sealed class Participacao
 
     public bool Venceu => _round.Round.Vencedor == Jogador.Time;
 
+    /// <summary>As kills dele com a arma, em inimigos. A de quem reviveu e morreu de novo conta outra vez.</summary>
+    public IEnumerable<Kill> KillsCom(string arma) => _round.Round.Kills.Where(k =>
+        k.Autor == Jogador.Id && k.Arma == arma && Partida.TimeDe(k.Vitima) is { } time && time != Jogador.Time);
+
     /// <summary>Verdadeiro também para quem não matou. A kill sem arma conhecida não conta contra.</summary>
     public bool SoMatouCom(string arma) =>
         _round.Round.Kills.All(k => k.Autor != Jogador.Id || k.Arma is null || k.Arma == arma);
