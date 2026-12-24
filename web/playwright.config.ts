@@ -8,6 +8,9 @@ const DEV = Number(process.env.PORTA_E2E ?? 3283);
 const SERVIDOR = DEV + 1;
 export const HENRIK_DE_MENTIRA = DEV + 10_011;
 
+/** De quanto em quanto tempo o servidor do teste aceita buscar de novo as partidas de um jogador. */
+export const SEGUNDOS_ENTRE_BUSCAS = 5;
+
 const dotnet = (projeto: string, resto = '') =>
   `dotnet run --no-build -c Release -p:Telas=false --project ../${projeto} ${resto}`;
 
@@ -45,7 +48,7 @@ export default defineConfig({
         HENRIK_API_URL: `http://localhost:${HENRIK_DE_MENTIRA}`,
         HENRIK_API_KEY: 'chave-de-mentira',
         CONSULTAS_POR_MINUTO: '1000',
-        SEGUNDOS_ENTRE_BUSCAS: '5',
+        SEGUNDOS_ENTRE_BUSCAS: String(SEGUNDOS_ENTRE_BUSCAS),
         // Cada teste diz que vem de um IP: o limite de nicks é de verdade.
         TRUST_PROXY: '1',
       },

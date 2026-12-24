@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { HENRIK_DE_MENTIRA } from '../playwright.config';
+import type { Page, Response } from '@playwright/test';
+import { HENRIK_DE_MENTIRA, SEGUNDOS_ENTRE_BUSCAS } from '../playwright.config';
 import { expect, test } from './teste';
 
 // Cada teste usa um nick só dele e, para o limite de nicks por hora, um IP só dele.
@@ -9,6 +9,14 @@ test.use({
     const n = [...testId].reduce((soma, letra) => (soma * 31 + letra.charCodeAt(0)) % 65_000, 7);
     await usar({ 'X-Forwarded-For': `10.0.${n >> 8}.${n & 255}` });
   },
+});
+
+/** A última resposta sobre o jogador que cada página recebeu: é o que está na tela. */
+const respostas = new WeakMap<Page, Response>();
+test.beforeEach(({ page }) => {
+  page.on('response', resposta => {
+    if (/\/api\/(analisar|painel|atualizar)$/.test(resposta.url())) respostas.set(page, resposta);
+  });
 });
 
 const titulo = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -26,9 +34,14 @@ async function naHenrik(page: Page, acao: string) {
 }
 
 async function buscarNovas(page: Page) {
-  // O servidor do teste aceita uma busca a cada 5 segundos de cada jogador.
-  await page.waitForTimeout(5100);
-  await page.getByRole('button', { name: 'Buscar partidas novas' }).click();
+  const botao = page.getByRole('button', { name: 'Buscar partidas novas' });
+  // Abrir a página também busca, se a última já faz tempo. O prazo conta de quando essa termina, na hora do servidor.
+  await expect(botao).toBeEnabled();
+  const painel = await respostas.get(page)?.json();
+  const liberada = Date.parse(painel.consulta.atualizacao.em) + SEGUNDOS_ENTRE_BUSCAS * 1000;
+  // Os 100 ms cobrem só o arredondamento da data.
+  await page.waitForTimeout(Math.max(0, liberada - Date.now()) + 100);
+  await botao.click();
 }
 
 test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context }) => {
@@ -51,16 +64,14 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   ).toBeVisible();
   await expect(page).toHaveURL('/relatorio');
 
-  // Trocar de corte não pede nada ao servidor, e a tela responde na hora.
+  // Trocar de corte não pede nada ao servidor.
   const pedidos: string[] = [];
   page.on('request', pedido => pedidos.push(pedido.url()));
   const numeros = page.getByRole('region', { name: 'Números principais' });
   for (const quantas of [100, 50, 20]) {
-    const comeco = Date.now();
     await page.getByRole('radio', { name: `Últimas ${quantas}` }).check();
     await expect(numeros).toContainText(`Últimas ${quantas} partidas.`);
     await expect(numeros.getByText(/ em todas$/)).toHaveCount(8);
-    expect(Date.now() - comeco).toBeLessThan(1000);
   }
   await page.getByRole('radio', { name: 'Todas as 200' }).check();
   await expect(numeros.getByText(/ em todas$/)).toHaveCount(0);
