@@ -1,0 +1,128 @@
+namespace Retake.Analise;
+
+/// <summary>
+/// Um jogador em um round, com o que as métricas precisam saber dele. Quem estava AFK no round não tem participação.
+/// </summary>
+internal sealed class Participacao
+{
+    private readonly LinhaDoTempo _round;
+    private readonly TabelaDeChances _chances;
+
+    public Participacao(
+        PartidaDoHistorico partida,
+        Jogador jogador,
+        Atuacao atuacao,
+        LinhaDoTempo round,
+        TabelaDeChances chances,
+        int vantagemNoPlacar)
+    {
+        _round = round;
+        _chances = chances;
+        Partida = partida;
+        Jogador = jogador;
+        Atuacao = atuacao;
+        VantagemNoPlacar = vantagemNoPlacar;
+        Lado = round.Round.LadoDe(jogador.Time);
+        Morte = round.Baixas.FirstOrDefault(b => b.Kill.Vitima == jogador.Id);
+        Kills = [.. round.Baixas.Where(b => b.PorInimigo && b.Kill.Autor == jogador.Id)];
+    }
+
+    public PartidaDoHistorico Partida { get; }
+
+    public Jogador Jogador { get; }
+
+    public Atuacao Atuacao { get; }
+
+    public Lado Lado { get; }
+
+    /// <summary>Rounds de vantagem do time dele antes de este round começar. Negativo quando está perdendo.</summary>
+    public int VantagemNoPlacar { get; }
+
+    public Baixa? Morte { get; }
+
+    public IReadOnlyList<Baixa> Kills { get; }
+
+    public bool Pistol => _round.Round.Pistol;
+
+    public bool Venceu => _round.Round.Vencedor == Jogador.Time;
+
+    public bool FezFirstBlood => _round.AberturaDoRound is { } abertura && abertura.Kill.Autor == Jogador.Id;
+
+    public bool SofreuFirstDeath => _round.AberturaDoRound is { } abertura && abertura.Kill.Vitima == Jogador.Id;
+
+    public bool DeuAssistencia => _round.Baixas.Any(b => b.Kill.Assistentes.Contains(Jogador.Id));
+
+    public bool RecebeuTrade => Morte is { } morte && _round.TradeDe(morte) is not null;
+
+    /// <summary>As mortes de aliados, por inimigo, com este jogador vivo a até <paramref name="metros"/>.</summary>
+    public IEnumerable<Baixa> MortesDeAliadosAte(double metros) => _round.Baixas.Where(b =>
+        b.PorInimigo
+        && b.TimeDaVitima == Jogador.Time
+        && b.Kill.Vitima != Jogador.Id
+        && b.Kill.LocalDaVitima is { } local
+        && b.Kill.Posicoes.TryGetValue(Jogador.Id, out var posicao)
+        && posicao.DistanciaAte(local) <= metros);
+
+    public bool FezTradeDe(Baixa morte) => _round.TradeDe(morte)?.Kill.Autor == Jogador.Id;
+
+    /// <summary>Distância do aliado vivo mais perto quando um inimigo matou este jogador.</summary>
+    public double? DistanciaDoAliadoAoMorrer()
+    {
+        if (Morte is not { PorInimigo: true, Kill: { LocalDaVitima: { } local } kill })
+            return null;
+
+        return kill.Posicoes
+            .Where(p => p.Key != Jogador.Id && Partida.TimeDe(p.Key) == Jogador.Time)
+            .Min(p => (double?)p.Value.DistanciaAte(local));
+    }
+
+    /// <summary>Os duelos que terminaram em kill, dele ou do inimigo, com a distância entre os dois.</summary>
+    public IEnumerable<(bool Venceu, double Distancia)> Duelos()
+    {
+        var baixas = Morte is { PorInimigo: true } morte ? Kills.Append(morte) : Kills;
+        foreach (var baixa in baixas)
+        {
+            if (baixa.Kill is { LocalDaVitima: { } local, Autor: { } autor } kill
+                && kill.Posicoes.TryGetValue(autor, out var posicao))
+            {
+                yield return (autor == Jogador.Id, posicao.DistanciaAte(local));
+            }
+        }
+    }
+
+    /// <summary>Quanto as kills e a morte dele mudaram a chance de o time vencer o round.</summary>
+    public double Saldo => Kills.Sum(Mudanca) + (Morte is null ? 0 : Mudanca(Morte));
+
+    /// <summary>O mesmo que <see cref="Saldo"/>, só com a spike plantada. Nulo se ele não chegou vivo até lá.</summary>
+    public double? SaldoDepoisDoPlant()
+    {
+        if (_round.PlantEm is not { } plant || Morte?.Instante <= plant)
+            return null;
+
+        return Kills.Where(k => k.Instante > plant).Sum(Mudanca) + (Morte is null ? 0 : Mudanca(Morte));
+    }
+
+    /// <summary>
+    /// Em clutch (sozinho contra um ou mais), 1 pela vitória ou 0 pela derrota, menos a chance que havia quando ele
+    /// ficou sozinho. Assim, ganhar um 1v3 vale mais que ganhar um 1v1.
+    /// </summary>
+    public double? ClutchContraOEsperado()
+    {
+        var ficouSozinho = _round.Baixas.FirstOrDefault(b =>
+            !b.RoundJaDecidido && b.TimeDaVitima == Jogador.Time && b.Depois.Vivos(Lado) == 1);
+
+        if (ficouSozinho is null || ficouSozinho.Depois.Decidido || Morte?.Instante <= ficouSozinho.Instante)
+            return null;
+
+        return (Venceu ? 1 : 0) - _chances.Chance(Lado, ficouSozinho.Depois);
+    }
+
+    /// <summary>Valor médio da compra no time dele ou no adversário. Nulo se a API não trouxe nenhum valor.</summary>
+    public double? CompraMedia(bool doProprioTime) => _round.Round.Atuacoes
+        .Where(a => Partida.TimeDe(a.Jogador) is { } time && time == Jogador.Time == doProprioTime)
+        .Average(a => a.ValorDaCompra);
+
+    private double Mudanca(Baixa baixa) => baixa.RoundJaDecidido
+        ? 0
+        : _chances.Chance(Lado, baixa.Depois) - _chances.Chance(Lado, baixa.Antes);
+}
