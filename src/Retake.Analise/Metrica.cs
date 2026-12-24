@@ -10,6 +10,12 @@ public enum Unidade
 
     Dano,
 
+    /// <summary>Pontos de combate.</summary>
+    Score,
+
+    /// <summary>Uma quantidade para cada unidade de outra, como no K/D.</summary>
+    Proporcao,
+
     Metros,
 
     /// <summary>Chance de vencer o round: 0,02 são dois rounds a cada cem.</summary>
@@ -37,6 +43,9 @@ public sealed class Metrica
 
     /// <summary>A API só dá o total da partida; dividi-lo por lado ou placar seria inventar o dado.</summary>
     internal bool SoDaPartidaInteira { get; init; }
+
+    /// <summary>Não descreve o jogador: serve para dizer quantos rounds vale um ponto a consertar.</summary>
+    internal bool SoParaOCusto { get; init; }
 
     public override string ToString() => Nome;
 }

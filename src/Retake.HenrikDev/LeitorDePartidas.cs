@@ -10,6 +10,9 @@ public static class LeitorDePartidas
     private const string Rendicao = "Surrendered";
     private const double UnidadesPorMetro = 100;
 
+    /// <summary>Abaixo dele, o "elo" é Unrated ou um número que o jogo não usa.</summary>
+    private const int PrimeiroElo = 3;
+
     /// <summary>
     /// A explosão da spike vem como 999 ou mais de dano do morto em si mesmo. O total de dano da própria API não a soma.
     /// </summary>
@@ -61,6 +64,7 @@ public static class LeitorDePartidas
             Time = time,
             Agente = jogador.Agent?.Name,
             HabilidadesUsadas = jogador.AbilityCasts is { } h ? h.Grenade + h.Ability1 + h.Ability2 : null,
+            Elo = jogador.Tier is { Id: >= PrimeiroElo and var ordem, Name: { } nome } ? new Elo(ordem, nome) : null,
         };
     }
 
@@ -93,8 +97,8 @@ public static class LeitorDePartidas
         if (IdDe(atuacao.Player?.Puuid) is not { } jogador)
             return null;
 
-        var tiros = atuacao.Stats;
-        var naCabeca = tiros?.Headshots ?? 0;
+        var numeros = atuacao.Stats;
+        var naCabeca = numeros?.Headshots ?? 0;
         return new Atuacao
         {
             Jogador = jogador,
@@ -102,9 +106,11 @@ public static class LeitorDePartidas
             Dano = SemNulos(atuacao.DamageEvents)
                 .Where(d => !(d.Damage >= DanoDaExplosao && IdDe(d.Player?.Puuid) == jogador))
                 .Sum(d => d.Damage ?? 0),
+            Score = numeros?.Score ?? 0,
             TirosNaCabeca = naCabeca,
-            TirosAcertados = naCabeca + (tiros?.Bodyshots ?? 0) + (tiros?.Legshots ?? 0),
+            TirosAcertados = naCabeca + (numeros?.Bodyshots ?? 0) + (numeros?.Legshots ?? 0),
             ValorDaCompra = atuacao.Economy?.LoadoutValue,
+            Arma = atuacao.Economy?.Weapon?.Name,
         };
     }
 
@@ -125,6 +131,7 @@ public static class LeitorDePartidas
             Instante = instante,
             Autor = IdDe(kill.Killer?.Puuid),
             Vitima = vitima,
+            Arma = kill.Weapon?.Name,
             Assistentes = [.. SemNulos(kill.Assistants).Select(a => IdDe(a.Puuid)).OfType<JogadorId>()],
             LocalDaVitima = PosicaoDe(kill.Location),
             Posicoes = posicoes,

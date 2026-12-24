@@ -46,6 +46,10 @@ internal sealed class Participacao
 
     public bool Venceu => _round.Round.Vencedor == Jogador.Time;
 
+    /// <summary>Verdadeiro também para quem não matou. A kill sem arma conhecida não conta contra.</summary>
+    public bool SoMatouCom(string arma) =>
+        _round.Round.Kills.All(k => k.Autor != Jogador.Id || k.Arma is null || k.Arma == arma);
+
     public bool FezFirstBlood => _round.AberturaDoRound is { } abertura && abertura.Kill.Autor == Jogador.Id;
 
     public bool SofreuFirstDeath => _round.AberturaDoRound is { } abertura && abertura.Kill.Vitima == Jogador.Id;
@@ -91,7 +95,9 @@ internal sealed class Participacao
     }
 
     /// <summary>Quanto as kills e a morte dele mudaram a chance de o time vencer o round.</summary>
-    public double Saldo => Kills.Sum(Mudanca) + (Morte is null ? 0 : Mudanca(Morte));
+    public double Saldo => SaldoDasKills + (Morte is null ? 0 : Mudanca(Morte));
+
+    public double SaldoDasKills => Kills.Sum(Mudanca);
 
     /// <summary>O mesmo que <see cref="Saldo"/>, só com a spike plantada. Nulo se ele não chegou vivo até lá.</summary>
     public double? SaldoDepoisDoPlant()

@@ -69,7 +69,7 @@ internal sealed class Impressora(TextWriter saida, TimeZoneInfo fuso)
             return;
         }
 
-        var formato = medicao.Metrica.Unidade is Unidade.Dano or Unidade.Metros ? "F1" : "F3";
+        var formato = medicao.Metrica.Unidade is Unidade.Dano or Unidade.Metros or Unidade.Score ? "F1" : "F3";
         EscreverLinha(
             nome.PadRight(LarguraDoNome),
             medicao.Valor.ToString(formato, Brasil).PadLeft(8),

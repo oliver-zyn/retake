@@ -35,7 +35,14 @@ public sealed record Jogador
     /// Habilidades usadas na partida inteira, sem contar a ultimate. O jogo não diz em que round cada uma foi usada.
     /// </summary>
     public int? HabilidadesUsadas { get; init; }
+
+    /// <summary>O elo na hora da partida. Nulo para quem ainda não tinha um.</summary>
+    public Elo? Elo { get; init; }
 }
+
+/// <param name="Ordem">Cresce do elo mais baixo para o mais alto.</param>
+/// <param name="Nome">Como o jogo escreve: "Ascendant 2".</param>
+public sealed record Elo(int Ordem, string Nome);
 
 /// <summary>
 /// Identifica um jogador. O <see cref="ToString"/> esconde o valor de propósito, para que o id de uma pessoa não vá

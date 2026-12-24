@@ -42,12 +42,18 @@ public sealed record Atuacao
     /// </summary>
     public int Dano { get; init; }
 
+    /// <summary>Os pontos de combate do round. A média deles por round é o ACS.</summary>
+    public int Score { get; init; }
+
     public int TirosNaCabeca { get; init; }
 
     public int TirosAcertados { get; init; }
 
     /// <summary>Quanto valem as armas, o colete e as habilidades com que o jogador entrou no round.</summary>
     public int? ValorDaCompra { get; init; }
+
+    /// <summary>A arma com que entrou no round. O jogo não diz de que arma saiu cada tiro.</summary>
+    public string? Arma { get; init; }
 }
 
 public sealed record Kill
@@ -59,6 +65,9 @@ public sealed record Kill
     public JogadorId? Autor { get; init; }
 
     public required JogadorId Vitima { get; init; }
+
+    /// <summary>Nula quando o jogo não diz a arma, como nas kills de habilidade.</summary>
+    public string? Arma { get; init; }
 
     public IReadOnlyList<JogadorId> Assistentes { get; init; } = [];
 
