@@ -1,5 +1,5 @@
 // Tudo aqui é inventado: não vem de nenhum jogador nem de nenhuma partida.
-import type { Explicacao, Margem, Mapas, MelhorArma, Mira, Numero, Ponto, Relatorio, Sinal } from '../contrato';
+import type { Corte, Explicacao, Margem, Mapas, MelhorArma, Mira, Numero, Ponto, Relatorio, Sinal } from '../contrato';
 
 const SALDO = 'Rounds a mais ou a menos que os outros nove da partida, a cada 10 partidas de cada tipo.';
 
@@ -255,6 +255,7 @@ function numero(
     veredito: sinal === 'forte' && !maiorEMelhor ? 'Melhor que a média' : VEREDITO[sinal],
     detalhe: detalhe(margemDaDiferenca),
     unidade,
+    sempre: null,
   };
 }
 
@@ -295,11 +296,13 @@ const miraDele: Mira = {
     mira('Guardian', 36.4, 31.7, [-3.9, 13.1], 46, 'incerto'),
     mira('Sheriff', 41.9, 35.2, [1.1, 12.5], 148, 'forte'),
   ],
+  faltam: null,
 };
 
 const mapas: Mapas = {
   melhor: 'Ascent',
   pior: 'Sunset',
+  faltam: null,
   lista: [
     { mapa: 'Ascent', vitorias: 17, derrotas: 9, empates: 0 },
     { mapa: 'Haven', vitorias: 14, derrotas: 10, empates: 0 },
@@ -418,8 +421,102 @@ const explicacoes: Explicacao[] = [
   },
 ];
 
+type Mudanca = 'forte' | 'fraco' | 'igual';
+
+const MUDOU: Record<Mudanca, string> = { forte: 'Melhorou', fraco: 'Piorou', igual: 'Igual ao de sempre' };
+
+/** Um número nas últimas partidas, com o de todas ao lado. */
+function recente(
+  id: string,
+  nas: { valor: number; outros: number; margem: Margem; sinal: Sinal },
+  mudou: Mudanca = 'igual',
+): Numero {
+  const n = numeros.find(todas => todas.id === id) as Numero;
+  const diferenca = nas.valor - n.valor;
+  const folga = mudou === 'igual' ? Math.abs(diferenca) + n.valor * 0.05 : Math.abs(diferenca) * 0.6;
+  const faixa = [diferenca - folga, diferenca + folga].map(v =>
+    v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }),
+  );
+  return {
+    ...numero(id, n.nome, nas.valor, nas.outros, nas.margem, nas.sinal, n.unidade),
+    sempre: {
+      valor: n.valor,
+      sinal: mudou,
+      veredito: MUDOU[mudou],
+      detalhe: `A diferença para o de sempre fica entre ${faixa.join(' e ')}${mudou === 'igual' ? ': pode ser só oscilação.' : '.'}`,
+    },
+  };
+}
+
+const NAS_ULTIMAS_20: Numero[] = [
+  recente('adr', { valor: 168, outros: 139, margem: [11, 47], sinal: 'forte' }, 'forte'),
+  recente('acs', { valor: 251, outros: 204, margem: [18, 76], sinal: 'forte' }, 'forte'),
+  recente('kd', { valor: 1.16, outros: 0.98, margem: [-0.03, 0.39], sinal: 'incerto' }),
+  recente('kast', { valor: 71.1, outros: 71.6, margem: [-5.9, 4.8], sinal: 'igual' }),
+  recente('hs', { valor: 18.2, outros: 24.9, margem: [-10.4, -3.1], sinal: 'fraco' }, 'fraco'),
+  recente('fb', { valor: 0.121, outros: 0.1, margem: [-0.016, 0.06], sinal: 'incerto' }),
+  recente('fd', { valor: 0.098, outros: 0.106, margem: [-0.041, 0.027], sinal: 'igual' }),
+  recente('trades', { valor: 21.4, outros: 17.1, margem: [-2.6, 11.5], sinal: 'incerto' }),
+];
+
+/** Um corte inventado. Os maiores ficam mais perto dos números de sempre, e nenhum deles muda. */
+function corte(partidas: number, de: string, mudancas: Partial<Corte> = {}): Corte {
+  const dele = numeros.map(n =>
+    recente(n.id, { valor: n.valor, outros: n.outros, margem: n.margemDaDiferenca, sinal: n.sinal }),
+  );
+  return {
+    partidas,
+    amostra: { ...completo.amostra, partidas, rounds: partidas * 21, vitorias: Math.round(partidas * 0.55), de },
+    resumo: 'Tudo igual ao de sempre: as diferenças que aparecem podem ser só oscilação.',
+    numeros: dele,
+    numerosQueFaltam: null,
+    melhorArma,
+    mira: miraDele,
+    mapas,
+    explicacoes: explicacoes.slice(0, numeros.length),
+    ...mudancas,
+  };
+}
+
+const ultimas20 = (): Corte =>
+  corte(20, '2026-12-11T20:40:00-03:00', {
+    resumo: 'Melhorou: ADR e ACS. Piorou: HS%. O resto está igual ao de sempre.',
+    numeros: NAS_ULTIMAS_20,
+    explicacoes: explicacoes.slice(0, numeros.length).map(e =>
+      e.id === 'adr'
+        ? {
+            ...e,
+            exemplo: 'Com 168, em cada round você tira 168 de vida: pouco mais que um inimigo com o colete cheio.',
+          }
+        : e,
+    ),
+    melhorArma: poucosDuelos,
+    mira: {
+      elo: 'Platinum 3',
+      armas: [
+        mira('Vandal', 19.4, 27.2, [-13.1, -2.6], 171, 'fraco'),
+        mira('Phantom', 18.8, 23.5, [-11.9, 2.7], 52, 'incerto'),
+      ],
+      faltam: 'Sem taxa de Guardian e Sheriff: faltam partidas. São precisas 10 com kill de cada arma.',
+    },
+    mapas: {
+      melhor: null,
+      pior: null,
+      faltam: 'Para dizer o melhor e o pior mapa, faltam partidas: são precisas 10 em pelo menos dois mapas.',
+      lista: [
+        { mapa: 'Haven', vitorias: 4, derrotas: 1, empates: 0 },
+        { mapa: 'Ascent', vitorias: 4, derrotas: 3, empates: 0 },
+        { mapa: 'Split', vitorias: 2, derrotas: 2, empates: 0 },
+        { mapa: 'Sunset', vitorias: 1, derrotas: 3, empates: 0 },
+      ],
+    },
+  });
+
+const NOTA_DO_FILTRO =
+  'Vale daqui para baixo: números, armas, mira e mapas. Os conselhos usam sempre todas as suas partidas.';
+
 export const completo: Relatorio = {
-  versao: 2,
+  versao: 3,
   amostra: {
     partidas: 180,
     rounds: 3874,
@@ -440,7 +537,11 @@ export const completo: Relatorio = {
   mira: miraDele,
   mapas,
   explicacoes,
+  // Preenchido abaixo: os cortes partem deste mesmo relatório.
+  filtro: { nota: NOTA_DO_FILTRO, cortes: [] },
 };
+
+completo.filtro.cortes = [corte(100, '2026-11-08T19:55:00-03:00'), corte(50, '2026-11-29T21:10:00-03:00'), ultimas20()];
 
 export const semDefeito: Relatorio = {
   ...completo,
@@ -474,7 +575,11 @@ export const parcial: Relatorio = {
   }),
   melhorArma: poucosDuelos,
   mira: { ...miraDele, armas: [] },
-  mapas: { lista: [], melhor: null, pior: null },
+  mapas: { lista: [], melhor: null, pior: null, faltam: null },
+  filtro: {
+    nota: NOTA_DO_FILTRO.replace('Os conselhos', 'Os pontos fortes'),
+    cortes: completo.filtro.cortes.filter(c => c.partidas < 60),
+  },
 };
 
 export const poucas: Relatorio = {
@@ -524,10 +629,12 @@ export const poucas: Relatorio = {
       mira('Vandal', 27.3, 26.8, [-4.4, 5.6], 162, 'incerto'),
       mira('Phantom', 22.6, 23.9, [-7.8, 5.1], 81, 'incerto'),
     ],
+    faltam: null,
   },
   mapas: {
     melhor: null,
     pior: null,
+    faltam: null,
     lista: [
       { mapa: 'Haven', vitorias: 5, derrotas: 2, empates: 0 },
       { mapa: 'Ascent', vitorias: 4, derrotas: 3, empates: 0 },
@@ -535,4 +642,5 @@ export const poucas: Relatorio = {
       { mapa: 'Sunset', vitorias: 1, derrotas: 3, empates: 0 },
     ],
   },
+  filtro: { ...parcial.filtro, cortes: parcial.filtro.cortes.filter(c => c.partidas < 24) },
 };

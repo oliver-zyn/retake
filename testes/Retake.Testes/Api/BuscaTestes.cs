@@ -1,3 +1,4 @@
+using Retake.Analise.Conselhos;
 using Retake.Api.Jogadores;
 using Retake.Testes.Conselhos;
 
@@ -66,6 +67,23 @@ public class BuscaTestes
 
         Assert.Equal("semRelatorio", resposta.Situacao);
         Assert.Equal(partidas, resposta.Ler<int>("consulta.partidas"));
+    }
+
+    [Fact]
+    public async Task Os_cortes_ja_vem_no_painel_e_ve_los_nao_consulta_a_fonte_nem_refaz_a_conta()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.Criar("Fulano de Tal#BR1", 60);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim("Fulano de Tal#BR1");
+        var (consultas, prontos) = (servidor.Henrik.Consultas.Count, Prontos());
+
+        var painel = await navegador.Painel("Fulano de Tal#BR1");
+
+        Assert.Equal([50, 20], painel.Ler<Filtro>("consulta.relatorio.filtro").Cortes.Select(c => c.Partidas));
+        Assert.Equal((consultas, prontos), (servidor.Henrik.Consultas.Count, Prontos()));
+
+        int Prontos() => servidor.Log.Count(l => l.Contains("Relatório pronto", StringComparison.Ordinal));
     }
 
     [Fact]

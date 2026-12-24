@@ -12,6 +12,15 @@ internal sealed class Serie(int partidas, int lugares)
 {
     private readonly Razao[] _cadaUm = new Razao[partidas * lugares];
 
+    private Serie(Serie inteira, int ultimas)
+        : this(0, inteira.Lugares)
+    {
+        _cadaUm = inteira._cadaUm[^(ultimas * inteira.Lugares)..];
+        Jogador = inteira.Jogador[^ultimas..];
+        Outros = inteira.Outros[^ultimas..];
+        OutrosDoMesmoElo = inteira.OutrosDoMesmoElo[^ultimas..];
+    }
+
     public Razao[] Jogador { get; } = new Razao[partidas];
 
     /// <summary>Os outros nove juntos.</summary>
@@ -19,6 +28,11 @@ internal sealed class Serie(int partidas, int lugares)
 
     /// <summary>Só os outros que estavam no mesmo elo do jogador naquela partida.</summary>
     public Razao[] OutrosDoMesmoElo { get; } = new Razao[partidas];
+
+    private int Lugares => lugares;
+
+    /// <summary>Uma cópia só do fim. Quem pede usa e larga: guardar as de todos os recortes dobraria a memória da análise.</summary>
+    public Serie Ultimas(int quantas) => new(this, quantas);
 
     /// <param name="partida">A posição da partida no histórico.</param>
     /// <param name="lugar">A posição do jogador em <see cref="Partida.Jogadores"/>.</param>

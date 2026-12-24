@@ -20,11 +20,14 @@ internal static class Explicacoes
     /// <param name="banca">De onde saem o saldo e as sessões.</param>
     public static IReadOnlyList<Explicacao> Montar(IReadOnlyList<Numero> numeros, Ponto? primeiro, Banca banca) =>
     [
-        .. numeros.Select(n => DoNumero(n, banca.Custos.RoundsEmDezPartidas / 10)),
+        .. DosNumeros(numeros, banca),
         DoSaldo(banca),
         DaCerteza(primeiro),
         DaSessao(banca.Historico),
     ];
+
+    public static IEnumerable<Explicacao> DosNumeros(IReadOnlyList<Numero> numeros, Banca banca) =>
+        numeros.Select(n => DoNumero(n, banca.Custos.RoundsEmDezPartidas / 10));
 
     private static Explicacao DoNumero(Numero n, double roundsPorPartida)
     {

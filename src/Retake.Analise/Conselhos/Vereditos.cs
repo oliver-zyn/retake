@@ -17,14 +17,32 @@ internal static class Vereditos
     /// <summary>A margem de erro em uma frase, e o que ela tem a ver com o veredito.</summary>
     public static string Detalhe(Sinal sinal, Margem margem, UnidadeNaTela unidade)
     {
-        var pontos = unidade == UnidadeNaTela.Porcento ? " pontos" : "";
-        var faixa = $"A diferença para a média fica entre {ComSinal(margem.De)} e {ComSinal(margem.Ate)}{pontos}";
+        var faixa = $"A diferença para a média fica {Entre(margem, unidade)}";
         return sinal switch
         {
             Sinal.Forte or Sinal.Fraco => $"{faixa}.",
             Sinal.Incerto when margem.SeparaDoAcaso => $"{faixa}. Parece real, mas não passou em todos os testes.",
             _ => $"{faixa}: pode não haver diferença nenhuma.",
         };
+    }
+
+    /// <summary>As últimas partidas contra todas, em palavras.</summary>
+    public static string DeSempre(Sinal sinal) => sinal switch
+    {
+        Sinal.Forte => "Melhorou",
+        Sinal.Fraco => "Piorou",
+        _ => "Igual ao de sempre",
+    };
+
+    public static string DetalheDeSempre(Sinal sinal, Margem margem, UnidadeNaTela unidade)
+    {
+        var faixa = $"A diferença para o de sempre fica {Entre(margem, unidade)}";
+        return sinal == Sinal.Igual ? $"{faixa}: pode ser só oscilação." : $"{faixa}.";
+    }
+
+    private static string Entre(Margem margem, UnidadeNaTela unidade)
+    {
+        return $"entre {ComSinal(margem.De)} e {ComSinal(margem.Ate)}{(unidade == UnidadeNaTela.Porcento ? " pontos" : "")}";
 
         string ComSinal(double valor)
         {
