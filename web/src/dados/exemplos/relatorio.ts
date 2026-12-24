@@ -282,8 +282,8 @@ const numeros: Numero[] = [
   numero('kd', 'K/D', 1.07, 0.99, [0.01, 0.15], 'forte', 'razao'),
   numero('kast', 'KAST', 72.4, 71.4, [-0.4, 2.3], 'incerto', 'porcento'),
   numero('hs', 'HS%', 24.3, 24.6, [-1.7, 1.1], 'igual', 'porcento'),
-  numero('fb', 'FB por round', 11.2, 10.1, [-0.2, 2.4], 'incerto', 'porcento'),
-  numero('fd', 'FD por round', 9.2, 10.3, [-2.1, -0.1], 'forte', 'porcento'),
+  numero('fb', 'FB por round', 0.112, 0.101, [-0.002, 0.024], 'incerto', 'porRound'),
+  numero('fd', 'FD por round', 0.092, 0.107, [-0.024, -0.006], 'forte', 'porRound'),
   numero('trades', 'Trades feitos', 19.6, 17.2, [0.7, 4.2], 'forte', 'porcento'),
 ];
 
@@ -513,8 +513,8 @@ export const poucas: Relatorio = {
     numero('kd', 'K/D', 1.09, 1.0, [-0.11, 0.3], 'incerto', 'razao'),
     numero('kast', 'KAST', 70.6, 71.2, [-5.2, 4.1], 'igual', 'porcento'),
     numero('hs', 'HS%', 25.2, 25.6, [-3.7, 2.9], 'igual', 'porcento'),
-    numero('fb', 'FB por round', 10.7, 10.2, [-2.8, 3.8], 'incerto', 'porcento'),
-    numero('fd', 'FD por round', 11.4, 10.1, [-2.2, 4.9], 'incerto', 'porcento'),
+    numero('fb', 'FB por round', 0.107, 0.102, [-0.028, 0.038], 'incerto', 'porRound'),
+    numero('fd', 'FD por round', 0.114, 0.101, [-0.022, 0.049], 'incerto', 'porRound'),
     numero('trades', 'Trades feitos', 22.8, 16.9, [0.4, 11.6], 'forte', 'porcento'),
   ],
   melhorArma: poucosDuelos,
