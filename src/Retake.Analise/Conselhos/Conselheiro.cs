@@ -102,7 +102,7 @@ public static class Conselheiro
         var fortes = avaliacoes.Where(a =>
             PodeManter(a)
             && (a.Certeza == Certeza.Alta || !soCertezaAlta)
-            && !jaContadas.Contains(a.Candidato.Historia));
+            && (a.Candidato.ValeDosDoisLados || !jaContadas.Contains(a.Candidato.Historia)));
 
         return [.. UmPorHistoria(fortes, aCausaPuxa: false).Take(MaximoAManter)];
     }

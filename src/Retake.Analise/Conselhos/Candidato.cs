@@ -33,6 +33,12 @@ internal sealed record Candidato
     /// <summary>Verdadeiro para a causa provável das outras da mesma história: ela puxa mesmo custando menos.</summary>
     public bool PuxaAHistoria { get; init; }
 
+    /// <summary>
+    /// Verdadeiro quando ir mal numa parte da história e bem em outra são dois achados: perder de perto e ter boa mira. Falso
+    /// quando são o mesmo jeito de jogar, como abrir mais rounds e tomar mais FD.
+    /// </summary>
+    public bool ValeDosDoisLados { get; init; }
+
     public required Metrica Metrica { get; init; }
 
     public Recorte Recorte { get; init; } = Recorte.Geral;

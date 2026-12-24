@@ -13,14 +13,6 @@ internal static class Candidatos
     /// <summary>Com tantas partidas com o agente, falta de prática já não explica ir mal com ele.</summary>
     private const int PartidasDeQuemTemPratica = 30;
 
-    private static readonly Treino DeMira = new(
-        "15 minutos de mira antes da ranked",
-        "5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM sem spray: um ou dois tiros e reposiciona.");
-
-    private static readonly Treino DeTrade = new(
-        "10 minutos de trade no Team Deathmatch",
-        "Escolha um aliado e fique a um passo dele a partida toda. Ele trocou tiro, você mira em quem atirou nele.");
-
     public static IReadOnlyList<Candidato> Para(Historico historico) =>
     [
         PrimeiraDaSessao,
@@ -44,11 +36,20 @@ internal static class Candidatos
         TradeRecebido,
         MorteIsolada,
         DueloA("perto", "de perto, até 10 m", Metricas.DueloPerto, "De perto, entre com a mira já no canto",
-            "A mira chega depois do inimigo: você corre com ela baixa ou no meio do nada."),
+            "Você entra correndo ou abre dois ângulos de uma vez, e o inimigo atira primeiro.",
+            new Treino(
+                "15 minutos de entrada de canto",
+                "10 minutos numa partida personalizada, entrando em cada site com a mira já no canto, um ângulo por vez. Depois 5 minutos de DM só de perto: pare, spray curto e reposiciona.")),
         DueloA("medio", "a média distância, de 10 a 25 m", Metricas.DueloMedio, "A média distância, pare antes de atirar",
-            "Você atira ainda andando, e o primeiro tiro sai torto."),
+            "Você começa a atirar antes de parar de andar.",
+            new Treino(
+                "15 minutos de parar e atirar",
+                "5 minutos de bots no range andando de lado: pare e só então atire. Depois 10 minutos de DM com rajadas de dois ou três tiros, sempre parado.")),
         DueloA("longe", "de longe, a mais de 25 m", Metricas.DueloLonge, "De longe, atire de um em um e saia",
-            "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro."),
+            "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro.",
+            new Treino(
+                "15 minutos de duelo de longe",
+                "5 minutos de bots no range, na maior distância, um tiro por vez. Depois 10 minutos de DM só em ângulo longo: um ou dois tiros e volte para trás da parede.")),
         PosPlant,
         Retake,
         Clutch,
@@ -114,7 +115,9 @@ internal static class Candidatos
             $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
             "o trade que você não faz",
             "Você está perto, mas olhando para outro lado, ou recua quando o aliado cai.",
-            DeTrade),
+            new Treino(
+                "10 minutos de trade no Team Deathmatch",
+                "Escolha um aliado e fique a um passo dele a partida toda. Ele trocou tiro, você mira em quem atirou nele.")),
         Forte = f => new Elogio(
             "Continue entrando junto para fazer o trade",
             $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
@@ -134,7 +137,9 @@ internal static class Candidatos
             $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
             "a morte sem trade",
             "Você briga onde o time não enxerga, ou antes de ele chegar.",
-            DeTrade),
+            new Treino(
+                "10 minutos de peek em dupla no Team Deathmatch",
+                "Só dê peek com um aliado olhando o mesmo ângulo que você. Ninguém olhando, espere ou mude de lugar.")),
         Forte = f => new Elogio(
             "Continue brigando onde o time alcança",
             $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
@@ -156,7 +161,9 @@ internal static class Candidatos
             $"Em {f.Valor} das suas mortes o aliado mais perto estava a 25 m ou mais. Com os mesmos agentes, o normal é {f.Referencia}.",
             "a morte longe do time",
             "Lurk ou rotação longa demais: quando o duelo começa, ninguém chega a tempo.",
-            DeTrade),
+            new Treino(
+                "10 minutos de minimapa no Team Deathmatch",
+                "Antes de cada duelo, olhe o minimapa. Sem aliado perto, recue até ter um e só então brigue.")),
         Forte = f => new Elogio(
             "Continue jogando perto do time",
             $"Só {f.Valor} das suas mortes são a 25 m ou mais de um aliado. Com os mesmos agentes, o normal é {f.Referencia}.",
@@ -413,11 +420,12 @@ internal static class Candidatos
             $"a FB {No(lado)}"),
     };
 
-    private static Candidato DueloA(string id, string distancia, Metrica metrica, string titulo, string palpite) => new()
+    private static Candidato DueloA(string id, string distancia, Metrica metrica, string titulo, string palpite, Treino treino) => new()
     {
         Id = "duelo-" + id,
         Nome = $"Duelos ganhos {distancia}",
         Historia = Duelo,
+        ValeDosDoisLados = true,
         Metrica = metrica,
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(metrica, Recorte.Geral) * c.Duelo,
@@ -433,7 +441,7 @@ internal static class Candidatos
             $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",
             $"o duelo {distancia}",
             palpite,
-            DeMira),
+            treino),
         Forte = f => new Elogio(
             $"Procure o duelo {distancia}",
             $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",
@@ -446,6 +454,7 @@ internal static class Candidatos
         Nome = $"HS% de {arma}",
         Historia = Duelo,
         PuxaAHistoria = true,
+        ValeDosDoisLados = true,
         Metrica = Metricas.HeadshotsPorArma[arma],
         Regua = Regua.MesmoElo,
         Peso = c => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro),
@@ -456,7 +465,9 @@ internal static class Candidatos
             $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",
             $"a mira com a {arma}",
             "A mira anda baixa entre um duelo e outro, e o primeiro tiro sai no peito.",
-            DeMira with { Frase = $"5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM só de {arma}, sem spray: um ou dois tiros e reposiciona." }),
+            new Treino(
+                "15 minutos de mira antes da ranked",
+                $"5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM só de {arma}, sem spray: um ou dois tiros e reposiciona.")),
         Forte = f => new Elogio(
             $"Compre a {arma} sempre que der",
             $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",
