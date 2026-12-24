@@ -20,7 +20,10 @@ internal sealed partial class Buscador(
     /// <summary>Uma falha solta não quer dizer nada. Só com estas seguidas a tela fala em fonte fora do ar.</summary>
     private const int FalhasParaAvisar = 3;
 
-    /// <summary>Umas meia hora de tentativas. Depois disso, só a próxima visita faz tentar de novo.</summary>
+    /// <summary>
+    /// Umas meia hora de tentativas. Depois disso, só a próxima visita faz tentar de novo. A busca de um nick novo existe só
+    /// na fila: ela continua enquanto alguém a acompanha.
+    /// </summary>
     private const int MaximoDeFalhas = 13;
 
     /// <summary>De quanto em quanto tempo confirmar que o nick ainda é da mesma conta.</summary>
@@ -28,6 +31,9 @@ internal sealed partial class Buscador(
 
     private static readonly TimeSpan PrimeiraPausa = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan MaiorPausa = TimeSpan.FromMinutes(5);
+
+    /// <summary>A tela pergunta a cada 45 segundos, e uma aba no fundo, a cada minuto.</summary>
+    private static readonly TimeSpan SemNinguemOlhando = TimeSpan.FromMinutes(10);
 
     /// <summary>Os nicks que a fonte disse não existir, e até quando acreditar nisso.</summary>
     public SemConta SemConta { get; } = new(relogio);
@@ -223,13 +229,14 @@ internal sealed partial class Buscador(
                 jogador.ForaDesde ??= busca.FalhaDesde;
         }
 
-        if (busca.Falhas >= MaximoDeFalhas)
+        var acompanhada = busca.Jogador is null && busca.VistaDesde(agora - SemNinguemOlhando);
+        if (busca.Falhas >= MaximoDeFalhas && !acompanhada)
         {
             fila.Tirar(busca);
             return;
         }
 
-        var pausa = PrimeiraPausa * Math.Pow(2, busca.Falhas - 1);
+        var pausa = PrimeiraPausa * Math.Pow(2, Math.Min(busca.Falhas, MaximoDeFalhas) - 1);
         busca.NaoAntesDe = agora + (pausa < MaiorPausa ? pausa : MaiorPausa);
         fila.Devolver(busca);
     }

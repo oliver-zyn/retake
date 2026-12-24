@@ -71,7 +71,7 @@ internal sealed class Atendimento(
         if (registro.Achar(nick, out var jogador))
             return Montar(jogador, navegador);
 
-        if (fila.De(nick) is { } busca && busca.AutorizadaPor(navegador))
+        if (fila.De(nick) is { } busca && busca.Consultar(navegador, relogio.GetUtcNow()))
         {
             return new Painel(
                 busca.ForaDesde is { } desde
@@ -145,7 +145,9 @@ internal sealed class Atendimento(
     /// <returns>Verdadeiro quando não sobrou nada deste navegador em jogador nenhum.</returns>
     public bool Apagar(Nick nick, string navegador)
     {
-        fila.De(nick)?.Desautorizar(navegador);
+        if (fila.De(nick) is { } pedida && pedida.Desautorizar(navegador))
+            fila.Tirar(pedida);
+
         if (registro.Achar(nick, out var jogador))
         {
             if (!jogador.Ficha.AutorizadaPor(navegador))

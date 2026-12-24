@@ -6,7 +6,10 @@ namespace Retake.Api.Jogadores;
 internal sealed class Busca(Nick nick, Acompanhado? jogador)
 {
     private readonly Dictionary<string, DateTimeOffset> _autorizacoes = [];
-    private bool _decidida;
+    private DateTimeOffset _vistaEm;
+
+    /// <summary>Já se sabe de quem é o nick, ou desistiram: ninguém mais entra nesta busca.</summary>
+    private bool _fechada;
 
     public Nick Nick { get; } = nick;
 
@@ -36,35 +39,55 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
 
     public DateTimeOffset NaoAntesDe { get; set; }
 
-    /// <returns>Falso quando já se sabe de quem é o nick: a autorização agora é com a ficha do jogador.</returns>
+    /// <returns>Falso quando não dá mais para entrar nesta busca: ou o jogador já tem ficha, ou é preciso outra.</returns>
     public bool Autorizar(string navegador, DateTimeOffset agora)
     {
         lock (_autorizacoes)
         {
-            if (!_decidida)
-                _autorizacoes[navegador] = agora;
+            if (_fechada)
+                return false;
 
-            return !_decidida;
+            _autorizacoes[navegador] = _vistaEm = agora;
+            return true;
         }
     }
 
-    public bool AutorizadaPor(string navegador)
+    /// <summary>Um navegador quer saber da busca.</summary>
+    /// <returns>Falso quando não foi ele que a pediu.</returns>
+    public bool Consultar(string navegador, DateTimeOffset agora)
     {
         lock (_autorizacoes)
-            return _autorizacoes.ContainsKey(navegador);
+        {
+            if (!_autorizacoes.ContainsKey(navegador))
+                return false;
+
+            _vistaEm = agora;
+            return true;
+        }
+    }
+
+    /// <summary>Verdadeiro quando alguém que a pediu quis saber dela depois desta hora.</summary>
+    public bool VistaDesde(DateTimeOffset quando)
+    {
+        lock (_autorizacoes)
+            return _vistaEm >= quando;
     }
 
     /// <summary>Desiste da busca se ninguém mais a pediu.</summary>
-    public void Desautorizar(string navegador)
+    /// <returns>Verdadeiro quando desistiu: ela não tem mais o que fazer na fila.</returns>
+    public bool Desautorizar(string navegador)
     {
         lock (_autorizacoes)
         {
             _autorizacoes.Remove(navegador);
-            if (_decidida || _autorizacoes.Count > 0)
-                return;
+            if (_fechada || _autorizacoes.Count > 0)
+                return false;
+
+            _fechada = true;
         }
 
         Desistencia.Cancel();
+        return true;
     }
 
     /// <summary>
@@ -75,9 +98,13 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
     {
         lock (_autorizacoes)
         {
+            // Desistiram enquanto a resposta chegava
+            if (_fechada)
+                throw new OperationCanceledException();
+
             Jogador = registrar(_autorizacoes);
             Retomada = EstavaNoMeio(Jogador);
-            _decidida = true;
+            _fechada = true;
         }
 
         Respondida.TrySetResult();

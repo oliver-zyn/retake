@@ -1,4 +1,5 @@
 using System.Net;
+using Retake.Api.Jogadores;
 
 namespace Retake.Testes.Api;
 
@@ -93,6 +94,11 @@ public class FonteForaTestes
         Assert.Equal(antes.Consulta["relatorio"]!.ToJsonString(), depois.Consulta!["relatorio"]!.ToJsonString());
         Assert.Equal(antes.Ler<DateTimeOffset>("consulta.atualizacao.em"), depois.Ler<DateTimeOffset>("consulta.atualizacao.em"));
 
+        // O aviso some quando ela volta
+        servidor.Henrik.ForaDoAr = false;
+        await servidor.Relogio.Correr(
+            navegador.Esperar(Fulano, r => r.Consulta?["atualizacao"] is { } a && a["foraDesde"] is null), segundosPorPasso: 1);
+
         // Também depois de reiniciar
         await servidor.Desligar();
         await servidor.Ligar();
@@ -141,5 +147,44 @@ public class FonteForaTestes
         var recusa = await navegador.Analisar(Beltrano);
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "buscaDesligada"), (recusa.Codigo, recusa.Erro));
         Assert.Equal(antes, servidor.Henrik.Consultas.Count);
+    }
+
+    [Fact]
+    public async Task Fonte_fora_por_horas_continua_explicada_a_quem_e_novo_e_a_busca_anda_quando_ela_volta()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 3);
+        servidor.Henrik.ForaDoAr = true;
+        var navegador = servidor.Navegador();
+        await servidor.Relogio.Correr(navegador.Analisar(Fulano), segundosPorPasso: 1);
+        await servidor.Relogio.Correr(navegador.Esperar(Fulano, r => r.Situacao == "foraDoAr"), segundosPorPasso: 1);
+
+        // Umas quatro horas, com a tela perguntando a cada 45 segundos
+        var comeco = servidor.Relogio.GetUtcNow();
+        while (servidor.Henrik.Consultas.Count < 60)
+        {
+            servidor.Relogio.Pular(TimeSpan.FromSeconds(45));
+            var resposta = await navegador.Painel(Fulano);
+            Assert.True(resposta.Situacao == "foraDoAr", $"{servidor.Relogio.GetUtcNow() - comeco}: {resposta.Texto}");
+        }
+
+        servidor.Henrik.ForaDoAr = false;
+        Assert.Equal("semRelatorio", (await servidor.Relogio.Correr(navegador.EsperarPronto(Fulano), segundosPorPasso: 1)).Situacao);
+    }
+
+    [Fact]
+    public async Task Com_a_fonte_fora_quem_fechou_a_pagina_deixa_o_lugar_na_fila()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.ForaDoAr = true;
+        await servidor.Relogio.Correr(servidor.Navegador().Analisar(Fulano), segundosPorPasso: 1);
+
+        await Espera.Ate(
+            () =>
+            {
+                servidor.Relogio.Pular(TimeSpan.FromSeconds(30));
+                return servidor.Servico<Fila>().Quantas == 0;
+            },
+            "a busca que ninguém mais olha sair da fila");
     }
 }
