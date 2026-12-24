@@ -15,7 +15,7 @@ const buscando = (baixadas: number, ate: Relatorio | null): Painel => ({
 });
 
 const foraDoAr = (salvo: Extract<Consulta, { situacao: 'foraDoAr' }>['salvo']): Painel => ({
-  consulta: { situacao: 'foraDoAr', desde: '2026-12-20T21:40:00-03:00', salvo },
+  consulta: { situacao: 'foraDoAr', desde: new Date(Date.now() - 2 * 3_600_000).toISOString(), salvo },
   meta: null,
 });
 

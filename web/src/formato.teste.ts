@@ -3,6 +3,7 @@ import {
   alvo,
   contagem,
   deQuando,
+  desdeQuando,
   dia,
   diferenca,
   duracao,
@@ -73,7 +74,14 @@ it('conta os dias pelo calendário, não por 24 horas', () => {
   const agora = new Date('2026-12-21T00:30:00-03:00');
   expect(deQuando('2026-12-21T00:05:00-03:00', agora)).toBe('de hoje');
   expect(deQuando('2026-12-20T23:50:00-03:00', agora)).toBe('de ontem');
-  expect(deQuando('2026-12-18T23:50:00-03:00', agora)).toBe('de 18/12');
+  expect(deQuando('2026-12-19T23:50:00-03:00', agora)).toBe('de 19/12');
+});
+
+it('a hora vem com o dia quando não é de hoje', () => {
+  const agora = new Date('2026-12-21T00:30:00-03:00');
+  expect(desdeQuando('2026-12-21T00:05:00-03:00', agora)).toBe('as 00:05');
+  expect(desdeQuando('2026-12-20T21:40:00-03:00', agora)).toBe('ontem, às 21:40');
+  expect(desdeQuando('2026-12-19T21:40:00-03:00', agora)).toBe('19/12, às 21:40');
 });
 
 it('resume a faixa de elo', () => {

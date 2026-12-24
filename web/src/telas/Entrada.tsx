@@ -12,11 +12,13 @@ interface Props {
   /** Conta que a busca não achou, quando se chega aqui por causa disso. */
   naoEncontrada: Conta | null;
   apagou: boolean;
+  /** Há um envio ou um pedido de apagar em andamento. */
+  ocupado: boolean;
   aoAnalisar: (conta: Conta) => Promise<Painel>;
   aoComecar: () => void;
 }
 
-export function Entrada({ conta, naoEncontrada, apagou, aoAnalisar, aoComecar }: Props) {
+export function Entrada({ conta, naoEncontrada, apagou, ocupado, aoAnalisar, aoComecar }: Props) {
   const [nick, setNick] = useState(naoEncontrada ?? conta ?? '');
   const [aceite, setAceite] = useState(naoEncontrada !== null);
   const [semConta, setSemConta] = useState(naoEncontrada);
@@ -28,7 +30,7 @@ export function Entrada({ conta, naoEncontrada, apagou, aoAnalisar, aoComecar }:
 
   async function enviar(evento: SyntheticEvent) {
     evento.preventDefault();
-    if (envio === 'enviando') return;
+    if (ocupado) return;
     const lida = lerConta(nick);
     setErroDoNick('erro' in lida ? lida.erro : null);
     setErroDoAceite(!aceite);
@@ -110,7 +112,7 @@ export function Entrada({ conta, naoEncontrada, apagou, aoAnalisar, aoComecar }:
           <Erro id="erro-aceite">
             {erroDoAceite && 'Marque a autorização para continuar. Sem ela, o Retake não busca nada.'}
           </Erro>
-          <Botao type="submit" tipo="sobreVermelho" largo disabled={envio === 'enviando'}>
+          <Botao type="submit" tipo="sobreVermelho" largo disabled={ocupado}>
             {envio === 'enviando' ? 'Procurando…' : semConta ? 'Buscar de novo' : 'Analisar minhas partidas'}
           </Botao>
           <Erro id="erro-envio">

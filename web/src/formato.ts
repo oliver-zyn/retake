@@ -69,9 +69,19 @@ export function periodo(de: string, ate: string): string {
 
 const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
+const diasAtras = (iso: string, agora: Date) =>
+  Math.round((inicioDoDia(agora) - inicioDoDia(new Date(iso))) / 86_400_000);
+
+/** "as 21:40", "ontem, às 21:40" ou "20/12, às 21:40", para vir depois de "desde". */
+export function desdeQuando(iso: string, agora = new Date()): string {
+  const dias = diasAtras(iso, agora);
+  if (dias === 0) return `as ${hora(iso)}`;
+  return `${dias === 1 ? 'ontem' : dia(iso)}, às ${hora(iso)}`;
+}
+
 /** "de hoje", "de ontem" ou "de 21/12". */
 export function deQuando(iso: string, agora = new Date()): string {
-  const dias = Math.round((inicioDoDia(agora) - inicioDoDia(new Date(iso))) / 86_400_000);
+  const dias = diasAtras(iso, agora);
   if (dias === 0) return 'de hoje';
   return dias === 1 ? 'de ontem' : `de ${dia(iso)}`;
 }

@@ -48,6 +48,7 @@ export function App({ fonte }: { fonte: Fonte }) {
           <Entrada
             key={`${conta} ${naoEncontrada}`}
             {...{ conta, naoEncontrada, apagou }}
+            ocupado={retake.ocupado !== null}
             aoAnalisar={nova => {
               setApagou(false);
               return retake.analisar(nova);
@@ -85,7 +86,7 @@ export function App({ fonte }: { fonte: Fonte }) {
       <main id="conteudo" ref={principal} tabIndex={-1}>
         {tela.conteudo}
       </main>
-      <Rodape conta={naoEncontrada ? null : conta} aoApagar={apagarTudo} />
+      <Rodape conta={conta} ocupado={retake.ocupado !== null} aoApagar={apagarTudo} />
     </>
   );
 }
@@ -115,7 +116,15 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
     return falhou
       ? {
           titulo: 'Sem resposta',
-          conteudo: <ForaDoAr desde={null} salvo={null} aoTentar={retake.consultar} aoAbrir={retake.abrirRelatorio} />,
+          conteudo: (
+            <ForaDoAr
+              desde={null}
+              salvo={null}
+              respostas={retake.respostas}
+              aoTentar={retake.consultar}
+              aoAbrir={retake.abrirRelatorio}
+            />
+          ),
         }
       : { titulo: ABRINDO, conteudo: <p className="dentro abertura lead">Abrindo seu relatório…</p> };
   }
@@ -181,6 +190,7 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
           <ForaDoAr
             desde={consulta.desde}
             salvo={consulta.salvo}
+            respostas={retake.respostas}
             aoTentar={retake.consultar}
             aoAbrir={retake.abrirRelatorio}
           />

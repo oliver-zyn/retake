@@ -5,7 +5,7 @@ import { App } from './App';
 import type { Consulta, Evolucao, Fonte, Painel, Relatorio } from './dados';
 import { abrir } from './dados/exemplos/estados';
 import { evolucao } from './dados/exemplos/evolucao';
-import { completo, manter, poucas, semDefeito } from './dados/exemplos/relatorio';
+import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
 
 const pronta = (relatorio: Relatorio): Consulta => ({ situacao: 'pronta', relatorio });
 
@@ -160,6 +160,12 @@ describe('relatório', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '24');
   });
 
+  it('sem nenhuma partida, não fala em semana ruim nem em partidas guardadas', async () => {
+    await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 0 }));
+    expect(screen.getByText(/Não achamos nenhuma ranked/)).toBeVisible();
+    expect(screen.queryByText(/semana ruim|ficam guardadas/)).not.toBeInTheDocument();
+  });
+
   it('com menos de 20 partidas, só diz quanto falta', async () => {
     await abrirEm('/relatorio', fonteCom({ situacao: 'semRelatorio', partidas: 11 }));
     expect(screen.getByText(/Faltam 89 partidas/)).toBeVisible();
@@ -183,6 +189,31 @@ describe('mapas e mira', () => {
     const mapas = secao('Mapas');
     expect(mapas.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
     expect(mapas.getByText(/Ainda não dá para dizer/)).toBeVisible();
+  });
+
+  it('a barra de cada mapa é proporcional às partidas e ao placar', async () => {
+    const lista = [
+      { mapa: 'Ascent', vitorias: 6, derrotas: 3, empates: 1 },
+      { mapa: 'Sunset', vitorias: 1, derrotas: 4, empates: 0 },
+    ];
+    await abrirEm('/relatorio', fonteCom(pronta({ ...completo, mapas: { lista, melhor: null, pior: null } })));
+    const barras = secao('Mapas')
+      .getAllByRole('listitem')
+      .map(li => li.querySelector<HTMLElement>('.barra'));
+    expect(barras.map(b => b?.style.width)).toEqual(['100%', '50%']);
+    expect(
+      barras.map(b => [...(b?.children ?? [])].map(i => [i.className, (i as HTMLElement).style.flexGrow])),
+    ).toEqual([
+      [
+        ['vitorias', '6'],
+        ['derrotas', '3'],
+        ['empates', '1'],
+      ],
+      [
+        ['vitorias', '1'],
+        ['derrotas', '4'],
+      ],
+    ]);
   });
 
   it('compara cada arma com a média e diz a amostra', async () => {
@@ -224,6 +255,37 @@ describe('prova de um ponto', () => {
     expect(screen.getByText('61,5%')).toBeVisible();
     expect(screen.getByText(/de −6,1 a \+0,8/)).toBeVisible();
     expect(titulos()).toEqual(['Pós-plant: fique de olho', 'Tentamos derrubar']);
+  });
+
+  it('gráfico sem barras vale o mesmo que sem gráfico', async () => {
+    const grafico = { titulo: 'Vazio', legenda: 'Vazio', unidade: 'saldo' as const, barras: [] };
+    const relatorio = { ...completo, consertar: [{ ...primeiraDaSessao, apoio: [], grafico }] };
+    await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(relatorio)));
+    const prova = within(screen.getByRole('region', { name: 'A prova' }));
+    expect(prova.getByText('+0,4')).toBeVisible();
+    expect(prova.getByText('+3,0')).toBeVisible();
+    expect(prova.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
+  it('mostra a linha da meta e os números de apoio', async () => {
+    await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
+    const prova = within(screen.getByRole('region', { name: 'A prova' }));
+    expect(prova.getByText('meta +2')).toBeVisible();
+    expect(prova.getByText('46,6%')).toBeVisible();
+    expect(prova.getByText('54,1%')).toBeVisible();
+    expect(prova.getByText(/27 de 58 na primeira/)).toBeVisible();
+  });
+
+  it('diz por que a certeza não é maior e o que não resistiu', async () => {
+    await abrirEm('/ponto/agente-yoru', fonteCom(pronta(completo)));
+    expect(screen.getByText(/o pior de 7 sempre parece ruim/)).toBeVisible();
+    const tentativas = within(screen.getByRole('region', { name: 'Tentamos derrubar' })).getAllByRole('listitem');
+    expect(tentativas.map(li => li.textContent?.split('.')[0])).toEqual(['Resistiu', 'Resistiu', 'Não resistiu']);
+  });
+
+  it('assumir outra meta avisa qual ela troca', async () => {
+    await abrirEm('/ponto/agente-yoru', fonteCom(pronta(completo), { meta: evolucao }));
+    expect(screen.getByText('Troca a meta atual, “Aqueça antes da primeira”. É uma por vez.')).toBeVisible();
   });
 
   it('todo ponto do relatório abre', async () => {
@@ -353,6 +415,7 @@ describe('busca e falhas', () => {
   });
 
   it('com a API fora, tenta sozinho em 45 s e abre o relatório salvo', async () => {
+    vi.setSystemTime('2026-12-20T22:00:00-03:00');
     const fora: Consulta = {
       situacao: 'foraDoAr',
       desde: '2026-12-20T21:40:00-03:00',
@@ -369,6 +432,25 @@ describe('busca e falhas', () => {
     await clicar.click(screen.getByRole('button', { name: 'Abrir o relatório de ontem' }));
     expect(titulos()[0]).toBe('Aqueça antes da primeira');
     expect(screen.getByText(/Relatório salvo/)).toBeVisible();
+  });
+
+  it('com o relatório salvo aberto, continua tentando e só diz que buscou se buscou', async () => {
+    const agora = new Date().toISOString();
+    const fonte = fonteCom({ situacao: 'foraDoAr', desde: agora, salvo: { em: agora, relatorio: poucas } });
+    await abrirEm('/relatorio', fonte);
+    const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await clicar.click(screen.getByRole('button', { name: 'Abrir o relatório de hoje' }));
+    await clicar.click(screen.getByRole('button', { name: 'Buscar partidas novas' }));
+    await passar(0);
+    expect(screen.getByText('Não deu para buscar agora. Tente de novo.')).toBeVisible();
+    expect(screen.queryByText(/Busca feita/)).not.toBeInTheDocument();
+
+    fonte.responder(pronta(poucas));
+    await passar(45_000);
+    expect(screen.queryByText(/segue fora do ar/)).not.toBeInTheDocument();
+    await clicar.click(screen.getByRole('button', { name: 'Buscar partidas novas' }));
+    await passar(0);
+    expect(screen.getByText('Busca feita: 24 partidas no histórico.')).toBeVisible();
   });
 
   it('se o próprio Retake não responde, avisa e volta sozinho', async () => {
@@ -396,6 +478,28 @@ describe('dados do jogador', () => {
     expect(screen.getByText(/Dados apagados/)).toBeVisible();
     expect(screen.getByLabelText('Seu nick e tag')).toHaveValue('');
     expect(screen.queryByText('Apagar meus dados')).not.toBeInTheDocument();
+  });
+
+  it('quem trocou de nick na Riot ainda consegue apagar', async () => {
+    const fonte = fonteCom({ situacao: 'naoEncontrado' });
+    await abrirEm('/relatorio', fonte);
+    await apagar();
+    expect(fonte.apagarTudo).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Dados apagados/)).toBeVisible();
+  });
+
+  it('não apaga no meio de um envio, que traria a conta de volta', async () => {
+    const fonte = fonteCom(pronta(completo));
+    let soltar: (painel: Painel) => void = () => {};
+    fonte.analisar.mockImplementation(() => new Promise(resolver => (soltar = resolver)));
+    await abrirEm('/', fonte);
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Analisar minhas partidas' }));
+    await apagar();
+    expect(fonte.apagarTudo).not.toHaveBeenCalled();
+    await act(async () => soltar({ consulta: pronta(completo), meta: null }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar tudo de Exemplo#0000' }));
+    expect(screen.getByText(/Dados apagados/)).toBeVisible();
   });
 
   it('se não apagou, não diz que apagou', async () => {

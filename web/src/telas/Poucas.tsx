@@ -16,7 +16,7 @@ interface Props {
   jogadas: number;
   /** Nulo com menos de 20 partidas. */
   relatorio: Relatorio | null;
-  /** Falso quando não houve resposta. */
+  /** Falso quando não deu para consultar as partidas. */
   aoBuscar: () => Promise<boolean>;
 }
 
@@ -34,8 +34,9 @@ export function Poucas({ jogadas, relatorio, aoBuscar }: Props) {
       <div className="dentro abertura">
         <Titulo>Ainda não dá para dar conselho</Titulo>
         <p className="lead respiro">
-          Você tem {jogadas} ranked no histórico, e conselho pede perto de {PARA_CONSELHO}. Com {jogadas}, uma semana
-          ruim parece defeito. {faltam === 1 ? 'Falta' : 'Faltam'} {partidas(faltam)}; estas ficam guardadas.
+          {jogadas === 0
+            ? `Não achamos nenhuma ranked no seu histórico. Conselho pede perto de ${PARA_CONSELHO}: jogue as primeiras e volte aqui.`
+            : `Você tem ${jogadas} ranked no histórico, e conselho pede perto de ${PARA_CONSELHO}. Com ${jogadas}, uma semana ruim parece defeito. ${faltam === 1 ? 'Falta' : 'Faltam'} ${partidas(faltam)}; estas ficam guardadas.`}
         </p>
         <p className="apoio respiro">
           {relatorio?.resumo ?? `Com ${PARA_NUMEROS} partidas aparecem os primeiros números.`}
@@ -46,7 +47,7 @@ export function Poucas({ jogadas, relatorio, aoBuscar }: Props) {
           </Botao>
           <p role="status">
             {busca === 'feita' && `Busca feita: ${partidas(jogadas)} no histórico.`}
-            {busca === 'falhou' && 'O Retake não respondeu. Tente de novo.'}
+            {busca === 'falhou' && 'Não deu para buscar agora. Tente de novo.'}
           </p>
         </div>
         <Trilha rotulo="Partidas para o primeiro conselho" valor={jogadas} maximo={PARA_CONSELHO} />

@@ -21,7 +21,6 @@ const cabeEmPe = (barras: Dados['barras']) =>
 
 export function Grafico({ grafico, modo, meta = null, sobreVermelho = false }: Props) {
   const { titulo, legenda, unidade, barras } = grafico;
-  if (barras.length === 0) return null;
 
   const Forma = cabeEmPe(barras) ? Colunas : Deitadas;
   const textos = barras.map(b => ({
