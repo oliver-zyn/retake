@@ -30,14 +30,16 @@ public class SimulacaoTestes
         Assert.Equal((id, Certeza.Alta, Sinal.Fraco), PrimeiroDe(relatorio));
     }
 
-    [Fact]
-    public void Sem_defeito_quase_nunca_ha_conselho_de_certeza_alta()
+    [Theory]
+    [InlineData("Jett", "Neon", "Phoenix", "Clove", "Chamber")]
+    [InlineData("Jett", "Neon")] // com poucos agentes, a régua de quem joga igual é curta e varia mais
+    public void Sem_defeito_quase_nunca_ha_conselho_de_certeza_alta(params string[] agentes)
     {
         const int historicos = 200;
         var comConselho = Enumerable.Range(0, historicos)
             .AsParallel()
             .Count(i => Conselheiro
-                .Relatar(Simulador.Historico(1000 + i, partidas: 100), TimeZoneInfo.Utc)
+                .Relatar(Simulador.Historico(1000 + i, partidas: 100, new Perfil { Agentes = agentes }), TimeZoneInfo.Utc)
                 .Consertar.Any(p => p.Certeza == Certeza.Alta));
 
         Assert.InRange(comConselho, 0, historicos * 5 / 100);

@@ -9,12 +9,17 @@ internal sealed class Embaralhamento(Historico historico)
     private const int Semente = 11;
 
     /// <summary>
-    /// Em cada partida, um dos dez é sorteado para fazer o papel do jogador. Se ele joga como os outros, trocar quem é
-    /// quem não muda nada.
+    /// Outro faz o papel do jogador, sorteado entre aqueles com quem a régua o compara. Se ele joga como os outros, trocar
+    /// quem é quem não muda nada.
     /// </summary>
-    public double ChanceTrocandoOJogador(Serie serie, Regua regua, int vezes)
+    public double ChanceTrocandoOJogador(Serie serie, Regua regua, int vezes) => regua == Regua.Agente
+        ? ChanceTrocandoComQuemJogaIgual(serie, vezes)
+        : ChanceTrocandoNaPartida(serie, regua == Regua.MesmoElo, vezes);
+
+    /// <summary>Em cada partida, sorteia um dos dez.</summary>
+    private double ChanceTrocandoNaPartida(Serie serie, bool soMesmoElo, int vezes)
     {
-        var conta = regua == Regua.Agente ? ContaPorAgente(serie) : ContaNaPartida(serie, regua == Regua.MesmoElo);
+        var conta = ContaNaPartida(serie, soMesmoElo);
         var observada = conta([.. historico.Partidas.Select(p => p.Lugar)]);
 
         var acaso = new Random(Semente);
@@ -124,78 +129,85 @@ internal sealed class Embaralhamento(Historico historico)
         };
     }
 
-    private Func<int[], double> ContaPorAgente(Serie serie)
+    /// <summary>
+    /// Junta o que ele e os outros fizeram com cada agente e sorteia quais dessas atuações são as dele. O agente não muda:
+    /// quem joga sempre com o mesmo tem uma régua mais curta, e o acaso dela é maior.
+    /// </summary>
+    private double ChanceTrocandoComQuemJogaIgual(Serie serie, int vezes)
     {
-        var lugares = historico.Lugares;
-        var grupos = new Dictionary<object, int>();
-        var agenteDe = new int[historico.Partidas.Count * lugares];
-        var funcaoDe = new int[agenteDe.Length];
-        Array.Fill(agenteDe, -1);
-        Array.Fill(funcaoDe, -1);
-
-        var totais = new List<Razao>();
-        var partidasDoGrupo = new List<HashSet<int>>();
-        for (var i = 0; i < historico.Partidas.Count; i++)
+        // Em cada grupo, as atuações dele vêm primeiro
+        var grupos = new List<(Razao[] Atuacoes, int Dele, Razao Total)>();
+        foreach (var agente in historico.Partidas.Select(p => p.Agente).OfType<string>().Distinct())
         {
-            foreach (var (lugar, jogador) in historico.Partidas[i].Dados.Jogadores.Index())
-            {
-                var posicao = i * lugares + lugar;
-                agenteDe[posicao] = Juntar(jogador.Agente, i, serie.De(i, lugar));
-                funcaoDe[posicao] = Juntar(Agentes.FuncaoDe(jogador.Agente), i, serie.De(i, lugar));
-            }
+            Razao[] dele =
+            [
+                .. historico.Partidas.Index()
+                    .Where(p => p.Item.Agente == agente && serie.Jogador[p.Index].Amostra > 0)
+                    .Select(p => serie.Jogador[p.Index]),
+            ];
+            if (dele.Length > 0 && OutrosComo(agente, serie) is { } outros)
+                grupos.Add(([.. dele, .. outros], dele.Length, dele.Concat(outros).Aggregate((a, b) => a + b)));
         }
 
-        // O mesmo critério da régua: quem jogou com o agente ou, com poucas partidas dele, na mesma função
-        var reguaDe = agenteDe.Zip(funcaoDe, (a, f) => Serve(a) ? a : Serve(f) ? f : -1).ToArray();
-
-        return escolhidos =>
+        var observada = Diferenca();
+        var acaso = new Random(Semente);
+        var sorteadas = new double[vezes];
+        for (var v = 0; v < vezes; v++)
         {
-            var dele = new Razao[totais.Count];
-            var outros = totais.ToArray();
-            for (var i = 0; i < escolhidos.Length; i++)
+            foreach (var (atuacoes, dele, _) in grupos)
             {
-                var posicao = i * lugares + escolhidos[i];
-                var razao = serie.De(i, escolhidos[i]);
-                if (agenteDe[posicao] >= 0)
-                    outros[agenteDe[posicao]] -= razao;
-                if (funcaoDe[posicao] >= 0)
-                    outros[funcaoDe[posicao]] -= razao;
-                if (reguaDe[posicao] >= 0)
-                    dele[reguaDe[posicao]] += razao;
+                for (var i = 0; i < dele; i++)
+                {
+                    var j = acaso.Next(i, atuacoes.Length);
+                    (atuacoes[i], atuacoes[j]) = (atuacoes[j], atuacoes[i]);
+                }
             }
 
-            double soma = 0, amostra = 0;
-            for (var g = 0; g < dele.Length; g++)
-            {
-                if (dele[g].Amostra == 0 || outros[g].Amostra <= 0)
-                    continue;
+            sorteadas[v] = Diferenca();
+        }
 
-                soma += dele[g].Soma - outros[g].Valor * dele[g].Amostra;
-                amostra += dele[g].Amostra;
+        return ChanceDe(observada, 0, sorteadas);
+
+        double Diferenca()
+        {
+            double soma = 0, amostra = 0;
+            foreach (var (atuacoes, quantas, total) in grupos)
+            {
+                var dele = Razao.SemAmostra;
+                for (var i = 0; i < quantas; i++)
+                    dele += atuacoes[i];
+
+                soma += dele.Soma - (total - dele).Valor * dele.Amostra;
+                amostra += dele.Amostra;
             }
 
             return amostra == 0 ? 0 : soma / amostra;
-        };
+        }
+    }
 
-        bool Serve(int grupo) => grupo >= 0 && partidasDoGrupo[grupo].Count >= Reguas.MinimoDeReferencia;
+    /// <summary>O mesmo critério da régua: quem jogou com o agente ou, com poucas partidas, na mesma função.</summary>
+    private Razao[]? OutrosComo(string agente, Serie serie)
+    {
+        return Com(outro => outro == agente)
+            ?? (Agentes.FuncaoDe(agente) is { } funcao ? Com(outro => Agentes.FuncaoDe(outro) == funcao) : null);
 
-        int Juntar(object? chave, int partida, Razao razao)
+        Razao[]? Com(Func<string?, bool> serve)
         {
-            if (chave is null)
-                return -1;
-
-            if (!grupos.TryGetValue(chave, out var grupo))
+            var atuacoes = new List<Razao>();
+            var partidas = 0;
+            foreach (var (i, partida) in historico.Partidas.Index())
             {
-                grupos[chave] = grupo = totais.Count;
-                totais.Add(Razao.SemAmostra);
-                partidasDoGrupo.Add([]);
+                var antes = atuacoes.Count;
+                foreach (var (lugar, jogador) in partida.Dados.Jogadores.Index())
+                {
+                    if (lugar != partida.Lugar && serve(jogador.Agente) && serie.De(i, lugar) is { Amostra: > 0 } razao)
+                        atuacoes.Add(razao);
+                }
+
+                partidas += atuacoes.Count > antes ? 1 : 0;
             }
 
-            totais[grupo] += razao;
-            if (razao.Amostra > 0)
-                partidasDoGrupo[grupo].Add(partida);
-
-            return grupo;
+            return partidas >= Reguas.MinimoDeReferencia ? [.. atuacoes] : null;
         }
     }
 }
