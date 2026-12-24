@@ -45,6 +45,42 @@ public class ReguasTestes
     }
 
     [Fact]
+    public void Na_sessao_a_regua_do_agente_junta_todas_as_partidas()
+    {
+        // Só a primeira do histórico abre a sessão; o Jett adversário aparece nas onze
+        var partidas = Enumerable.Range(0, 11)
+            .Select(i => new PartidaFabricada()
+                .Em(Inicio.AddMinutes(45 * i))
+                .Agente("eu", "Jett").Agente("b1", "Jett")
+                .Round(Time.Red, r => r.Dano("b1", 110)))
+            .ToArray();
+
+        var adr = Historico(partidas).Analisar().Medicao(Metricas.Adr, Recorte.NaSessao(1))!;
+
+        Assert.Equal((110, 11), (adr.ContraOAgente!.Referencia, adr.ContraOAgente.AmostraDaReferencia));
+    }
+
+    [Fact]
+    public void Regua_do_agente_exige_dez_partidas_dentro_do_subconjunto()
+    {
+        var historico = Historico(UmaPorDia(12, (p, _) => p
+            .Agente("eu", "Jett").Agente("b1", "Jett").Round(Time.Red)));
+
+        Assert.NotNull(historico.Analisar().Medicao(Metricas.Adr, Recorte.Geral)!.ContraOAgente);
+        Assert.Null(historico.Analisar(p => p.Inicio < Inicio.AddDays(9))
+            .Medicao(Metricas.Adr, Recorte.Geral)!.ContraOAgente);
+    }
+
+    [Fact]
+    public void Margem_contra_si_mesmo_exige_cinco_partidas_no_recorte_e_no_resto()
+    {
+        var resultado = Historico(UmaPorDia(20, (p, i) => p.No(i < 4 ? "Bind" : "Haven").Round(Time.Red))).Analisar();
+
+        Assert.Null(resultado.Medicao(Metricas.Adr, Recorte.NoMapa("Bind", Lado.Ataque))!.ContraSiMesmo!.Margem);
+        Assert.Null(resultado.Medicao(Metricas.Adr, Recorte.NoMapa("Haven", Lado.Ataque))!.ContraSiMesmo!.Margem);
+    }
+
+    [Fact]
     public void Contra_o_agente_cada_agente_pesa_o_quanto_ele_jogou()
     {
         // Três rounds de Jett (régua 200) para cada um de Sage (régua 100)
@@ -131,13 +167,13 @@ public class ReguasTestes
     }
 
     [Fact]
-    public void Analisar_um_subconjunto_da_o_mesmo_que_ter_so_aquelas_partidas()
+    public void Sem_a_tabela_de_chance_analisar_um_subconjunto_da_o_mesmo_que_ter_so_aquelas_partidas()
     {
         var partidas = Variadas(30);
         var metade = Historico(partidas).Analisar(p => p.Inicio < Inicio.AddDays(15));
         var soMetade = Historico(partidas[..15]).Analisar();
 
-        Assert.Equal(15, metade.Partidas);
+        Assert.Equal((15, soMetade.Rounds), (metade.Partidas, metade.Rounds));
         Assert.Equal(
             soMetade.Medicao(Metricas.Adr, Recorte.Geral)!.ContraAPartida,
             metade.Medicao(Metricas.Adr, Recorte.Geral)!.ContraAPartida);

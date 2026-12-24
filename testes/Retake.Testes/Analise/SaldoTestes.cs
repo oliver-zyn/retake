@@ -14,8 +14,19 @@ public class SaldoTestes
 
         // 5x5: o palpite é 1 / (1 + e^0,1) = 0,47502 e pesa 12 rounds; o ataque venceu o único visto
         Assert.Equal((1 + 12 * 0.4750208) / 13, chances.Chance(Lado.Ataque, new Estado(5, 5, false)), 6);
-        // 5x4 nunca apareceu: só o palpite, 1 / (1 + e^-0,65)
+        // 5x4 nunca apareceu: só o palpite, 1 / (1 + e^-0,65), ou 1 / (1 + e^-1,85) com a spike plantada
         Assert.Equal(0.6570105, chances.Chance(Lado.Ataque, new Estado(5, 4, false)), 6);
+        Assert.Equal(0.8641271, chances.Chance(Lado.Ataque, new Estado(5, 4, true)), 6);
+    }
+
+    [Fact]
+    public void Tabela_nao_aprende_com_o_que_veio_depois_do_round_decidido()
+    {
+        var com = Historico(new PartidaFabricada().Round(Time.Blue, r => r.Plant(30).Defuse(50).Kill(51, "eu", "b1")));
+        var sem = Historico(new PartidaFabricada().Round(Time.Blue, r => r.Plant(30).Defuse(50)));
+        var depois = new Estado(5, 4, true);
+
+        Assert.Equal(sem.Chances.Chance(Lado.Ataque, depois), com.Chances.Chance(Lado.Ataque, depois));
     }
 
     [Fact]
@@ -123,6 +134,27 @@ public class SaldoTestes
 
         Assert.Equal(resultado - chance, clutch.Valor, Casas);
         Assert.Equal(1, clutch.Amostra);
+    }
+
+    public static TheoryData<string, Action<RoundFabricado>> SozinhoSemClutch => new()
+    {
+        {
+            "os aliados morreram na explosão",
+            r => r.Plant(30).Suicidio(75.5, "r2").Suicidio(75.5, "r3").Suicidio(75.5, "r4").Suicidio(75.5, "r5")
+        },
+        {
+            "não havia mais inimigo",
+            r => r
+                .Kill(1, "eu", "b1").Kill(2, "eu", "b2").Kill(3, "eu", "b3").Kill(4, "r2", "r3").Kill(5, "r2", "r4")
+                .Kill(6, "eu", "b4").Kill(7, "eu", "b5").Suicidio(8, "r5").Suicidio(9, "r2")
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(SozinhoSemClutch), DisableDiscoveryEnumeration = true)]
+    public void Ficar_sozinho_com_o_round_decidido_nao_e_clutch(string caso, Action<RoundFabricado> round)
+    {
+        Assert.True(NoRound(Metricas.Clutch, round) is null, caso);
     }
 
     [Fact]
