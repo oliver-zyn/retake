@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Retake.Analise/Retake.Analise.csproj" />
+    <Project Path="src/Retake.HenrikDev/Retake.HenrikDev.csproj" />
+    <Project Path="src/Retake.Terminal/Retake.Terminal.csproj" />
+  </Folder>
+  <Folder Name="/testes/">
+    <Project Path="testes/Retake.Testes/Retake.Testes.csproj" />
+  </Folder>
+</Solution>
