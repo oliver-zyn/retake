@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Retake.Analise/Retake.Analise.csproj" />
+    <Project Path="src/Retake.Api/Retake.Api.csproj" />
     <Project Path="src/Retake.HenrikDev/Retake.HenrikDev.csproj" />
     <Project Path="src/Retake.Terminal/Retake.Terminal.csproj" />
   </Folder>

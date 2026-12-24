@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- O contêiner tem pouca memória e um processador: o coletor do servidor guardaria memória demais -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Relatório e datas são escritos em português: sem os dados de cultura, os números sairiam com ponto -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Retake.Testes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Retake.Analise\Retake.Analise.csproj" />
+    <ProjectReference Include="..\Retake.HenrikDev\Retake.HenrikDev.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,204 @@
+using Retake.Analise;
+
+namespace Retake.Api.Jogadores;
+
+/// <summary>A busca de um jogador. Começa só com o nick quando ele é novo.</summary>
+internal sealed class Busca(Nick nick, Acompanhado? jogador)
+{
+    private readonly Dictionary<string, DateTimeOffset> _autorizacoes = [];
+    private bool _decidida;
+
+    public Nick Nick { get; } = nick;
+
+    /// <summary>Nulo até a fonte dizer de quem é o nick.</summary>
+    public Acompanhado? Jogador { get; private set; } = jogador;
+
+    /// <summary>Acaba quando a fonte responde se a conta existe, ou quando ela falha pela primeira vez.</summary>
+    public TaskCompletionSource Respondida { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Desistiram antes de a conta ser conhecida.</summary>
+    public CancellationTokenSource Desistencia { get; } = new();
+
+    /// <summary>Verdadeiro quando continua uma busca interrompida: no fim é preciso olhar de novo o começo do histórico.</summary>
+    public bool Retomada { get; set; } = EstavaNoMeio(jogador);
+
+    /// <summary>As partidas desta passada, para perceber que a fonte repetiu uma página.</summary>
+    public HashSet<string> Vistas { get; } = [];
+
+    public DateTimeOffset? ForaDesde { get; set; }
+
+    public int Falhas { get; set; }
+
+    public DateTimeOffset NaoAntesDe { get; set; }
+
+    /// <returns>Falso quando já se sabe de quem é o nick: a autorização agora é com a ficha do jogador.</returns>
+    public bool Autorizar(string navegador, DateTimeOffset agora)
+    {
+        lock (_autorizacoes)
+        {
+            if (!_decidida)
+                _autorizacoes[navegador] = agora;
+
+            return !_decidida;
+        }
+    }
+
+    public bool AutorizadaPor(string navegador)
+    {
+        lock (_autorizacoes)
+            return _autorizacoes.ContainsKey(navegador);
+    }
+
+    /// <summary>Desiste da busca se ninguém mais a pediu.</summary>
+    public void Desautorizar(string navegador)
+    {
+        lock (_autorizacoes)
+        {
+            _autorizacoes.Remove(navegador);
+            if (_decidida || _autorizacoes.Count > 0)
+                return;
+        }
+
+        Desistencia.Cancel();
+    }
+
+    /// <summary>
+    /// A fonte respondeu de quem é o nick. Quem autorizar daqui em diante já encontra o jogador registrado.
+    /// </summary>
+    /// <param name="registrar">Recebe os navegadores que autorizaram, com a data. Nulo se a conta não existe.</param>
+    public void Decidir(Func<IReadOnlyDictionary<string, DateTimeOffset>, Acompanhado?> registrar)
+    {
+        lock (_autorizacoes)
+        {
+            Jogador = registrar(_autorizacoes);
+            Retomada = EstavaNoMeio(Jogador);
+            _decidida = true;
+        }
+
+        Respondida.TrySetResult();
+    }
+
+    private static bool EstavaNoMeio(Acompanhado? jogador) => jogador?.Ficha.Busca is { EmCurso: true, Proximo: > 0 };
+}
+
+/// <summary>
+/// Quem espera a vez de consultar a fonte. É uma só para todos, e cada um faz uma página por vez: quem voltou para buscar
+/// duas partidas novas não espera as duzentas de outro.
+/// </summary>
+internal sealed class Fila(int tamanho)
+{
+    private readonly Lock _trava = new();
+    private readonly List<Busca> _esperando = [];
+    private Busca? _naVez;
+    private TaskCompletionSource _mudou = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int Quantas
+    {
+        get
+        {
+            lock (_trava)
+                return Todas.Count();
+        }
+    }
+
+    private IEnumerable<Busca> Todas => _naVez is null ? _esperando : _esperando.Prepend(_naVez);
+
+    /// <returns>Falso quando não há lugar.</returns>
+    public bool Entrar(Busca busca, bool mesmoCheia = false)
+    {
+        lock (_trava)
+        {
+            if (!mesmoCheia && Todas.Count() >= tamanho)
+                return false;
+
+            // A primeira consulta é barata e diz se a conta existe: passa na frente
+            _esperando.Insert(busca.Jogador is null ? 0 : _esperando.Count, busca);
+            _mudou.TrySetResult();
+            return true;
+        }
+    }
+
+    public Busca? De(Acompanhado jogador)
+    {
+        lock (_trava)
+            return Todas.FirstOrDefault(b => b.Jogador == jogador);
+    }
+
+    /// <summary>A busca de um nick de que ainda não se conhece a conta.</summary>
+    public Busca? De(Nick nick)
+    {
+        lock (_trava)
+            return Todas.FirstOrDefault(b => b.Jogador is null && b.Nick.Chave == nick.Chave);
+    }
+
+    /// <summary>Quantos jogadores ainda não têm nada guardado, para reservar o espaço deles.</summary>
+    public int QuantosNovos()
+    {
+        lock (_trava)
+            return Todas.Count(b => b.Jogador?.Ficha.Busca.TerminouEm is null);
+    }
+
+    /// <summary>
+    /// Quantas consultas saem até a última desta busca, contando as dos outros, que entram no meio.
+    /// </summary>
+    public int ConsultasAteAcabar(Busca busca, Func<Busca, int> paginas, DateTimeOffset agora)
+    {
+        var minhas = paginas(busca);
+        lock (_trava)
+            return minhas + Todas.Where(b => b != busca && b.NaoAntesDe <= agora).Sum(b => Math.Min(paginas(b), minhas));
+    }
+
+    /// <summary>Espera até haver uma busca pronta para a próxima consulta. Quem pega precisa devolver ou tirar.</summary>
+    public async Task<Busca> Pegar(TimeProvider relogio, CancellationToken cancelar)
+    {
+        while (true)
+        {
+            Task mudou;
+            TimeSpan espera;
+            lock (_trava)
+            {
+                var agora = relogio.GetUtcNow();
+                if (_esperando.Find(b => b.NaoAntesDe <= agora) is { } pronta)
+                {
+                    _esperando.Remove(pronta);
+                    return _naVez = pronta;
+                }
+
+                if (_mudou.Task.IsCompleted)
+                    _mudou = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+                mudou = _mudou.Task;
+                espera = _esperando.Count == 0 ? Timeout.InfiniteTimeSpan : _esperando.Min(b => b.NaoAntesDe) - agora;
+            }
+
+            using var parar = CancellationTokenSource.CreateLinkedTokenSource(cancelar);
+            await Task.WhenAny(mudou, Task.Delay(espera, relogio, parar.Token));
+            await parar.CancelAsync();
+            cancelar.ThrowIfCancellationRequested();
+        }
+    }
+
+    /// <summary>Volta para o fim da fila.</summary>
+    public void Devolver(Busca busca)
+    {
+        lock (_trava)
+        {
+            // Tirada enquanto estava na vez: os dados foram apagados
+            if (_naVez != busca)
+                return;
+
+            _naVez = null;
+            _esperando.Add(busca);
+        }
+    }
+
+    public void Tirar(Busca busca)
+    {
+        lock (_trava)
+        {
+            _esperando.Remove(busca);
+            if (_naVez == busca)
+                _naVez = null;
+        }
+    }
+}

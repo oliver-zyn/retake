@@ -1,0 +1,175 @@
+using System.Diagnostics.CodeAnalysis;
+using Retake.Analise;
+using Retake.Api.Arquivos;
+
+namespace Retake.Api.Jogadores;
+
+/// <summary>
+/// Quem está guardado, achado pelo nick ou pela conta. Dois jeitos de escrever o mesmo nick, ou um nick novo da mesma conta,
+/// levam à mesma pasta. Pega a trava daqui antes da trava do jogador, e nunca o contrário.
+/// </summary>
+internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogger<Registro> log)
+{
+    private const int MaximoDeApelidos = 5;
+
+    private readonly Lock _trava = new();
+    private readonly Dictionary<string, Acompanhado> _porId = [];
+    private readonly Dictionary<string, Acompanhado> _porApelido = [];
+
+    private string Raiz => Path.Combine(disco.Raiz, "jogadores");
+
+    public IReadOnlyList<Acompanhado> Todos
+    {
+        get
+        {
+            lock (_trava)
+                return [.. _porId.Values];
+        }
+    }
+
+    /// <summary>Lê do disco quem já estava guardado.</summary>
+    public void Abrir()
+    {
+        disco.Abrir();
+        foreach (var pasta in Directory.CreateDirectory(Raiz).EnumerateDirectories())
+        {
+            var doJogador = new PastaDoJogador(pasta.FullName, disco);
+            if (doJogador.LerFicha() is { } ficha)
+                Guardar(new Acompanhado(pasta.Name, doJogador, ficha));
+        }
+
+        Abertos(_porId.Count, disco.Usado / Limites.Mega);
+    }
+
+    public bool Achar(Nick nick, [NotNullWhen(true)] out Acompanhado? jogador)
+    {
+        lock (_trava)
+            return _porApelido.TryGetValue(nick.Chave, out jogador);
+    }
+
+    /// <summary>Junta o nick, e quem o autorizou, à conta que a fonte achou. Cria a pasta se a conta é nova.</summary>
+    public Acompanhado Registrar(Conta conta, Nick escrito, IReadOnlyDictionary<string, DateTimeOffset> autorizacoes)
+    {
+        var agora = relogio.GetUtcNow();
+        var id = PastaDoJogador.Resumir(conta.Id.Valor);
+        lock (_trava)
+        {
+            // O nick pode ter sido de outra conta, que trocou de nome
+            foreach (var chave in (string[])[escrito.Chave, conta.Nick.Chave])
+            {
+                if (_porApelido.TryGetValue(chave, out var antigo) && antigo.Id != id)
+                    TirarApelido(antigo, chave);
+            }
+
+            if (_porId.TryGetValue(id, out var jogador))
+            {
+                lock (jogador.Trava)
+                {
+                    var mesmoNick = jogador.Ficha.Conta.Nick.Chave == conta.Nick.Chave;
+                    string[] apelidos = [escrito.Chave, conta.Nick.Chave, .. mesmoNick ? jogador.Ficha.Apelidos : []];
+                    foreach (var sobra in jogador.Ficha.Apelidos)
+                        _porApelido.Remove(sobra);
+
+                    jogador.Mudar(f => f with
+                    {
+                        Nick = conta.Nick.PorExtenso,
+                        Regiao = conta.Regiao,
+                        Plataforma = conta.Plataforma,
+                        Apelidos = [.. apelidos.Distinct().Take(MaximoDeApelidos)],
+                        ConferidaEm = agora,
+                        VisitadoEm = agora,
+                        Autorizacoes = Juntar(f.Autorizacoes, autorizacoes),
+                    });
+                }
+            }
+            else
+            {
+                var pasta = new PastaDoJogador(Path.Combine(Raiz, id), disco);
+                var ficha = new Ficha
+                {
+                    Puuid = conta.Id.Valor,
+                    Nick = conta.Nick.PorExtenso,
+                    Regiao = conta.Regiao,
+                    Plataforma = conta.Plataforma,
+                    Apelidos = [.. ((string[])[escrito.Chave, conta.Nick.Chave]).Distinct()],
+                    ConferidaEm = agora,
+                    VisitadoEm = agora,
+                    Autorizacoes = Juntar([], autorizacoes),
+                    Busca = new Andamento { EmCurso = true },
+                };
+                pasta.Gravar(ficha);
+                jogador = new Acompanhado(id, pasta, ficha);
+            }
+
+            Guardar(jogador);
+            return jogador;
+        }
+    }
+
+    /// <summary>O nick não é mais desta conta.</summary>
+    public void Esquecer(Acompanhado jogador, Nick nick)
+    {
+        lock (_trava)
+        {
+            if (_porApelido.TryGetValue(nick.Chave, out var atual) && atual == jogador)
+                TirarApelido(jogador, nick.Chave);
+        }
+    }
+
+    /// <summary>Depois disto ninguém mais o acha, e nada mais é gravado na pasta dele.</summary>
+    public void Apagar(Acompanhado jogador, Action<PastaDoJogador> apagar)
+    {
+        lock (_trava)
+        {
+            _porId.Remove(jogador.Id);
+            foreach (var apelido in _porApelido.Where(a => a.Value == jogador).Select(a => a.Key).ToArray())
+                _porApelido.Remove(apelido);
+
+            lock (jogador.Trava)
+                jogador.Apagar(apagar);
+        }
+
+        // Fora das travas: quem estava esperando continua na hora, e vai querer uma delas
+        jogador.Fim.Cancel();
+    }
+
+    /// <summary>
+    /// Pastas em que só ficaram metas de outros navegadores, porque os dados do jogador foram apagados. Saem quando ninguém
+    /// mexe nelas há tempo demais.
+    /// </summary>
+    public int ApagarSoltas(DateTimeOffset paradasDesde)
+    {
+        lock (_trava)
+        {
+            var soltas = new DirectoryInfo(Raiz).EnumerateDirectories()
+                .Where(p => !_porId.ContainsKey(p.Name)
+                    && p.EnumerateFiles("*", SearchOption.AllDirectories).All(a => a.LastWriteTimeUtc < paradasDesde))
+                .ToArray();
+            foreach (var pasta in soltas)
+                disco.ApagarPasta(pasta.FullName);
+
+            return soltas.Length;
+        }
+    }
+
+    private void Guardar(Acompanhado jogador)
+    {
+        _porId[jogador.Id] = jogador;
+        foreach (var apelido in jogador.Ficha.Apelidos)
+            _porApelido[apelido] = jogador;
+    }
+
+    private void TirarApelido(Acompanhado jogador, string chave)
+    {
+        _porApelido.Remove(chave);
+        lock (jogador.Trava)
+            jogador.Mudar(f => f with { Apelidos = [.. f.Apelidos.Where(a => a != chave)] });
+    }
+
+    private static Autorizacao[] Juntar(
+        IReadOnlyList<Autorizacao> antigas, IReadOnlyDictionary<string, DateTimeOffset> novas) =>
+        [.. antigas.Where(a => !novas.ContainsKey(a.Navegador)), .. novas.Select(n => new Autorizacao(n.Key, n.Value))];
+
+    [LoggerMessage(LogLevel.Information, "{Jogadores} jogadores guardados, {Megas} MB em disco")]
+    private partial void Abertos(int jogadores, long megas);
+}
