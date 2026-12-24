@@ -228,6 +228,20 @@ public class AvaliadorTestes
     }
 
     [Fact]
+    public void A_sorte_usa_a_mesma_regua_do_agente_que_a_comparacao()
+    {
+        // Só nove partidas com outra Jett, que faz igual a ele: a régua é a dos duelistas, e a Raze faz bem mais
+        var historico = PorDia(40, _ => 100, (p, i) => p
+            .Agente("eu", "Jett").Agente("b1", i < 9 ? "Jett" : "Sova").Agente("b2", "Raze")
+            .Round(Time.Red, r => r.Dano("eu", 100).Dano("b1", 100).Dano("b2", 180)));
+
+        var avaliacao = Avaliar(historico, Adr with { Regua = Regua.Agente });
+
+        Assert.InRange(avaliacao.Referencia, 125, 140);
+        Assert.Equal(Desfecho.Resistiu, avaliacao.Tentativa("Pode ser sorte").Desfecho);
+    }
+
+    [Fact]
     public void Custo_e_a_diferenca_vezes_o_peso_do_candidato()
     {
         var avaliacao = Avaliar(PorDia(40, _ => 80), Adr);

@@ -48,6 +48,19 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Com_menos_de_cem_partidas_o_ponto_forte_de_certeza_media_fica_de_fora()
+    {
+        // Com um pouco de habilidade sobram pontos fortes de certeza média, que só aparecem a partir de cem partidas
+        var perfil = new Perfil { Habilidade = 0.3 };
+        var historico = Simulador.Historico(semente: 2, partidas: 99, perfil);
+        var avaliacoes = new Avaliador(new Banca(historico, TimeZoneInfo.Utc)).Avaliar(Candidatos.Para(historico));
+
+        Assert.Contains(
+            Conselheiro.EscolherOQueManter(avaliacoes, [], soCertezaAlta: false), a => a.Certeza == Certeza.Media);
+        Assert.DoesNotContain(Relatar(historico).Manter, p => p.Certeza != Certeza.Alta);
+    }
+
+    [Fact]
     public void Nada_a_consertar_e_uma_resposta()
     {
         var relatorio = Relatar(PorDia(100, _ => 100));
@@ -164,6 +177,26 @@ public class ConselheiroTestes
         ]);
 
         Assert.Equal(["alta", "media", "olho"], escolhidos.Select(a => a.Candidato.Id));
+    }
+
+    [Fact]
+    public void Fique_de_olho_e_um_so_mesmo_com_lugar_sobrando()
+    {
+        var escolhidos = Conselheiro.EscolherOQueConsertar(
+            [Achado("olho", Certeza.Baixa, custo: 9), Achado("outro-olho", Certeza.Baixa, custo: 8)]);
+
+        Assert.Equal("olho", Assert.Single(escolhidos).Candidato.Id);
+    }
+
+    [Fact]
+    public void Quem_so_joga_com_dois_agentes_recebe_um_conselho_de_agente()
+    {
+        var relatorio = Relatorios.De(
+            semente: 1, partidas: 200, new Perfil { Agentes = ["Jett", "Neon"], AgenteRuim = "Neon", QuedaNoAgente = 0.9 });
+
+        var deAgente = relatorio.Consertar.Concat(relatorio.Manter).Where(p => p.Id.StartsWith("agente-", StringComparison.Ordinal));
+
+        Assert.Equal("agente-neon", Assert.Single(deAgente).Id);
     }
 
     [Fact]
@@ -313,6 +346,69 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Historia_que_vale_dos_dois_lados_volta_no_que_manter()
+    {
+        var perto = Achado("duelo-perto", Certeza.Alta, custo: 1, historia: "duelo");
+        var mira = Achado("mira", Certeza.Alta, custo: 1, diferenca: 1, historia: "duelo");
+        mira = mira with { Candidato = mira.Candidato with { ValeDosDoisLados = true } };
+
+        Assert.Equal([mira], Conselheiro.EscolherOQueManter([perto, mira], [perto], soCertezaAlta: false));
+    }
+
+    [Fact]
+    public void Mira_boa_continua_ponto_forte_mesmo_com_um_duelo_a_consertar()
+    {
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, new Perfil { HeadshotsAMenos = -0.09, QuedaDeLonge = 0.9 });
+
+        Assert.Equal("duelo-longe", relatorio.Consertar[0].Id);
+        var mira = relatorio.Manter.Single(p => p.Id.StartsWith("mira-", StringComparison.Ordinal));
+        Assert.Equal((Certeza.Alta, Sinal.Forte), (mira.Certeza, mira.Sinal));
+        Assert.All(mira.Tentativas, t => Assert.True(t.Resistiu));
+    }
+
+    [Theory]
+    [InlineData("duelo-perto", "canto", "ângulo por vez", "spray curto")]
+    [InlineData("duelo-medio", "pare", "atire", "parado")]
+    [InlineData("duelo-longe", "maior distância", "um tiro por vez", "parede")]
+    [InlineData("trade-feito", "um passo dele")]
+    [InlineData("trade-recebido", "peek com um aliado")]
+    [InlineData("morte-isolada", "minimapa", "aliado perto")]
+    [InlineData("mira-vandal", "tiro na cabeça", "Vandal")]
+    public void Treino_ataca_o_que_o_titulo_pede(string id, params string[] tem)
+    {
+        var frase = ConsertoDe(id).Treino.Frase;
+
+        Assert.All(tem, parte => Assert.Contains(parte, frase));
+    }
+
+    [Fact]
+    public void Conselho_de_duelo_nao_culpa_a_mira()
+    {
+        // Quem perde de perto pode ter HS% acima do elo: o relatório não pode dizer as duas coisas
+        foreach (var id in (string[])["duelo-perto", "duelo-medio", "duelo-longe"])
+        {
+            var conserto = ConsertoDe(id);
+
+            Assert.DoesNotContain("mira", conserto.Palpite, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("cabeça", conserto.Treino.Frase);
+            Assert.DoesNotContain("mira", conserto.Treino.Titulo);
+        }
+    }
+
+    [Fact]
+    public void Problemas_diferentes_tem_treinos_diferentes()
+    {
+        // As armas dividem o título do treino, e a FB pede o mesmo nos dois lados
+        var treinos = Candidatos.Para(PorDia(20, _ => 100))
+            .Where(c => c.Fraco is not null && !c.Id.StartsWith("mira-", StringComparison.Ordinal) && c.Id != "fb-defesa")
+            .Select(c => c.Fraco!(AlgunsFatos).Treino)
+            .ToArray();
+
+        Assert.Equal(treinos.Length, treinos.Select(t => t.Titulo).Distinct().Count());
+        Assert.Equal(treinos.Length, treinos.Select(t => t.Frase).Distinct().Count());
+    }
+
+    [Fact]
     public void Mapas_vao_do_melhor_para_o_pior_e_so_com_dez_partidas_alguem_e_o_melhor()
     {
         // Bind 6V 4D, Haven 4V 5D 1E e Lotus 9V 0D, mas com nove partidas
@@ -395,6 +491,11 @@ public class ConselheiroTestes
     }
 
     private static Relatorio Relatar(Historico historico) => Conselheiro.Relatar(historico, TimeZoneInfo.Utc);
+
+    private static readonly Fatos AlgunsFatos = new("1", "2", "1", 20, 0.2, true, false, "");
+
+    private static Conserto ConsertoDe(string id) =>
+        Candidatos.Para(PorDia(20, _ => 100)).Single(c => c.Id == id).Fraco!(AlgunsFatos);
 
     private static string Resumir(List<Avaliacao> consertar, List<Avaliacao>? manter = null) =>
         Resumos.EmDuasFrases(consertar, manter ?? [], faltam: 0, testados: 25)
