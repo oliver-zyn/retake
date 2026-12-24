@@ -23,6 +23,9 @@ COPY --from=telas /web/dist ./wwwroot
 # O dono da pasta de dados no servidor é o 1000.
 COPY --from=api --chown=1000:1000 /dados /data
 ENV PORT=8080 DADOS=/data ASPNETCORE_HTTP_PORTS=
+# Metade da memória do contêiner para os objetos (o valor é em hexadecimal). O padrão, 75%, quase não deixa folga para o
+# resto do processo; 200 partidas precisam de menos de 160 MB.
+ENV DOTNET_GCHeapHardLimitPercent=32
 EXPOSE 8080
 USER 1000:1000
 ENTRYPOINT ["dotnet", "Retake.Api.dll"]
