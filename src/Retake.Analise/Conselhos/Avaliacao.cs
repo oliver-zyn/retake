@@ -48,7 +48,7 @@ internal sealed record Avaliacao
     {
         Conselhos.Certeza.Alta or Conselhos.Certeza.Media => Forte ? Sinal.Forte : Sinal.Fraco,
         Conselhos.Certeza.Baixa => Sinal.Incerto,
-        _ => !Quase && Vereditos.CabeNaMedia(Margem, Comparacao.Referencia) ? Sinal.Igual : Sinal.Incerto,
+        _ => !Quase && Vereditos.CabeNaMedia(Margem, Comparacao.Referencia, Candidato.Metrica) ? Sinal.Igual : Sinal.Incerto,
     };
 
     public UnidadeNaTela Unidade => Candidato.Metrica.Unidade.NaTela();

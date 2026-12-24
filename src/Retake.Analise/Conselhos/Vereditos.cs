@@ -3,15 +3,33 @@ namespace Retake.Analise.Conselhos;
 /// <summary>Um número contra a média, em palavras.</summary>
 internal static class Vereditos
 {
-    /// <summary>
-    /// Até que parte da média vale meia margem para dizer "Na média". O limite é um só para todos os números, e no ADR e no KAST
-    /// ainda deixa passar diferença que se sente jogando: por isso a frase da margem não diz que a diferença é pequena.
-    /// </summary>
+    /// <summary>Até que parte da média vale meia margem para dizer "Na média", nos números sem limite próprio e nas armas.</summary>
     private const double MeiaMargemDeQuemEstaNaMedia = 0.15;
 
-    /// <summary>Verdadeiro quando a margem, além de passar pelo zero, é estreita o bastante para dizer que não há diferença.</summary>
-    public static bool CabeNaMedia(Margem margem, double media) =>
-        !margem.SeparaDoAcaso && (margem.Ate - margem.De) / 2 <= MeiaMargemDeQuemEstaNaMedia * Math.Abs(media);
+    /// <summary>Em fração: 4 pontos.</summary>
+    private const double PontaDoKastNaMedia = 0.04;
+
+    /// <summary>Em parte da média. Vale para o ADR e o ACS, que andam juntos.</summary>
+    private const double PontaDoDanoNaMedia = 0.10;
+
+    /// <summary>
+    /// Verdadeiro quando a margem passa pelo zero e é apertada o bastante para dizer que não há diferença. No KAST, no ADR e
+    /// no ACS, meia margem não basta: a ponta mais longe do zero tem que ficar perto da média.
+    /// </summary>
+    /// <remarks>A margem é a da diferença para a média. Margem e média vêm na unidade da métrica.</remarks>
+    public static bool CabeNaMedia(Margem margem, double media, Metrica metrica)
+    {
+        if (margem.SeparaDoAcaso)
+            return false;
+
+        var pontaMaisLonge = Math.Max(-margem.De, margem.Ate);
+        if (metrica == Metricas.Kast)
+            return pontaMaisLonge <= PontaDoKastNaMedia;
+        if (metrica == Metricas.Adr || metrica == Metricas.Acs)
+            return pontaMaisLonge <= PontaDoDanoNaMedia * Math.Abs(media);
+
+        return (margem.Ate - margem.De) / 2 <= MeiaMargemDeQuemEstaNaMedia * Math.Abs(media);
+    }
 
     /// <param name="sinal">Incerto também quando a margem não passa pelo zero, mas a diferença não resistiu a todos os testes.</param>
     /// <param name="margem">A da diferença para a média.</param>

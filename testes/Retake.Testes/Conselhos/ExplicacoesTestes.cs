@@ -126,7 +126,59 @@ public class ExplicacoesTestes
     [InlineData(-1, 27, true)]
     [InlineData(1, 3, false)] // estreita, mas fora do zero
     public void So_cabe_na_media_a_margem_estreita_que_passa_pelo_zero(double de, double ate, bool cabe) =>
-        Assert.Equal(cabe, Vereditos.CabeNaMedia(new Margem(de, ate), media: 100));
+        Assert.Equal(cabe, Vereditos.CabeNaMedia(new Margem(de, ate), media: 100, Metricas.Headshots));
+
+    /// <summary>Na unidade da métrica, como a margem chega da conta: o KAST é uma fração.</summary>
+    [Theory]
+    [InlineData("kast", 0.70, -0.039, 0.01, true)]
+    [InlineData("kast", 0.70, -0.041, 0.01, false)]
+    [InlineData("kast", 0.70, -0.01, 0.039, true)]
+    [InlineData("kast", 0.70, -0.01, 0.041, false)]
+    [InlineData("adr", 140, -13.9, 9, true)]
+    [InlineData("adr", 140, -14.1, 9, false)]
+    [InlineData("adr", 140, -9, 13.9, true)]
+    [InlineData("adr", 140, -9, 14.1, false)]
+    [InlineData("acs", 200, -19.9, 9, true)]
+    [InlineData("acs", 200, -20.1, 9, false)]
+    [InlineData("acs", 200, -9, 19.9, true)]
+    [InlineData("acs", 200, -9, 20.1, false)]
+    // Nos outros, vale meia margem de até 15% da média
+    [InlineData("kd", 1, -0.10, 0.18, true)]
+    [InlineData("kd", 1, -0.10, 0.22, false)]
+    [InlineData("vandal", 0.27, -0.045, 0.02, true)]
+    // Perto da média, mas quase fora do zero
+    [InlineData("adr", 140, -1, 13, false)]
+    public void No_kast_no_adr_e_no_acs_a_margem_inteira_fica_perto_da_media(string id, double media, double de, double ate, bool naMedia)
+    {
+        var avaliacao = new Avaliacao
+        {
+            Candidato = new Candidato
+            {
+                Id = id,
+                Nome = id,
+                Historia = id,
+                Metrica = id switch
+                {
+                    "kast" => Metricas.Kast,
+                    "adr" => Metricas.Adr,
+                    "acs" => Metricas.Acs,
+                    "vandal" => Metricas.HeadshotsPorArma["Vandal"],
+                    _ => Metricas.KillsPorMorte,
+                },
+                Regua = Regua.Partida,
+                Peso = _ => 0,
+            },
+            Regua = Regua.Partida,
+            Comparacao = new Comparacao(media + (de + ate) / 2, media, 100, 900, new Margem(de, ate)),
+            Margem = new Margem(de, ate),
+            Fator = 1,
+            Partidas = 100,
+            PartidasDoHistorico = 100,
+            Testados = 1,
+        };
+
+        Assert.Equal(naMedia ? Sinal.Igual : Sinal.Incerto, avaliacao.Sinal);
+    }
 
     /// <summary>Históricos de vários tamanhos, de quem joga igual aos outros e de quem joga um pouco melhor.</summary>
     [Theory]
@@ -141,14 +193,29 @@ public class ExplicacoesTestes
         var numeros = relatorio.Numeros.Concat(relatorio.Filtro.Cortes.SelectMany(c => c.Numeros));
         var armas = relatorio.Mira.Armas.Concat(relatorio.Filtro.Cortes.SelectMany(c => c.Mira.Armas));
 
-        Assert.All(numeros, n => Conferir(n.Veredito, n.MargemDaDiferenca, n.Outros));
-        Assert.All(armas, a => Conferir(a.Veredito, a.MargemDaDiferenca, a.Media));
+        Assert.All(numeros, n => Conferir(n.Id, n.Veredito, n.MargemDaDiferenca, n.Outros));
+        Assert.All(armas, a => Conferir(a.Arma, a.Veredito, a.MargemDaDiferenca, a.Media));
 
-        static void Conferir(string veredito, Margem margem, double media)
+        static void Conferir(string id, string veredito, Margem margem, double media)
         {
             Assert.Equal(veredito is "Na média" or "Ainda não dá para dizer", !margem.SeparaDoAcaso);
-            if (veredito == "Na média")
-                Assert.True(Vereditos.CabeNaMedia(margem, media));
+            if (veredito != "Na média")
+                return;
+
+            // Na unidade da tela, em que o KAST vai de 0 a 100
+            var pontaMaisLonge = Math.Max(-margem.De, margem.Ate);
+            switch (id)
+            {
+                case "kast":
+                    Assert.True(pontaMaisLonge <= 4);
+                    break;
+                case "adr" or "acs":
+                    Assert.True(pontaMaisLonge <= 0.10 * media);
+                    break;
+                default:
+                    Assert.True((margem.Ate - margem.De) / 2 <= 0.15 * media);
+                    break;
+            }
         }
     }
 

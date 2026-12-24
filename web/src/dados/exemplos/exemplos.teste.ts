@@ -13,11 +13,18 @@ it('o sinal e o veredito de cada número combinam com a margem dele', () => {
   const relatorios = [completo, parcial, poucas];
   for (const { numeros, mira } of [...relatorios, ...relatorios.flatMap(r => r.filtro.cortes)]) {
     const medidas = [...numeros, ...mira.armas.map(a => ({ ...a, outros: a.media }))];
-    for (const { sinal, veredito, outros, margemDaDiferenca } of medidas) {
+    for (const medida of medidas) {
+      const { sinal, veredito, outros, margemDaDiferenca } = medida;
       const [menor, maior] = margemDaDiferenca;
       const passaPeloZero = menor <= 0 && maior >= 0;
       if (sinal === 'forte' || sinal === 'fraco') expect(passaPeloZero).toBe(false);
-      if (sinal === 'igual') expect((maior - menor) / 2).toBeLessThanOrEqual(0.15 * outros);
+      if (sinal === 'igual') {
+        const id = 'id' in medida ? medida.id : medida.arma;
+        const pontaMaisLonge = Math.max(-menor, maior);
+        if (id === 'kast') expect(pontaMaisLonge).toBeLessThanOrEqual(4);
+        else if (id === 'adr' || id === 'acs') expect(pontaMaisLonge).toBeLessThanOrEqual(0.1 * outros);
+        else expect((maior - menor) / 2).toBeLessThanOrEqual(0.15 * outros);
+      }
       expect(['Na média', 'Ainda não dá para dizer'].includes(veredito)).toBe(passaPeloZero);
     }
   }
