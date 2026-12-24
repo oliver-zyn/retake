@@ -1,3 +1,5 @@
+using Retake.Api.Jogadores;
+
 namespace Retake.Testes.Api;
 
 public class BuscaTestes
@@ -97,5 +99,77 @@ public class BuscaTestes
 
         Assert.Equal(antes + 1, servidor.Henrik.Consultas.Count);
         Assert.Equal(46, servidor.Salvas());
+    }
+
+    [Theory]
+    [InlineData("br", "pc")]
+    [InlineData("eu", "console")]
+    public async Task Busca_na_regiao_e_na_plataforma_que_a_fonte_disse(string regiao, string plataforma)
+    {
+        await using var servidor = await Servidor.Abrir();
+        var jogador = servidor.Henrik.CriarOco(Fulano, 15);
+        (jogador.Regiao, jogador.Plataforma) = (regiao, plataforma);
+
+        await servidor.Navegador().AnalisarAteOFim(Fulano);
+
+        Assert.Equal(15, servidor.Salvas());
+    }
+
+    [Fact]
+    public async Task O_que_passa_do_limite_sai_do_disco_quando_ele_joga_mais()
+    {
+        await using var servidor = await Servidor.Abrir(limites: l => l with { Partidas = 30 });
+        var jogador = servidor.Henrik.Criar(Fulano, 30);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim(Fulano);
+
+        jogador.Jogar(servidor.Relogio.GetUtcNow());
+        servidor.Relogio.Pular(TimeSpan.FromMinutes(6));
+        await navegador.Painel(Fulano);
+        await navegador.EsperarPronto(Fulano);
+
+        Assert.Equal(30, servidor.Salvas());
+        Assert.DoesNotContain(servidor.Arquivos, a => a.Contains(jogador.IdDa(0), StringComparison.Ordinal));
+        Assert.Contains(servidor.Arquivos, a => a.Contains(jogador.IdDa(30), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Partida_com_arquivo_quebrado_fica_de_fora_sem_derrubar_o_relatorio()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.Criar(Fulano, 25);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim(Fulano);
+        await servidor.Desligar();
+        var arquivos = servidor.Arquivos.Select(a => Path.Combine(servidor.Dados, a)).ToArray();
+        File.Delete(arquivos.Single(a => a.EndsWith("relatorio.json", StringComparison.Ordinal)));
+        await File.WriteAllTextAsync(
+            arquivos.First(a => a.EndsWith(".json.gz", StringComparison.Ordinal)), "não é gzip", TestContext.Current.CancellationToken);
+        await servidor.Ligar();
+
+        var pronto = await navegador.EsperarPronto(Fulano);
+
+        Assert.Equal("pronta", pronto.Situacao);
+        Assert.Equal(24, pronto.Ler<int>("consulta.relatorio.amostra.partidas"));
+    }
+
+    [Fact]
+    public async Task Relatorio_de_outra_versao_da_analise_e_refeito_na_visita()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.Criar(Fulano, 20);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim(Fulano);
+        await servidor.Desligar();
+        var arquivo = Path.Combine(servidor.Dados, servidor.Arquivos.Single(a => a.EndsWith("relatorio.json", StringComparison.Ordinal)));
+        var json = await File.ReadAllTextAsync(arquivo, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(
+            arquivo, json.Replace(Analista.Motor, "versao-antiga", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        await servidor.Ligar();
+
+        await navegador.Painel(Fulano);
+        await navegador.EsperarPronto(Fulano);
+
+        Assert.Contains(Analista.Motor, await File.ReadAllTextAsync(arquivo, TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 }

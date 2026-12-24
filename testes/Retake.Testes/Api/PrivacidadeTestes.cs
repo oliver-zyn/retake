@@ -185,4 +185,39 @@ public partial class PrivacidadeTestes
 
     [GeneratedRegex(@"^jogadores/[0-9a-f]{32}/(jogador\.json|relatorio\.json|partidas/[0-9a-zA-Z-]+\.json\.gz)$")]
     private static partial Regex Arquivo();
+
+    [Fact]
+    public async Task So_quem_autorizou_mexe_na_meta_e_pede_partidas_novas()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 3);
+        await servidor.Navegador().AnalisarAteOFim(Fulano);
+        servidor.Relogio.Pular(TimeSpan.FromMinutes(6));
+        var antes = servidor.Henrik.Consultas.Count;
+        var outro = servidor.Navegador();
+
+        foreach (var recusa in (Resposta[])[
+            await outro.Assumir(Fulano, "primeira-da-sessao"), await outro.Desfazer(Fulano), await outro.Atualizar(Fulano)])
+        {
+            Assert.Equal((HttpStatusCode.Forbidden, "semAutorizacao"), (recusa.Codigo, recusa.Erro));
+        }
+
+        Assert.Equal(antes, servidor.Henrik.Consultas.Count);
+    }
+
+    [Theory]
+    [InlineData("1", "https", true)]
+    [InlineData("1", "http", false)]
+    [InlineData("0", "https", false)]
+    public async Task O_cookie_so_anda_em_https_quando_o_proxy_diz_que_e_https(string confiaNoProxy, string protocolo, bool seguro)
+    {
+        await using var servidor = await Servidor.Abrir(new() { ["TRUST_PROXY"] = confiaNoProxy });
+        servidor.Henrik.CriarOco(Fulano, 3);
+        var navegador = servidor.Navegador();
+        navegador.Cabecalhos.Add("X-Forwarded-Proto", protocolo);
+
+        var cabecalho = (await navegador.Analisar(Fulano)).Mensagem.Headers.GetValues("Set-Cookie").Single();
+
+        Assert.Equal(seguro, cabecalho.Contains("; secure", StringComparison.OrdinalIgnoreCase));
+    }
 }

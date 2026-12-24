@@ -118,9 +118,9 @@ public sealed class HenrikDeMentira : IAsyncDisposable
             jogador = Nick.Ler($"{nome}#{tag}") is { } nick ? Achar(nick) ?? CriarNaHora?.Invoke(nick) : null;
             consulta = new Consulta("conta", jogador?.Puuid, 0, 0, default);
         }
-        else if (partes is ["valorant", "v4", "by-puuid", "matches", "na", "pc", var puuid])
+        else if (partes is ["valorant", "v4", "by-puuid", "matches", var regiao, var plataforma, var puuid])
         {
-            jogador = _jogadores.FirstOrDefault(j => j.Puuid == puuid);
+            jogador = _jogadores.FirstOrDefault(j => (j.Puuid, j.Regiao, j.Plataforma) == (puuid, regiao, plataforma));
             var inicio = int.Parse(contexto.Request.Query["start"]!, CultureInfo.InvariantCulture);
             consulta = new Consulta("partidas", puuid, inicio, 0, default);
         }
@@ -174,10 +174,10 @@ public sealed class HenrikDeMentira : IAsyncDisposable
     private static object Conta(JogadorDeMentira jogador) => new
     {
         puuid = jogador.Puuid,
-        region = "na",
+        region = jogador.Regiao,
         name = jogador.Nick.Nome,
         tag = jogador.Nick.Tag,
-        platforms = (string[])["PC", "CONSOLE"],
+        platforms = jogador.Plataforma == "pc" ? (string[])["PC", "CONSOLE"] : ["CONSOLE"],
     };
 
     private bool CabeNoLimite(HttpContext contexto, Consulta consulta)
@@ -238,6 +238,11 @@ public sealed class JogadorDeMentira
 
     /// <summary>As consultas sobre ele viram 500.</summary>
     public bool ForaDoAr { get; set; }
+
+    public string Regiao { get; set; } = "na";
+
+    /// <summary>Como vai no endereço das partidas: <c>pc</c> ou <c>console</c>.</summary>
+    public string Plataforma { get; set; } = "pc";
 
     public string Puuid { get; } = Guid.NewGuid().ToString();
 
