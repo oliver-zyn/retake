@@ -334,6 +334,10 @@ describe('filtro das últimas partidas', () => {
       expect(linha).toHaveTextContent(n.veredito);
       expect(linha).toHaveTextContent(`em todas ${n.sempre?.veredito}`);
       expect(linha).toHaveTextContent(n.sempre?.detalhe ?? '?');
+      // Cada veredito com a sua marca: contra a média e contra o de sempre
+      const [media, sempre] = [...(linha?.querySelectorAll('summary svg path') ?? [])].map(p => p.getAttribute('d'));
+      expect(sempre).toBeTruthy();
+      expect(media === sempre).toBe(n.sinal === n.sempre?.sinal);
     }
     const adr = within(secao('Números principais')).getByText('ADR').closest('li');
     expect(adr).toHaveTextContent('149 em todas Melhorou');

@@ -219,11 +219,13 @@ public sealed class AplicacaoTestes : IDisposable
     public void Ultimas_que_nao_existem_sao_erro_e_dizem_quais_ha(string quantas, string esperado)
     {
         GravarPartidas(30);
+        var arquivo = Path.Combine(_pasta.FullName, "relatorio.json");
 
-        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--ultimas", quantas));
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--json", arquivo, "--ultimas", quantas));
 
         Assert.StartsWith(esperado, _erros.ToString());
         Assert.Empty(_saida.ToString());
+        Assert.False(File.Exists(arquivo));
     }
 
     [Fact]

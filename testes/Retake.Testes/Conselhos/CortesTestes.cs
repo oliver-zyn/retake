@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Retake.Analise;
 using Retake.Analise.Conselhos;
 using Retake.Testes.Analise;
@@ -36,6 +38,80 @@ public class CortesTestes
 
         // O lado da mira desconta quantos pontos foram testados, e os da sessão dependem do histórico inteiro
         static MiraDaArma SemOLado(MiraDaArma a) => a with { Sinal = Sinal.Igual, Veredito = "", Detalhe = "" };
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(50)]
+    [InlineData(20)]
+    public void Cada_numero_traz_o_de_todas_e_a_margem_na_mesma_unidade(int quantas)
+    {
+        var corte = CorteDe(Frio, quantas);
+
+        Assert.Equal(8, corte.Numeros.Count);
+        Assert.All(corte.Numeros, n =>
+        {
+            var deTodas = Frio.Numeros.Single(t => t.Id == n.Id).Valor;
+            Assert.Equal(deTodas, n.Sempre!.Valor, 1e-9);
+            var margem = Regex.Match(n.Sempre.Detalhe, @"entre (\S+) e ([^\s:]*\d)");
+            var folga = n.Unidade is UnidadeNaTela.PorRound or UnidadeNaTela.Razao ? 0.006 : 0.6;
+            Assert.InRange(n.Valor - deTodas, Ler(margem.Groups[1]) - folga, Ler(margem.Groups[2]) + folga);
+            Assert.True(Ler(margem.Groups[2]) - Ler(margem.Groups[1]) >= folga, n.Sempre.Detalhe);
+            Assert.Equal(n.Unidade == UnidadeNaTela.Porcento, n.Sempre.Detalhe.Contains(" pontos", StringComparison.Ordinal));
+        });
+
+        static double Ler(Group numero) => double.Parse(numero.Value, CultureInfo.GetCultureInfo("pt-BR"));
+    }
+
+    [Theory]
+    [InlineData(3, 110)]
+    [InlineData(72, 130)]
+    [InlineData(14, 200)]
+    public void Mudanca_que_some_no_arredondamento_nao_e_dita(int semente, int partidas)
+    {
+        var corte = CorteDe(Relatorios.De(semente, partidas), 100);
+
+        var fd = corte.Numeros.Single(n => n.Id == "fd");
+        Assert.Equal(fd.Unidade.Escrever(fd.Valor), fd.Unidade.Escrever(fd.Sempre!.Valor));
+        Assert.Equal((Sinal.Igual, "Igual ao de sempre"), (fd.Sempre.Sinal, fd.Sempre.Veredito));
+        Assert.Equal("A diferença para o de sempre é pequena demais para aparecer no número.", fd.Sempre.Detalhe);
+        Assert.DoesNotContain("FD por round", corte.Resumo);
+    }
+
+    /// <summary>Nestes três históricos, descontar só as armas mudaria o veredito de uma delas.</summary>
+    [Theory]
+    [InlineData(2, 50)]
+    [InlineData(7, 100)]
+    [InlineData(28, 50)]
+    public void O_lado_da_mira_desconta_todos_os_pontos_testados(int semente, int quantas)
+    {
+        var historico = Simulador.Historico(semente, 120).Ultimas(quantas);
+        var completa = Resumos.DaMira(
+            historico, new Avaliador(new Banca(historico, TimeZoneInfo.Utc)).Avaliar(Candidatos.Para(historico)));
+
+        Assert.NotEmpty(completa.Armas);
+        Assert.Equal(completa.Armas, CorteDe(Relatorios.De(semente, 120), quantas).Mira.Armas);
+    }
+
+    [Fact]
+    public void As_datas_do_corte_saem_no_fuso_pedido()
+    {
+        var fuso = TimeZoneInfo.CreateCustomTimeZone("longe", TimeSpan.FromHours(13), null, null);
+
+        var relatorio = Conselheiro.Relatar(PorDia(30, _ => 100), fuso);
+
+        var amostra = CorteDe(relatorio, 20).Amostra;
+        Assert.Equal((fuso.BaseUtcOffset, fuso.BaseUtcOffset), (amostra.De.Offset, amostra.Ate.Offset));
+    }
+
+    [Fact]
+    public void As_ultimas_da_comparacao_sao_as_do_corte()
+    {
+        var historico = PorDia(60, i => 3 * i);
+
+        var comparacao = new Banca(historico, TimeZoneInfo.Utc).CompararAsUltimas(20, Metricas.Adr);
+
+        Assert.Equal(Adr(CorteDe(Relatar(historico), 20)).Valor, comparacao!.Jogador, 1e-9);
     }
 
     [Fact]
@@ -155,6 +231,25 @@ public class CortesTestes
         Assert.StartsWith("Estas 20 são quase todas as suas partidas", corte.Resumo);
     }
 
+    [Theory]
+    [InlineData(29, "Igual ao de sempre")]
+    [InlineData(30, "Melhorou")]
+    public void Com_dez_partidas_fora_do_corte_ja_da_para_ver_mudanca(int partidas, string veredito) =>
+        Assert.Equal(veredito, Adr(CorteDe(Relatar(PorDia(partidas, i => i < partidas - 20 ? 40 : 200)), 20)).Sempre!.Veredito);
+
+    [Theory]
+    [InlineData("Tudo igual ao de sempre: as diferenças que aparecem podem ser só oscilação.", Sinal.Igual, Sinal.Igual, Sinal.Igual)]
+    [InlineData("Melhorou: ADR. O resto está igual ao de sempre. Um número só que mudou ainda pode ser acaso.", Sinal.Forte, Sinal.Igual, Sinal.Igual)]
+    [InlineData("Piorou: K/D. O resto está igual ao de sempre. Um número só que mudou ainda pode ser acaso.", Sinal.Igual, Sinal.Igual, Sinal.Fraco)]
+    [InlineData("Melhorou: ADR e ACS. O resto está igual ao de sempre.", Sinal.Forte, Sinal.Forte, Sinal.Igual)]
+    [InlineData("Melhorou: ADR. Piorou: ACS e K/D.", Sinal.Forte, Sinal.Fraco, Sinal.Fraco)]
+    public void O_resumo_diz_o_que_mudou(string esperado, params Sinal[] sinais)
+    {
+        var numeros = Frio.Numeros.Zip(sinais, (n, sinal) => n with { Sempre = new Sempre(0, sinal, "", "") });
+
+        Assert.Equal(esperado, Cortes.OQueMudou([.. numeros], quantas: 20, antigas: 100));
+    }
+
     [Fact]
     public void Amostra_pequena_diz_que_faltam_partidas_e_nao_da_taxa()
     {
@@ -194,6 +289,28 @@ public class CortesTestes
     }
 
     [Fact]
+    public void Mapas_empatados_no_corte_nao_sao_falta_de_partidas()
+    {
+        // Antes ganhava no Bind e perdia no Haven; nas últimas vinte, dez em cada um, ganhou todas
+        var relatorio = Relatar(PorDia(60, _ => 100, (p, i) => i % 2 == 0
+            ? p.No("Bind").VencidaPor(Time.Red)
+            : p.No("Haven").VencidaPor(i < 40 ? Time.Blue : Time.Red)));
+
+        Assert.Equal(("Bind", "Haven"), (relatorio.Mapas.Melhor, relatorio.Mapas.Pior));
+        Assert.Equal((null, null, null), Resumir(CorteDe(relatorio, 20).Mapas));
+    }
+
+    [Fact]
+    public void Mapas_que_ja_empatam_em_todas_nao_pedem_mais_partidas_no_corte()
+    {
+        var relatorio = Relatar(PorDia(60, _ => 100, (p, i) => p.No(i % 2 == 0 ? "Bind" : "Haven").VencidaPor(Time.Red)));
+        var soUmMapa = Relatar(PorDia(60, _ => 100, (p, i) => p.No(i < 40 && i % 2 == 0 ? "Bind" : "Haven").VencidaPor(Time.Red)));
+
+        Assert.All([relatorio, soUmMapa], r => Assert.Equal((null, null, null), Resumir(r.Mapas)));
+        Assert.All([relatorio, soUmMapa], r => Assert.Equal((null, null, null), Resumir(CorteDe(r, 20).Mapas)));
+    }
+
+    [Fact]
     public void Numero_sem_amostra_no_corte_e_nomeado()
     {
         var relatorio = Relatorios.De(semente: 1, partidas: 200);
@@ -216,6 +333,8 @@ public class CortesTestes
             "Vale daqui para baixo: números, armas, mira e mapas. Os conselhos usam sempre todas as suas partidas.", Frio.Filtro.Nota);
         Assert.All(Frio.Numeros, n => Assert.Null(n.Sempre));
     }
+
+    private static (string? Melhor, string? Pior, string? Faltam) Resumir(Mapas mapas) => (mapas.Melhor, mapas.Pior, mapas.Faltam);
 
     private static Relatorio Relatar(Historico historico) => Conselheiro.Relatar(historico, TimeZoneInfo.Utc);
 
