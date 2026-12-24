@@ -28,7 +28,7 @@ export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
         <p className="lead respiro">
           {jogadas === 0
             ? `Não achamos nenhuma ranked no seu histórico. Conselho pede perto de ${PARA_CONSELHO}: jogue as primeiras e volte aqui.`
-            : `Você tem ${jogadas} ranked no histórico, e conselho pede perto de ${PARA_CONSELHO}. Com ${jogadas}, uma semana ruim parece defeito. ${faltam === 1 ? 'Falta' : 'Faltam'} ${partidas(faltam)}; estas ficam guardadas.`}
+            : `Você tem ${jogadas} ranked no histórico, e conselho pede perto de ${PARA_CONSELHO}. Com ${jogadas}, uma semana ruim parece defeito. Jogue mais ${faltam} e volte aqui; ${jogadas === 1 ? 'esta fica guardada' : 'estas ficam guardadas'}.`}
         </p>
         <p className="apoio respiro">
           {relatorio?.resumo ?? `Com ${PARA_NUMEROS} partidas aparecem os primeiros números.`}

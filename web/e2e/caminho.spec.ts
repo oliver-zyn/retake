@@ -49,7 +49,7 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await naHenrik(page, 'segurar?nick=Exemplo%20Um%230000&partidas=150');
   await analisar(page, 'Exemplo Um#0000');
 
-  await expect(titulo(page)).toContainText('para os conselhos');
+  await expect(titulo(page)).toHaveText('Baixando suas partidas');
   await expect(page.getByRole('progressbar')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'O que já dá para ver' })).toBeVisible();
   await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click();
@@ -129,11 +129,11 @@ test('só com o teclado: erro, correção e nick que não existe', async ({ page
 });
 
 for (const { nick, diz } of [
-  { nick: 'Sessenta#0000', diz: /Você tem 60 ranked no histórico.*Faltam 40 partidas/ },
-  { nick: 'Novato#0000', diz: /Você tem 12 ranked no histórico.*Faltam 88 partidas/ },
+  { nick: 'Sessenta#0000', diz: /Você tem 60 ranked no histórico.*Jogue mais 40 e volte/ },
+  { nick: 'Novato#0000', diz: /Você tem 12 ranked no histórico.*Jogue mais 88 e volte/ },
   { nick: 'Zerado#0000', diz: /Não achamos nenhuma ranked/ },
 ]) {
-  test(`${nick} ainda não tem conselho e sabe quanto falta`, async ({ page }) => {
+  test(`${nick} ainda não tem conselho e sabe o que fazer`, async ({ page }) => {
     await analisar(page, nick);
     await expect(titulo(page)).toHaveText('Ainda não dá para dar conselho');
     await expect(page.getByText(diz)).toBeVisible();
