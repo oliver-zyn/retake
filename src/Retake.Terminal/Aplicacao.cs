@@ -11,11 +11,12 @@ public static class Aplicacao
     private const string VariavelDoJogador = "RETAKE_PUUID";
 
     private const string Uso = $"""
-        Uso: Retake.Terminal <pasta> [--conta <arquivo>] [--json <arquivo>] [--tabelas] [--recortes <métrica>]
+        Uso: Retake.Terminal <pasta> [--conta <arquivo>] [--json <arquivo>] [--ultimas <n>] [--tabelas] [--recortes <métrica>]
 
           <pasta>     partidas em JSON, no formato v4 da HenrikDev, uma por arquivo
           --conta     JSON com o campo "puuid" do jogador; sem ele, vale a variável {VariavelDoJogador}
           --json      grava também o relatório em JSON nesse arquivo
+          --ultimas   100, 50 ou 20: os números só das últimas partidas; os conselhos continuam os de todas
           --tabelas   no lugar do relatório, todas as métricas nas três réguas
           --recortes  como --tabelas, com a métrica a abrir por recorte, ou "todas"; sem ele, Saldo
         """;
@@ -39,11 +40,12 @@ public static class Aplicacao
             if (opcoes.Json is not null || !opcoes.Tabelas)
             {
                 var relatorio = Conselheiro.Relatar(historico, fuso);
+                var corte = opcoes.Ultimas is { } quantas ? AcharCorte(relatorio, quantas) : null;
                 if (opcoes.Json is { } arquivo)
                     Gravar(arquivo, RelatorioEmJson.Escrever(relatorio));
 
                 if (!opcoes.Tabelas)
-                    new ImpressoraDoRelatorio(saida).Imprimir(relatorio);
+                    new ImpressoraDoRelatorio(saida).Imprimir(relatorio, corte);
             }
 
             if (opcoes.Tabelas)
@@ -64,6 +66,12 @@ public static class Aplicacao
             return 1;
         }
     }
+
+    private static Corte AcharCorte(Relatorio relatorio, int quantas) =>
+        relatorio.Filtro.Cortes.FirstOrDefault(c => c.Partidas == quantas)
+        ?? throw new ErroDeUso(relatorio.Filtro.Cortes.Count == 0
+            ? $"Com {relatorio.Amostra.Partidas} partidas, não há o que filtrar."
+            : $"Com {relatorio.Amostra.Partidas} partidas, --ultimas pode ser {string.Join(" ou ", relatorio.Filtro.Cortes.Select(c => c.Partidas))}.");
 
     /// <summary>Grava ao lado e troca no fim: quem estiver lendo o arquivo nunca vê um relatório pela metade.</summary>
     private static void Gravar(string arquivo, string conteudo)

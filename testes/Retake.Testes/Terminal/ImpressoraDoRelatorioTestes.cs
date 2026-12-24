@@ -40,7 +40,7 @@ public class ImpressoraDoRelatorioTestes
     {
         var texto = Imprimir(Frio with
         {
-            Mapas = new Mapas([new("Bind", 9, 1, 0), new("Haven", 5, 5, 0), new("Lotus", 1, 8, 1)], "Bind", "Lotus"),
+            Mapas = new Mapas([new("Bind", 9, 1, 0), new("Haven", 5, 5, 0), new("Lotus", 1, 8, 1)], "Bind", "Lotus", null),
         });
 
         Assert.Matches(@"(?m)^Bind +9V +1D +melhor\r?$", texto);
@@ -83,13 +83,36 @@ public class ImpressoraDoRelatorioTestes
             t => Assert.Contains(t, texto));
     }
 
+    [Fact]
+    public void Com_corte_troca_os_numeros_e_deixa_os_conselhos_iguais()
+    {
+        var corte = Frio.Filtro.Cortes[^1] with { NumerosQueFaltam = "Faltam partidas para dizer: ADR." };
+        corte = corte with { Mira = corte.Mira with { Faltam = "Sem taxa de Sheriff." }, Mapas = corte.Mapas with { Faltam = "Faltam mapas." } };
+
+        var (todas, cortado) = (Imprimir(Frio), Imprimir(Frio, corte));
+
+        Assert.Equal(AteOsNumeros(todas, "NÚMEROS"), AteOsNumeros(cortado, "ÚLTIMAS 20 PARTIDAS"));
+        var texto = UmaLinhaSo(cortado);
+        Assert.Contains($"{Frio.Filtro.Nota} 20 partidas ranked", texto);
+        Assert.All(
+            (string[])[corte.Resumo, corte.NumerosQueFaltam, corte.Mira.Faltam!, corte.Mapas.Faltam!, corte.MelhorArma.Frase],
+            t => Assert.Contains(t, texto));
+        Assert.All(corte.Numeros, n => Assert.Contains($"{n.Detalhe} Em todas: ", texto));
+        Assert.All(corte.Numeros, n => Assert.Contains($"{n.Sempre!.Veredito}. {n.Sempre.Detalhe}", texto));
+        Assert.All(corte.Explicacoes, e => Assert.Contains($"{e.Nome}: {e.OQueE} {e.Exemplo}", texto));
+        Assert.All(["Saldo: ", "Certeza: ", "Sessão: "], palavra => Assert.Contains(palavra, texto));
+        Assert.DoesNotContain(Frio.Numeros[0].Detalhe, texto);
+
+        static string AteOsNumeros(string texto, string titulo) => texto[..texto.IndexOf(titulo, StringComparison.Ordinal)];
+    }
+
     private static string UmaLinhaSo(string texto) =>
         string.Join(' ', texto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-    private static string Imprimir(Relatorio relatorio)
+    private static string Imprimir(Relatorio relatorio, Corte? corte = null)
     {
         using var saida = new StringWriter();
-        new ImpressoraDoRelatorio(saida).Imprimir(relatorio);
+        new ImpressoraDoRelatorio(saida).Imprimir(relatorio, corte);
         return saida.ToString();
     }
 }

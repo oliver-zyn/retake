@@ -193,9 +193,47 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--json", arquivo));
 
         var json = JsonNode.Parse(File.ReadAllText(arquivo))!;
-        Assert.Equal((2, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
+        Assert.Equal((3, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
         Assert.Contains("NÚMEROS", _saida.ToString());
         Assert.False(File.Exists(arquivo + ".tmp"));
+    }
+
+    [Fact]
+    public void Com_ultimas_os_numeros_sao_so_delas()
+    {
+        GravarPartidas(30);
+
+        Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--ultimas", "20"));
+
+        Assert.StartsWith("30 partidas ranked, 60 rounds", _saida.ToString());
+        Assert.Contains("ÚLTIMAS 20 PARTIDAS", _saida.ToString());
+        Assert.Contains("20 partidas ranked, 40 rounds, 20 vitórias. De 20/01/2026 a 08/02/2026.", _saida.ToString());
+        Assert.Matches(@"(?m)^Haven +20V +0D", _saida.ToString());
+    }
+
+    [Theory]
+    [InlineData("50", "Com 30 partidas, --ultimas pode ser 20.")]
+    [InlineData("30", "Com 30 partidas, --ultimas pode ser 20.")]
+    [InlineData("-5", "O valor de --ultimas é um número de partidas.")]
+    [InlineData("vinte", "O valor de --ultimas é um número de partidas.")]
+    public void Ultimas_que_nao_existem_sao_erro_e_dizem_quais_ha(string quantas, string esperado)
+    {
+        GravarPartidas(30);
+
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--ultimas", quantas));
+
+        Assert.StartsWith(esperado, _erros.ToString());
+        Assert.Empty(_saida.ToString());
+    }
+
+    [Fact]
+    public void Ultimas_com_as_tabelas_e_erro()
+    {
+        GravarPartidas(30);
+
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--tabelas", "--ultimas", "20"));
+
+        Assert.StartsWith("--ultimas vale para o relatório, não para as tabelas.", _erros.ToString());
     }
 
     [Fact]
@@ -287,7 +325,7 @@ public sealed class AplicacaoTestes : IDisposable
         for (var i = 0; i < quantas; i++)
         {
             // Um duelo para cada lado, para haver mira dele e dos outros
-            var partida = PartidaEmJson.Nova($"p{i}", $"2026-01-{10 + i}T20:00:00.000Z");
+            var partida = PartidaEmJson.Nova($"p{i}", $"{new DateTime(2026, 1, 10).AddDays(i):yyyy-MM-dd}T20:00:00.000Z");
             partida["kills"]!.AsArray().Add(PartidaEmJson.Kill(1, autor: 6, vitima: 0));
             foreach (var (jogador, tiros) in ((int, JsonObject)[])[(0, PartidaEmJson.Tiros(5, 1, 1)), (6, PartidaEmJson.Tiros(0, 1, 3))])
                 partida["rounds"]![1]!["stats"]![jogador]!["damage_events"]!.AsArray().Add(tiros);

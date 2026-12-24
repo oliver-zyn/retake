@@ -1,3 +1,4 @@
+using System.Globalization;
 using Retake.Analise;
 
 namespace Retake.Terminal;
@@ -8,18 +9,21 @@ internal sealed class ErroDeUso(string mensagem) : Exception(mensagem);
 /// <param name="Conta">Arquivo que diz quem é o jogador.</param>
 /// <param name="Json">Onde gravar o relatório em JSON.</param>
 /// <param name="Tabelas">Mostrar todas as métricas em vez do relatório.</param>
+/// <param name="Ultimas">De quantas das últimas partidas mostrar os números. Nulo para todas.</param>
 /// <param name="MetricasPorRecorte">As que as tabelas abrem por recorte.</param>
 internal sealed record Opcoes(
     string Pasta,
     string? Conta,
     string? Json,
     bool Tabelas,
+    int? Ultimas,
     IReadOnlyList<Metrica> MetricasPorRecorte)
 {
     public static Opcoes Ler(string[] args)
     {
         string? pasta = null, conta = null, json = null;
         var tabelas = false;
+        int? ultimas = null;
         IReadOnlyList<Metrica> metricas = [Metricas.Saldo];
 
         for (var i = 0; i < args.Length; i++)
@@ -35,6 +39,11 @@ internal sealed record Opcoes(
                 case "--tabelas":
                     tabelas = true;
                     break;
+                case "--ultimas":
+                    ultimas = int.TryParse(ValorDe(args, ref i), NumberStyles.None, CultureInfo.InvariantCulture, out var quantas)
+                        ? quantas
+                        : throw new ErroDeUso("O valor de --ultimas é um número de partidas.");
+                    break;
                 case "--recortes":
                     tabelas = true;
                     metricas = MetricasDe(ValorDe(args, ref i));
@@ -47,7 +56,10 @@ internal sealed record Opcoes(
             }
         }
 
-        return new Opcoes(pasta ?? throw new ErroDeUso("Falta a pasta das partidas."), conta, json, tabelas, metricas);
+        if (tabelas && ultimas is not null)
+            throw new ErroDeUso("--ultimas vale para o relatório, não para as tabelas.");
+
+        return new Opcoes(pasta ?? throw new ErroDeUso("Falta a pasta das partidas."), conta, json, tabelas, ultimas, metricas);
     }
 
     private static string ValorDe(string[] args, ref int i) =>
