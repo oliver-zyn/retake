@@ -34,7 +34,7 @@ O id nunca é argumento nem aparece na saída.
 | `--recortes ADR` | as tabelas, com essa métrica aberta por recorte (`todas` abre todas) |
 
 Com menos de 20 partidas ranked não há relatório. De 20 a 99 saem os números e os pontos fortes; os conselhos começam
-em 100.
+em 100. A partida cujos rounds não batem com o placar fica de fora, com aviso.
 
 ## Como o algoritmo decide
 
@@ -78,7 +78,8 @@ Os testes usam partidas fabricadas. Dado de jogador de verdade não entra no rep
 - **A margem de 95%** sorteia partidas inteiras, porque os rounds da mesma partida não são independentes. A semente é
   fixa: a mesma entrada dá sempre a mesma saída.
 - **O HS% por arma** usa a arma da compra, porque o jogo não diz de que arma saiu cada tiro. O round em que o jogador
-  matou com outra sai da conta. A média é a de quem estava no mesmo elo.
+  matou com outra sai da conta. A média é a de quem estava no mesmo elo. Contam todos os tiros que acertaram; o Tracker,
+  por arma, só conta os dados em quem o jogador matou, e por isso mostra um HS% maior.
 - **O relatório** segue um contrato com as telas, `contrato.ts`. Um teste compara o JSON com ele, campo a campo.
 - **As partidas são somadas uma vez só.** `Historico.Analisar(filtro)` refaz valores, réguas e margens com qualquer
   subconjunto delas.

@@ -15,6 +15,12 @@ public static class Conselheiro
     /// <summary>A meta pede dois terços do caminho até a referência: dá para notar, sem exigir a perfeição.</summary>
     private const double ParteDoCaminho = 2 / 3.0;
 
+    /// <summary>
+    /// Custando menos que esta parte do que mais custa, a causa provável não explica a história: quem perde de longe por
+    /// muito não perde por ter a mira um pouco baixa.
+    /// </summary>
+    private const double ParteQueACausaExplica = 0.5;
+
     /// <param name="historico">As partidas do jogador.</param>
     /// <param name="fuso">Onde ele joga. Decide as datas do relatório e a faixa de horário.</param>
     /// <exception cref="PoucasPartidasException">Há menos de <see cref="MinimoParaRelatorio"/> partidas.</exception>
@@ -34,6 +40,7 @@ public static class Conselheiro
 
         var consertar = fase == Fase.Completo ? EscolherOQueConsertar(avaliacoes) : [];
         var manter = EscolherOQueManter(avaliacoes, consertar, soCertezaAlta: fase == Fase.Numeros);
+        var foraDosPontos = avaliacoes.Except(consertar).Except(manter).ToArray();
         var faltam = Math.Max(0, MinimoParaConselhos - partidas);
 
         return new Relatorio
@@ -41,9 +48,9 @@ public static class Conselheiro
             Amostra = Resumos.DaAmostra(historico, fuso),
             Fase = fase,
             FaltamParaConselhos = faltam,
-            Resumo = Resumos.EmDuasFrases(consertar, manter, faltam, testados),
-            Consertar = [.. consertar.Select(a => MontarConserto(a, avaliacoes, banca))],
-            Manter = [.. manter.Select(a => MontarElogio(a, avaliacoes, banca))],
+            Resumo = Resumos.EmDuasFrases(consertar, manter, avaliacoes, faltam, testados),
+            Consertar = [.. consertar.Select(a => MontarConserto(a, foraDosPontos, banca))],
+            Manter = [.. manter.Select(a => MontarElogio(a, foraDosPontos, banca))],
             Numeros = Numeros.Montar(avaliador),
             Mira = Resumos.DaMira(historico, avaliacoes),
             Mapas = Resumos.DosMapas(historico),
@@ -102,33 +109,47 @@ public static class Conselheiro
         var fortes = avaliacoes.Where(a =>
             PodeManter(a)
             && (a.Certeza == Certeza.Alta || !soCertezaAlta)
-            && (a.Candidato.ValeDosDoisLados || !jaContadas.Contains(a.Candidato.Historia)));
+            && (a.Candidato.PodeSeSeparar || !jaContadas.Contains(a.Candidato.Historia)));
 
         return [.. UmPorHistoria(fortes, aCausaPuxa: false).Take(MaximoAManter)];
     }
 
-    /// <summary>De cada história fica um só. Sai do que mais custa para o que menos custa.</summary>
+    /// <summary>
+    /// De cada história fica um só, a não ser que a causa provável explique pouco e possa ser outro achado. Sai do que mais
+    /// custa para o que menos custa.
+    /// </summary>
     /// <param name="avaliacoes">Todas do mesmo lado: ou fracos, ou fortes.</param>
     /// <param name="aCausaPuxa">
-    /// Fica a causa da história, e não a parte que mais custa: é ela que se treina. Nos pontos fortes não há o que treinar.
+    /// Fica a causa da história, e não a parte que mais custa, se ela explica boa parte do custo: é ela que se treina. Nos
+    /// pontos fortes não há o que treinar.
     /// </param>
     private static List<Avaliacao> UmPorHistoria(IEnumerable<Avaliacao> avaliacoes, bool aCausaPuxa) =>
     [
         .. avaliacoes
             .GroupBy(a => a.Candidato.Historia)
-            .Select(historia => historia
-                .OrderByDescending(a => a.Certeza != Certeza.Baixa)
-                .ThenByDescending(a => aCausaPuxa && a.Candidato.PuxaAHistoria)
-                .ThenByDescending(a => a.CustoPesado)
-                .First())
+            .SelectMany(historia => QuemConta([.. historia], aCausaPuxa))
             .OrderByDescending(a => a.CustoPesado)
             .ThenBy(a => a.Candidato.Id, StringComparer.Ordinal),
     ];
 
-    private static Ponto MontarConserto(Avaliacao a, IReadOnlyList<Avaliacao> todas, Banca banca)
+    private static IEnumerable<Avaliacao> QuemConta(Avaliacao[] historia, bool aCausaPuxa)
+    {
+        var doMaisCaro = historia.OrderByDescending(a => a.Certeza != Certeza.Baixa).ThenByDescending(a => a.CustoPesado).ToArray();
+        var maisCaro = doMaisCaro[0];
+        var causa = doMaisCaro.FirstOrDefault(a => a.Candidato.PuxaAHistoria);
+        if (!aCausaPuxa || causa is null || causa == maisCaro || (causa.Certeza == Certeza.Baixa && maisCaro.Certeza != Certeza.Baixa))
+            return [maisCaro];
+
+        if (causa.CustoPesado >= ParteQueACausaExplica * maisCaro.CustoPesado)
+            return [causa];
+
+        return causa.Candidato.PodeSeSeparar ? [maisCaro, causa] : [maisCaro];
+    }
+
+    private static Ponto MontarConserto(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca)
     {
         var texto = a.Candidato.Fraco!(a.Fatos);
-        return Montar(a, todas, banca, texto.Titulo, texto.Frase) with
+        return Montar(a, foraDosPontos, banca, texto.Titulo, texto.Frase) with
         {
             Causa = new Causa(texto.Palpite, texto.Ressalva),
             Treino = texto.Treino,
@@ -136,17 +157,16 @@ public static class Conselheiro
         };
     }
 
-    private static Ponto MontarElogio(Avaliacao a, IReadOnlyList<Avaliacao> todas, Banca banca)
+    private static Ponto MontarElogio(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca)
     {
         var texto = a.Candidato.Forte!(a.Fatos);
-        return Montar(a, todas, banca, texto.Titulo, texto.Frase);
+        return Montar(a, foraDosPontos, banca, texto.Titulo, texto.Frase);
     }
 
-    private static Ponto Montar(Avaliacao a, IReadOnlyList<Avaliacao> todas, Banca banca, string titulo, string frase)
+    private static Ponto Montar(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca, string titulo, string frase)
     {
-        var daMesmaHistoria = todas.Where(outro =>
-            outro != a
-            && outro.Certeza is Certeza.Alta or Certeza.Media
+        var daMesmaHistoria = foraDosPontos.Where(outro =>
+            outro.Certeza is Certeza.Alta or Certeza.Media
             && outro.Candidato.Historia == a.Candidato.Historia
             && outro.Forte == a.Forte);
 

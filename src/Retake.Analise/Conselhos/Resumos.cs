@@ -19,8 +19,20 @@ internal static class Resumos
             elos.Maior);
     }
 
-    public static string EmDuasFrases(List<Avaliacao> consertar, List<Avaliacao> manter, int faltam, int testados)
+    /// <param name="consertar">Os pontos escolhidos, em ordem.</param>
+    /// <param name="manter">Os pontos escolhidos, em ordem.</param>
+    /// <param name="todas">
+    /// Também as que não viraram ponto: uma delas pode custar mais que o primeiro, e a frase não pode dizer que não.
+    /// </param>
+    /// <param name="faltam">Quantas partidas faltam para os conselhos.</param>
+    /// <param name="testados">Quantos candidatos tinham amostra.</param>
+    public static string EmDuasFrases(
+        List<Avaliacao> consertar, List<Avaliacao> manter, IReadOnlyList<Avaliacao> todas, int faltam, int testados)
     {
+        var achados = todas.Where(a => a.Certeza is Certeza.Alta or Certeza.Media).ToArray();
+        var fracos = achados.Where(a => !a.Forte).Union(consertar).ToArray();
+        var fortes = achados.Where(a => a.Forte && !a.SoContraSiMesmo).ToArray();
+
         var primeira = (faltam, consertar) switch
         {
             ( > 0, _) => $"{(faltam == 1 ? "Falta 1 partida" : $"Faltam {faltam} partidas")} para os conselhos: com menos de "
@@ -28,19 +40,19 @@ internal static class Resumos
             (_, []) => $"Nada a consertar: testamos {testados} pontos e nenhum defeito se separou do acaso.",
             (_, [{ Certeza: Certeza.Baixa } deOlho, ..]) =>
                 $"Nada a consertar com certeza, mas fique de olho: {NoConserto(deOlho)}.",
-            (_, [var primeiro, ..]) when TemOMaiorCusto(primeiro, consertar) =>
+            (_, [var primeiro, ..]) when TemOMaiorCusto(primeiro, fracos) =>
                 $"O que mais custa rounds a você é {NoConserto(primeiro)}: {CustoDe(primeiro)} a cada 100 jogados.",
 
-            // A ordem pesa a certeza: se outro custa mais e veio depois, é porque é menos certo
             (_, [var primeiro, ..]) => $"O primeiro ponto a consertar é {NoConserto(primeiro)}: custa {CustoDe(primeiro)} a cada 100 "
-                + "jogados e é mais certo que os que custam mais.",
+                + $"jogados{(EMaisCertoQueOsMaisCaros(primeiro, fracos) ? " e é mais certo que os que custam mais" : "")}.",
         };
 
         var contraOsOutros = manter.Where(a => !a.SoContraSiMesmo).ToArray();
         var segunda = (contraOsOutros, manter) switch
         {
-            ([var primeiro, ..], _) when TemOMaiorCusto(primeiro, contraOsOutros) => $"O que você faz de melhor é {NoElogio(primeiro)}.",
-            ([var primeiro, ..], _) => $"O seu primeiro ponto forte é {NoElogio(primeiro)}, mais certo que os que rendem mais.",
+            ([var primeiro, ..], _) when TemOMaiorCusto(primeiro, fortes) => $"O que você faz de melhor é {NoElogio(primeiro)}.",
+            ([var primeiro, ..], _) => $"O seu primeiro ponto forte é {NoElogio(primeiro)}"
+                + $"{(EMaisCertoQueOsMaisCaros(primeiro, fortes) ? ", mais certo que os que rendem mais" : "")}.",
             (_, [var soContraSi, ..]) =>
                 $"Um ponto a seu favor é {NoElogio(soContraSi)}, mas ali você ainda fica abaixo dos outros da partida.",
             _ => "Nenhum ponto forte se separou do acaso ainda.",
@@ -111,6 +123,9 @@ internal static class Resumos
 
     private static bool TemOMaiorCusto(Avaliacao avaliacao, IEnumerable<Avaliacao> todas) =>
         todas.All(outra => outra.Custo <= avaliacao.Custo);
+
+    private static bool EMaisCertoQueOsMaisCaros(Avaliacao avaliacao, IEnumerable<Avaliacao> todas) =>
+        todas.Where(outra => outra.Custo > avaliacao.Custo).All(outra => outra.Certeza > avaliacao.Certeza);
 
     private static string NoElogio(Avaliacao a) => a.Candidato.Forte!(a.Fatos).NoResumo;
 

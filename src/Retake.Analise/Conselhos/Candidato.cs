@@ -34,10 +34,10 @@ internal sealed record Candidato
     public bool PuxaAHistoria { get; init; }
 
     /// <summary>
-    /// Verdadeiro quando ir mal numa parte da história e bem em outra são dois achados: perder de perto e ter boa mira. Falso
-    /// quando são o mesmo jeito de jogar, como abrir mais rounds e tomar mais FD.
+    /// Verdadeiro quando esta parte da história pode ser outro achado: ter boa mira e perder de perto, ou perder de longe por
+    /// mais do que a mira explica. Falso quando é o mesmo jeito de jogar, como abrir mais rounds e tomar mais FD.
     /// </summary>
-    public bool ValeDosDoisLados { get; init; }
+    public bool PodeSeSeparar { get; init; }
 
     public required Metrica Metrica { get; init; }
 

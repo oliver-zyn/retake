@@ -30,7 +30,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         Mapas(relatorio.Mapas);
 
         saida.WriteLine();
-        saida.WriteLine("* a margem de 95% fica de um lado só do zero. ? parece diferença, mas ainda pode ser acaso.");
+        saida.WriteLine("* diferença que resistiu às tentativas de derrubar. ? parece diferença, mas ainda pode ser acaso.");
         Paragrafo("Saldo é quanto suas kills e mortes mexeram na chance de o time vencer, em rounds a cada 100.", "");
     }
 
@@ -110,6 +110,9 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         saida.WriteLine($"HS% contra: {mira.Elo}");
         if (mira.Armas.Count == 0)
             saida.WriteLine("Ainda não há tiros bastantes com Vandal, Phantom, Guardian ou Sheriff.");
+
+        else
+            Paragrafo("Conta todos os tiros que acertaram. O Tracker, por arma, só conta os dados em quem você matou: lá o HS% sai maior.", "");
 
         foreach (var a in mira.Armas)
         {

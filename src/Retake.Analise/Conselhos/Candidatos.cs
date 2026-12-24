@@ -425,7 +425,7 @@ internal static class Candidatos
         Id = "duelo-" + id,
         Nome = $"Duelos ganhos {distancia}",
         Historia = Duelo,
-        ValeDosDoisLados = true,
+        PodeSeSeparar = true,
         Metrica = metrica,
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(metrica, Recorte.Geral) * c.Duelo,
@@ -452,9 +452,12 @@ internal static class Candidatos
     {
         Id = "mira-" + ParaEndereco(arma),
         Nome = $"HS% de {arma}",
+
+        // Em vinte partidas quaisquer há poucos tiros de Guardian ou Sheriff para a meta dizer algo
+        RotuloDaJanela = $"partidas com tiro de {arma}",
         Historia = Duelo,
         PuxaAHistoria = true,
-        ValeDosDoisLados = true,
+        PodeSeSeparar = true,
         Metrica = Metricas.HeadshotsPorArma[arma],
         Regua = Regua.MesmoElo,
         Peso = c => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro),

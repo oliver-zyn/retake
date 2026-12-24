@@ -72,14 +72,19 @@ public static class Aplicacao
             throw new ErroDeUso("Não deu para gravar o JSON: a pasta não existe.");
 
         var temporario = arquivo + ".tmp";
+        var escreveu = false;
         try
         {
             File.WriteAllText(temporario, conteudo);
+            escreveu = true;
             File.Move(temporario, arquivo, overwrite: true);
         }
         catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
         {
-            File.Delete(temporario);
+            // Sem ter escrito, não há o que apagar, e com um nome inválido o próprio Delete falharia
+            if (escreveu)
+                File.Delete(temporario);
+
             throw new ErroDeUso("Não deu para gravar o JSON.");
         }
     }
