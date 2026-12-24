@@ -58,8 +58,8 @@ internal static class Sinteticas
         })]);
     }
 
-    public static Avaliacao Avaliar(Historico historico, Candidato candidato, int outrosTestados = 0) =>
-        new Avaliador(new Banca(historico, TimeZoneInfo.Utc))
+    public static Avaliacao Avaliar(Historico historico, Candidato candidato, int outrosTestados = 0, TimeZoneInfo? fuso = null) =>
+        new Avaliador(new Banca(historico, fuso ?? TimeZoneInfo.Utc))
             .Avaliar([candidato, .. Enumerable.Repeat(candidato, outrosTestados)])[0];
 
     public static ResultadoDaTentativa Tentativa(this Avaliacao avaliacao, string comecoDoTeste) =>

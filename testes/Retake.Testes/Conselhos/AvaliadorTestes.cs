@@ -120,6 +120,99 @@ public class AvaliadorTestes
     }
 
     [Fact]
+    public void O_horario_e_o_de_quem_joga()
+    {
+        // No Brasil, 14h10 e 16h05 são faixas diferentes; em UTC, a mesma. É de tarde cedo que ele rende menos.
+        var brasil = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var minutos = (int i) => (i % 3) switch { 0 => 17 * 60 + 10, 1 => 19 * 60 + 5, _ => 19 * 60 + 52 };
+        var historico = Montar(120, i => i % 3 == 0 ? 80 : 110, i => new DateTimeOffset(Inicio.Date.AddDays(i / 3), TimeSpan.Zero).AddMinutes(minutos(i)));
+        var candidato = NaPrimeira with { OutrasTentativas = [Tentativas.MesmoHorario] };
+
+        Assert.Equal(Desfecho.Derrubou, Avaliar(historico, candidato, fuso: brasil).Tentativa("É o horário").Desfecho);
+        Assert.Equal(Desfecho.Resistiu, Avaliar(historico, candidato, fuso: TimeZoneInfo.Utc).Tentativa("É o horário").Desfecho);
+    }
+
+    [Fact]
+    public void Entre_as_pausas_vale_a_pior()
+    {
+        // Entre a primeira e a segunda do dia há 40 min parados. Só com a pausa de 30 a segunda abre outra sessão, e aí a
+        // diferença some; com 120 e 240, continua igual.
+        var historico = Montar(120, i => (i % 3) switch { 0 => 60, 1 => 160, _ => 110 }, i => Inicio.AddDays(i / 3).AddMinutes((i % 3) switch
+        {
+            0 => 0,
+            1 => 80,
+            _ => 125,
+        }));
+
+        var primeira = Avaliar(historico, NaPrimeira with { OutrasTentativas = [Tentativas.OutrasPausas] });
+        var tentativa = primeira.Tentativa("Depende da pausa");
+
+        Assert.Equal(Desfecho.Derrubou, tentativa.Desfecho);
+        Assert.Null(primeira.Certeza);
+        Assert.Contains("com 30 min", tentativa.Resultado);
+        Assert.Contains("com 120 min", tentativa.Resultado);
+        Assert.Contains("com 240 min", tentativa.Resultado);
+    }
+
+    [Fact]
+    public void A_sorte_da_mira_troca_so_com_quem_estava_no_mesmo_elo()
+    {
+        // Ele causa 31 a mais que o único do seu elo, e o mesmo que a média dos nove
+        var historico = PorDia(40, _ => 131, (p, _) =>
+        {
+            p.Elo("eu", 20).Elo("b1", 20).Agente("eu", "Jett").Agente("b1", "Jett");
+            foreach (var outro in (string[])["r2", "r3", "r4", "r5", "b2", "b3", "b4", "b5"])
+                p.Elo(outro, 21);
+            return p.Round(Time.Red, r =>
+            {
+                r.Dano("eu", 131).Dano("b1", 100);
+                foreach (var outro in (string[])["r2", "r3", "r4", "r5", "b2", "b3", "b4", "b5"])
+                    r.Dano(outro, 170);
+            });
+        });
+
+        var avaliacao = Avaliar(historico, Adr with { Regua = Regua.MesmoElo });
+
+        Assert.InRange(avaliacao.Referencia, 95, 105);
+        Assert.Equal(Desfecho.Resistiu, avaliacao.Tentativa("Pode ser sorte").Desfecho);
+    }
+
+    [Theory]
+    [InlineData(-1.0, 1.0, 0.1, Sinal.Igual)] // no meio da margem
+    [InlineData(-0.1, 1.9, 0.9, Sinal.Incerto)] // a margem passa do zero por pouco
+    [InlineData(0.1, 1.9, 1.0, Sinal.Incerto)] // separou do acaso, mas alguma tentativa derrubou
+    public void Sem_certeza_o_sinal_diz_se_e_igual_ou_se_ainda_nao_da_para_saber(double de, double ate, double diferenca, Sinal sinal)
+    {
+        var avaliacao = new Avaliacao
+        {
+            Candidato = Adr,
+            Regua = Regua.Partida,
+            Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(de, ate)),
+            Margem = new Margem(de, ate),
+            Partidas = 100,
+            PartidasDoHistorico = 200,
+            Testados = 1,
+        };
+
+        Assert.Equal(sinal, avaliacao.Sinal);
+    }
+
+    [Fact]
+    public void Vitorias_so_apoiam_quando_apontam_para_o_mesmo_lado()
+    {
+        // Rende menos na primeira de cada dupla
+        Historico Vencendo(Func<int, bool> venceu) =>
+            EmDuplas(120, i => i % 2 == 0 ? 80 : 110, (p, i) => p.VencidaPor(venceu(i) ? Time.Red : Time.Blue));
+
+        Assert.Equal("Vitórias: 0 em 60 partidas, contra 60 em 60.", Apoiar(Vencendo(i => i % 2 == 1))!.Frase);
+        Assert.EndsWith("contra 31 em 60. Sozinha, essa diferença ainda pode ser acaso.", Apoiar(Vencendo(i => i % 4 == 0 || i % 4 == 1 || i == 3))!.Frase);
+        Assert.Null(Apoiar(Vencendo(i => i % 2 == 0)));
+
+        static Apoio? Apoiar(Historico historico) =>
+            Apoios.Vitorias(new Banca(historico, TimeZoneInfo.Utc), Avaliar(historico, NaPrimeira));
+    }
+
+    [Fact]
     public void Sessao_cai_quando_a_explicacao_e_o_agente()
     {
         // Abre a sessão quase sempre de Sage, e é de Sage que ele rende menos

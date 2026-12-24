@@ -5,6 +5,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Retake.Testes" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Retake.Analise\Retake.Analise.csproj" />
     <ProjectReference Include="..\Retake.HenrikDev\Retake.HenrikDev.csproj" />
   </ItemGroup>

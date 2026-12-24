@@ -412,6 +412,9 @@ public class ConselheiroTestes
         var mira = relatorio.Manter.Single(p => p.Id.StartsWith("mira-", StringComparison.Ordinal));
         Assert.Equal((Certeza.Alta, Sinal.Forte), (mira.Certeza, mira.Sinal));
         Assert.All(mira.Tentativas, t => Assert.True(t.Resistiu));
+
+        // A mira boa das outras armas não serve de apoio a um duelo perdido
+        Assert.DoesNotContain(relatorio.Consertar[0].Apoio, a => a.Frase.StartsWith("HS%", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -517,6 +520,40 @@ public class ConselheiroTestes
         Assert.InRange(Frio.Numeros.Single(n => n.Id == "kast").Valor, 40, 100);
         Assert.InRange(Frio.Numeros.Single(n => n.Id == "fb").Valor, 0.02, 0.3);
         Assert.False(Frio.Numeros.Single(n => n.Id == "fd").MaiorEMelhor);
+    }
+
+    [Fact]
+    public void Cada_numero_mede_o_que_o_nome_diz()
+    {
+        var resultado = Simulador.Historico(1, 200, Relatorios.FrioNaPrimeira).Analisar();
+        var esperados = new (string Id, Metrica Metrica, double Fator)[]
+        {
+            ("adr", Metricas.Adr, 1), ("acs", Metricas.Acs, 1), ("kd", Metricas.KillsPorMorte, 1), ("kast", Metricas.Kast, 100),
+            ("hs", Metricas.Headshots, 100), ("fb", Metricas.FirstBlood, 1), ("fd", Metricas.FirstDeath, 1), ("trades", Metricas.TradeFeito, 100),
+        };
+
+        Assert.Equal(esperados.Select(e => e.Id), Frio.Numeros.Select(n => n.Id));
+        foreach (var ((_, metrica, fator), numero) in esperados.Zip(Frio.Numeros))
+        {
+            var conta = resultado.Medicao(metrica, Recorte.Geral)!.ContraAPartida!;
+            Assert.Equal(fator * conta.Jogador, numero.Valor, 9);
+            Assert.Equal(fator * conta.Referencia, numero.Outros, 9);
+        }
+    }
+
+    [Fact]
+    public void Ponto_diz_por_que_nao_e_mais_certo_e_o_que_nao_fechou()
+    {
+        var pontos = Relatorios.ComCertezaMedia.Consertar.Concat(Relatorios.ComCertezaMedia.Manter).Concat(Frio.Consertar).ToArray();
+
+        Assert.Contains(pontos, p => p.Certeza == Certeza.Alta);
+        Assert.Contains(pontos, p => p.Certeza == Certeza.Media);
+        Assert.All(pontos, p =>
+        {
+            Assert.Equal(p.Certeza == Certeza.Alta, p.PorQueNaoMais is null);
+            Assert.Equal(p.Certeza == Certeza.Alta, p.Tentativas.All(t => t.Resistiu));
+            Assert.True(p.PorQueNaoMais?.StartsWith("Não é mais certo porque ", StringComparison.Ordinal) ?? true);
+        });
     }
 
     [Fact]

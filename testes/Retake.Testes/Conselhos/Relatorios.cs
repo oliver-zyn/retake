@@ -10,6 +10,8 @@ internal static class Relatorios
 
     private static readonly ConcurrentDictionary<(int, int, Perfil), Lazy<Relatorio>> Prontos = [];
 
+    public static Relatorio ComCertezaMedia => De(semente: 4, partidas: 200, new Perfil { Habilidade = 0.3 });
+
     public static Relatorio De(int semente, int partidas, Perfil? perfil = null)
     {
         perfil ??= new Perfil();
