@@ -24,6 +24,7 @@ internal sealed class Servidor : IAsyncDisposable
     private readonly ConcurrentBag<Navegador> _navegadores = [];
     private readonly Func<IFonteDePartidas, IFonteDePartidas>? _fonte;
     private WebApplication? _app;
+    private string[] _fichasAoDesligar = [];
 
     private Servidor(
         HenrikDeMentira henrik,
@@ -90,6 +91,10 @@ internal sealed class Servidor : IAsyncDisposable
 
     public async Task Ligar()
     {
+        // Sem isto, a pasta apagada por quem limpou o temporário aparece um minuto depois, como falta de autorização
+        var sumidas = _fichasAoDesligar.Except(Fichas()).ToArray();
+        Assert.True(sumidas.Length == 0, $"Algo de fora do teste apagou {string.Join(", ", sumidas)} em {Dados}");
+
         _app = Aplicacao.Criar([], _valores, (builder, configuracao) =>
         {
             builder.Services.AddSingleton<TimeProvider>(Relogio);
@@ -118,7 +123,10 @@ internal sealed class Servidor : IAsyncDisposable
         await _app!.StopAsync(CancellationToken.None);
         await _app.DisposeAsync();
         _app = null;
+        _fichasAoDesligar = Fichas();
     }
+
+    private string[] Fichas() => [.. Arquivos.Where(a => a.EndsWith("jogador.json", StringComparison.Ordinal))];
 
     public T Servico<T>()
         where T : notnull => _app!.Services.GetRequiredService<T>();
