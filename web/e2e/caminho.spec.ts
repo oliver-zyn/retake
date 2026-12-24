@@ -8,6 +8,9 @@ test('entrada, relatório, ponto, evolução e de volta', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('para os conselhos');
   await expect(page.getByRole('heading', { name: 'O que já dá para ver' })).toBeVisible();
+  await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click({ timeout: 15_000 });
+  await expect(page.getByText(/A busca continua/)).toBeVisible();
+  await expect(page.getByText(/A busca continua/)).toBeHidden({ timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aqueça antes da primeira', { timeout: 15_000 });
   await expect(page).toHaveURL('/relatorio');
 
@@ -65,6 +68,18 @@ test('apagar os dados não deixa nada no navegador', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   await page.goto('/relatorio');
   await expect(page.getByLabel('Seu nick e tag')).toBeVisible();
+});
+
+test('o nick mais largo possível não faz a página rolar de lado', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('retake-conta', 'MMMMMMMMMMMMMMMM#WWWWW'));
+  await page.goto('/relatorio');
+  await page.getByText('Apagar meus dados').click();
+  await expect(page.getByRole('button', { name: /Apagar tudo/ })).toBeVisible();
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBe(width);
+  }
 });
 
 test('o estado de exemplo não abre pelo endereço fora do desenvolvimento', async ({ page }) => {

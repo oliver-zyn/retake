@@ -4,6 +4,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
   min-height: 56px;
   padding: var(--e-2) var(--e-6);
   border: 0;
@@ -17,6 +18,7 @@
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 

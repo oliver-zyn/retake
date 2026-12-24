@@ -31,14 +31,15 @@ export function consultar(): Painel {
 }
 
 function parcialCom(partidas: number) {
-  const { rounds, vitorias, partidas: base } = parcial.amostra;
+  const relatorio = partidas < 100 ? parcial : completo;
+  const { rounds, vitorias, partidas: base } = relatorio.amostra;
   const amostra = {
-    ...parcial.amostra,
+    ...relatorio.amostra,
     partidas,
     rounds: Math.round((rounds / base) * partidas),
     vitorias: Math.round((vitorias / base) * partidas),
   };
-  return { ...parcial, amostra, faltamParaConselhos: Math.max(0, 100 - partidas) };
+  return { ...relatorio, amostra, faltamParaConselhos: Math.max(0, 100 - partidas) };
 }
 
 export function assumirMeta(pontoId: string): Evolucao {

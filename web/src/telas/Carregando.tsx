@@ -21,7 +21,7 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
   const faltam = PARA_CONSELHO - baixadas;
   const tempo = (n: number) => duracao(n * segundosPorPartida);
   const etapas = [
-    { em: PARA_NUMEROS, nome: 'números e primeiros pontos fortes', pronto: 'prontos' },
+    { em: PARA_NUMEROS, nome: 'primeiros números', pronto: 'prontos' },
     { em: PARA_CONSELHO, nome: 'o que consertar primeiro', pronto: 'pronto' },
     { em: limite, nome: 'relatório completo', pronto: 'pronto' },
   ];
