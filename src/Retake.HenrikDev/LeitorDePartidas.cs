@@ -1,0 +1,153 @@
+using System.Text.Json;
+using Retake.Analise;
+
+namespace Retake.HenrikDev;
+
+/// <summary>Traduz o JSON de uma partida da API da HenrikDev (v4) para o domínio.</summary>
+public static class LeitorDePartidas
+{
+    private const string FilaRanked = "competitive";
+    private const string Rendicao = "Surrendered";
+    private const double UnidadesPorMetro = 100;
+
+    /// <exception cref="FormatException">O texto não é JSON ou falta algo sem o qual não há partida.</exception>
+    public static Partida Ler(Stream json)
+    {
+        try
+        {
+            var partida = JsonSerializer.Deserialize(json, ContratoV4.Default.PartidaV4);
+            return Traduzir(partida ?? throw new FormatException("O arquivo está vazio."));
+        }
+        catch (JsonException erro)
+        {
+            throw new FormatException("O arquivo não é uma partida da HenrikDev (v4).", erro);
+        }
+    }
+
+    private static Partida Traduzir(PartidaV4 partida)
+    {
+        var metadados = Exigir(partida.Metadata, "metadata");
+        var kills = (partida.Kills ?? []).ToLookup(k => k.Round);
+
+        return new Partida
+        {
+            Id = Exigir(metadados.MatchId, "metadata.match_id"),
+            Inicio = metadados.StartedAt ?? throw Falta("metadata.started_at"),
+            Duracao = TimeSpan.FromMilliseconds(metadados.GameLengthInMs ?? throw Falta("metadata.game_length_in_ms")),
+            Mapa = Exigir(metadados.Map?.Name, "metadata.map.name"),
+            Ranked = metadados.Queue?.Id == FilaRanked,
+            Vencedor = TimeDe(partida.Teams?.FirstOrDefault(t => t.Won == true)?.TeamId),
+            Jogadores = [.. Exigir(partida.Players, "players").Select(Traduzir).OfType<Jogador>()],
+            Rounds = [.. (partida.Rounds ?? []).Select(r => Traduzir(r, kills[r.Id])).OfType<Round>()],
+        };
+    }
+
+    private static Jogador? Traduzir(JogadorV4 jogador)
+    {
+        if (IdDe(jogador.Puuid) is not { } id || TimeDe(jogador.TeamId) is not { } time)
+            return null;
+
+        return new Jogador
+        {
+            Id = id,
+            Time = time,
+            Agente = jogador.Agent?.Name,
+            HabilidadesUsadas = jogador.AbilityCasts is { } h ? h.Grenade + h.Ability1 + h.Ability2 : null,
+        };
+    }
+
+    /// <returns>
+    /// Nulo quando o round não foi jogado. O <c>result</c> vazio não é um deles: é o round que a defesa ganhou por tempo.
+    /// </returns>
+    private static Round? Traduzir(RoundV4 round, IEnumerable<KillV4> kills)
+    {
+        if (round.Result == Rendicao
+            || TimeDe(round.WinningTeam) is not { } vencedor
+            || LadoDe(round.WinningTeamRole) is not { } ladoDoVencedor)
+        {
+            return null;
+        }
+
+        return new Round
+        {
+            Numero = round.Id,
+            Vencedor = vencedor,
+            Atacante = ladoDoVencedor == Lado.Ataque ? vencedor : Adversario(vencedor),
+            PlantEm = InstanteDe(round.Plant?.RoundTimeInMs),
+            DefuseEm = InstanteDe(round.Defuse?.RoundTimeInMs),
+            Atuacoes = [.. (round.Stats ?? []).Select(Traduzir).OfType<Atuacao>()],
+            Kills = [.. kills.Select(Traduzir).OfType<Kill>()],
+        };
+    }
+
+    private static Atuacao? Traduzir(AtuacaoV4 atuacao)
+    {
+        if (IdDe(atuacao.Player?.Puuid) is not { } jogador)
+            return null;
+
+        var tiros = atuacao.Stats;
+        var naCabeca = tiros?.Headshots ?? 0;
+        return new Atuacao
+        {
+            Jogador = jogador,
+            Afk = atuacao.WasAfk ?? false,
+            Dano = atuacao.DamageEvents?.Sum(d => d.Damage ?? 0) ?? 0,
+            TirosNaCabeca = naCabeca,
+            TirosAcertados = naCabeca + (tiros?.Bodyshots ?? 0) + (tiros?.Legshots ?? 0),
+            ValorDaCompra = atuacao.Economy?.LoadoutValue,
+        };
+    }
+
+    private static Kill? Traduzir(KillV4 kill)
+    {
+        if (IdDe(kill.Victim?.Puuid) is not { } vitima || InstanteDe(kill.TimeInRoundInMs) is not { } instante)
+            return null;
+
+        var posicoes = new Dictionary<JogadorId, Posicao>();
+        foreach (var local in kill.PlayerLocations ?? [])
+        {
+            if (IdDe(local.Player?.Puuid) is { } jogador && PosicaoDe(local.Location) is { } posicao)
+                posicoes[jogador] = posicao;
+        }
+
+        return new Kill
+        {
+            Instante = instante,
+            Autor = IdDe(kill.Killer?.Puuid),
+            Vitima = vitima,
+            Assistentes = [.. (kill.Assistants ?? []).Select(a => IdDe(a.Puuid)).OfType<JogadorId>()],
+            LocalDaVitima = PosicaoDe(kill.Location),
+            Posicoes = posicoes,
+        };
+    }
+
+    private static JogadorId? IdDe(string? puuid) => string.IsNullOrEmpty(puuid) ? null : new JogadorId(puuid);
+
+    private static Time? TimeDe(string? time) => time switch
+    {
+        "Red" => Time.Red,
+        "Blue" => Time.Blue,
+        _ => null,
+    };
+
+    private static Lado? LadoDe(string? papel) => papel switch
+    {
+        "Attacker" => Lado.Ataque,
+        "Defender" => Lado.Defesa,
+        _ => null,
+    };
+
+    private static Time Adversario(Time time) => time == Time.Red ? Time.Blue : Time.Red;
+
+    private static TimeSpan? InstanteDe(long? milissegundos) =>
+        milissegundos is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+
+    private static Posicao? PosicaoDe(PontoV4? ponto) => ponto is { X: { } x, Y: { } y }
+        ? new Posicao(x / UnidadesPorMetro, y / UnidadesPorMetro)
+        : null;
+
+    private static T Exigir<T>(T? valor, string campo)
+        where T : class => valor ?? throw Falta(campo);
+
+    private static FormatException Falta(string campo) => new($"Falta o campo {campo}.");
+}
