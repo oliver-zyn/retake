@@ -62,8 +62,14 @@ internal sealed partial class Analista(
             {
                 // Ao encerrar, não espera a conta acabar: o relatório antigo continua inteiro no disco
                 await Task.Factory
-                    .StartNew(() => Analisar(jogador), stoppingToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)
+                    .StartNew(() => Analisar(jogador, stoppingToken), stoppingToken, TaskCreationOptions.LongRunning, TaskScheduler.Default)
                     .WaitAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                // A conta largada no meio não grava mais, mas a que já estava gravando termina antes de o processo sair
+                lock (jogador.Trava)
+                    return;
             }
             catch (Exception erro) when (erro is not OperationCanceledException)
             {
@@ -78,7 +84,7 @@ internal sealed partial class Analista(
         }
     }
 
-    private void Analisar(Acompanhado jogador)
+    private void Analisar(Acompanhado jogador, CancellationToken encerrar)
     {
         var comeco = relogio.GetTimestamp();
         string[] nomes;
@@ -87,13 +93,13 @@ internal sealed partial class Analista(
 
         // Lidas do disco uma a uma com a trava, e traduzidas fora dela
         var lidas = nomes.AsParallel().WithDegreeOfParallelism(LeiturasAoMesmoTempo)
-            .Select(nome => (Nome: nome, Partida: Ler(jogador, nome)))
+            .Select(nome => (Nome: nome, Partida: Ler(jogador, nome, encerrar)))
             .Where(l => l.Partida is not null)
             .OrderByDescending(l => l.Partida!.Inicio)
             .ThenBy(l => l.Nome, StringComparer.Ordinal)
             .ToArray();
 
-        if (jogador.Fim.IsCancellationRequested)
+        if (jogador.Fim.IsCancellationRequested || encerrar.IsCancellationRequested)
             return;
 
         var usadas = lidas.Take(configuracao.Limites.Partidas).Select(l => l.Partida!);
@@ -105,7 +111,7 @@ internal sealed partial class Analista(
 
         lock (jogador.Trava)
         {
-            if (jogador.Apagado)
+            if (jogador.Apagado || encerrar.IsCancellationRequested)
                 return;
 
             foreach (var velha in lidas.Skip(configuracao.Limites.Partidas))
@@ -136,14 +142,14 @@ internal sealed partial class Analista(
     }
 
     /// <returns>Nula para a partida que não dá para ler: ela fica de fora, sem derrubar as outras.</returns>
-    private Partida? Ler(Acompanhado jogador, string nome)
+    private Partida? Ler(Acompanhado jogador, string nome, CancellationToken encerrar)
     {
         try
         {
             Stream conteudo;
             lock (jogador.Trava)
             {
-                if (jogador.Apagado)
+                if (jogador.Apagado || encerrar.IsCancellationRequested)
                     return null;
 
                 conteudo = jogador.Pasta.Abrir(nome);

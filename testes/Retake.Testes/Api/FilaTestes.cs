@@ -1,3 +1,5 @@
+using Retake.Api.Jogadores;
+
 namespace Retake.Testes.Api;
 
 public class FilaTestes
@@ -91,5 +93,34 @@ public class FilaTestes
         Assert.Single(servidor.Henrik.Consultas, c => c.Tipo == "conta");
         Assert.Equal([0, 10, 20, 30], servidor.Paginas());
         Assert.Single(servidor.Pastas);
+    }
+
+    [Fact]
+    public async Task Relatorio_em_curso_nao_grava_nada_depois_de_o_servidor_parar()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 3);
+        await servidor.Navegador().AnalisarAteOFim(Fulano);
+        var analista = servidor.Servico<Analista>();
+        var jogador = servidor.Servico<Registro>().Todos.Single();
+
+        string[]? noDisco = null;
+        Task desligar;
+        lock (jogador.Trava)
+        {
+            analista.Pedir(jogador);
+            Thread.Sleep(100);
+            desligar = Task.Run(servidor.Desligar, TestContext.Current.CancellationToken);
+            if (SpinWait.SpinUntil(() => desligar.IsCompleted, TimeSpan.FromSeconds(1)))
+                noDisco = Gravados();
+        }
+
+        await desligar;
+        noDisco ??= Gravados();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Equal(noDisco, Gravados());
+
+        string[] Gravados() =>
+            [.. servidor.Arquivos.Order(StringComparer.Ordinal).Select(a => $"{a} {File.GetLastWriteTimeUtc(Path.Combine(servidor.Dados, a)):O}")];
     }
 }
