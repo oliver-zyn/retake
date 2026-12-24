@@ -1,9 +1,13 @@
 // O que o desenho diz sem palavras: lado, forma e posição.
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Sinal } from '../dados';
+import type { Numero, Sinal } from '../dados';
+import { completo } from '../dados/exemplos/relatorio';
+import { Armas } from './Armas';
+import { Deitadas } from './Deitadas';
 import { escala } from './escala';
 import { Marca } from './Icones';
+import { Numeros } from './Numeros';
 import { Regua } from './Regua';
 
 const lugar = (elemento: Element | null | undefined, lado: 'left' | 'bottom') =>
@@ -30,6 +34,48 @@ describe('régua', () => {
     else expect(voce).toBeLessThan(50);
     expect(voce).toBeCloseTo(inicio + largura / 2);
   });
+});
+
+it('na FD, morrer menos fica do lado direito da régua', () => {
+  const fd = completo.numeros.find(n => n.id === 'fd') as Numero;
+  const { container } = render(
+    <Numeros titulo="" numeros={[{ ...fd, valor: 1.5, outros: 2, margemDaDiferenca: [-0.8, -0.2] }]} />,
+  );
+  expect(lugar(container.querySelector('.voce'), 'left')).toBeGreaterThan(50);
+});
+
+it('as réguas das armas usam a mesma escala: faixa duas vezes maior é margem duas vezes maior', () => {
+  const [arma] = completo.mira.armas as [(typeof completo.mira.armas)[number]];
+  const mira = {
+    ...completo.mira,
+    armas: [
+      { ...arma, arma: 'Vandal', margemDaDiferenca: [-2, 2] as [number, number] },
+      { ...arma, arma: 'Phantom', margemDaDiferenca: [-4, 4] as [number, number] },
+    ],
+  };
+  const { container } = render(<Armas escolha={completo.melhorArma} mira={mira} />);
+  const [vandal, phantom] = [...container.querySelectorAll<HTMLElement>('.faixa')].map(f => parseFloat(f.style.width));
+  expect(phantom).toBeCloseTo(2 * (vandal ?? 0));
+});
+
+it('nas barras deitadas, diferença de taxa leva sinal e nunca "%"', () => {
+  const barras = [4.4, -2].map(v => ({
+    rotulo: `Arma ${v}`,
+    valor: v,
+    margem: [v - 1, v + 1] as [number, number],
+    partidas: 40,
+    destaque: v > 0,
+  }));
+  const { container } = render(
+    <Deitadas
+      rotulo=""
+      barras={barras}
+      textos={barras.map(b => ({ titulo: b.rotulo, linhas: [] }))}
+      unidade="porcento"
+      prova
+    />,
+  );
+  expect([...container.querySelectorAll('.valor')].map(v => v.textContent)).toEqual(['+4,4', '−2,0']);
 });
 
 it('cada sinal tem a sua forma: a favor aponta para cima, contra para baixo', () => {

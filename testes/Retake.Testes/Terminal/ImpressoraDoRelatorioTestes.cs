@@ -53,6 +53,14 @@ public class ImpressoraDoRelatorioTestes
     }
 
     [Fact]
+    public void Fb_por_partida_sai_com_uma_casa()
+    {
+        var fb = Frio.Numeros.Single(n => n.Id == "fb") with { Valor = 2.41, Outros = 1.96 };
+
+        Assert.Matches("(?m)^FB por partida +2,4 +2,0 ", Imprimir(Frio with { Numeros = [fb] }));
+    }
+
+    [Fact]
     public void Nada_sai_a_cada_cem_rounds()
     {
         Relatorio[] todos = [Frio, Relatorios.ComCertezaMedia, Relatorios.De(semente: 1, partidas: 200, new Perfil { IsoladoAMais = 0.25 })];

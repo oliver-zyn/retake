@@ -61,6 +61,23 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void A_margem_escrita_esta_na_unidade_do_numero()
+    {
+        Assert.All(Frio.Numeros, n =>
+        {
+            var margem = System.Text.RegularExpressions.Regex.Match(n.Detalhe, @"entre (\S+) e ([^\s:]*\d)");
+            Assert.Equal((Escrita(n, n.MargemDaDiferenca.De), Escrita(n, n.MargemDaDiferenca.Ate)), (margem.Groups[1].Value, margem.Groups[2].Value));
+            Assert.InRange(n.Valor - n.Outros, n.MargemDaDiferenca.De, n.MargemDaDiferenca.Ate);
+        });
+
+        static string Escrita(Numero n, double ponta)
+        {
+            var texto = n.Unidade.Escrever(ponta).TrimEnd('%');
+            return n.Unidade.Arredondar(ponta) > 0 ? "+" + texto : texto;
+        }
+    }
+
+    [Fact]
     public void Nada_a_consertar_e_uma_resposta()
     {
         var relatorio = Relatar(PorDia(100, _ => 100));

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Ponto } from '../src/dados';
+import { duelosNaDefesa } from '../src/dados/exemplos/estados';
 import { completo } from '../src/dados/exemplos/relatorio';
 import { TELAS } from './telas';
 import { expect, test } from './teste';
@@ -265,15 +266,38 @@ test('as barras dos mapas começam todas no mesmo ponto', async ({ page }) => {
   }
 });
 
-test('em 360 px, o primeiro ponto mostra título, custo e treino sem rolar', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await abrir(page, TELAS.relatorio);
-  const [{ titulo, efeito, treino }] = completo.consertar as [Ponto];
-  const ordem = page.getByRole('region', { name: titulo });
-  for (const texto of [titulo, efeito, treino?.curta ?? '?']) {
-    await expect(ordem.getByText(texto, { exact: true })).toBeInViewport({ ratio: 1 });
-  }
-});
+for (const [tela, ponto] of [
+  ['relatorio', completo.consertar[0] as Ponto],
+  ['relatorio-maior-conselho', duelosNaDefesa],
+] as const) {
+  test(`${tela}: em 360 px, o primeiro ponto mostra título, custo e treino sem rolar`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await abrir(page, TELAS[tela]);
+    const ordem = page.getByRole('region', { name: ponto.titulo });
+    for (const texto of [ponto.titulo, ponto.efeito, ponto.treino?.curta ?? '?']) {
+      await expect(ordem.getByText(texto, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+for (const [endereco, sinal] of [
+  [TELAS.ponto, 'fraco'],
+  [TELAS['ponto-agente'], 'fraco'],
+  ['/ponto/em-pe?estado=fortes-com-grafico', 'forte'],
+  ['/ponto/deitado?estado=fortes-com-grafico', 'forte'],
+] as const) {
+  test(`${endereco}: a barra em destaque tem a cor de ${sinal}`, async ({ page }) => {
+    await abrir(page, endereco);
+    const barra = page.locator('figure [class*="destaque"]');
+    const cor = await barra.evaluate((b, nome) => {
+      const amostra = document.createElement('i');
+      amostra.style.color = `var(--cor-${nome})`;
+      b.append(amostra);
+      return getComputedStyle(amostra).color;
+    }, sinal);
+    await expect(barra).toHaveCSS('background-color', cor);
+  });
+}
 
 test('nas armas, cada medida fica na mesma coluna, abra a linha ou não', async ({ page }) => {
   await abrir(page, TELAS.relatorio);

@@ -5,6 +5,7 @@ import { App } from './App';
 import { Recusada, type Consulta, type Corte, type Fonte, type Painel, type Ponto, type Relatorio } from './dados';
 import { abrir, emDia } from './dados/exemplos/estados';
 import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
+import { valor } from './formato';
 
 const pronta = (relatorio: Relatorio): Consulta => ({ situacao: 'pronta', relatorio, atualizacao: emDia });
 
@@ -195,6 +196,9 @@ describe('relatório', () => {
     );
     expect(pontos).toHaveLength(6);
     expect(new Set(pontos.map(h => h.closest('ul')?.className)).size).toBe(1);
+    for (const { titulo, efeito } of [...completo.consertar.slice(1), ...completo.manter]) {
+      expect(pontos.find(h => h.textContent?.trim().endsWith(titulo))?.closest('li')).toHaveTextContent(efeito);
+    }
     const treino = screen.getByText('Treino: 20 minutos no custom').closest('details') as HTMLDetailsElement;
     expect(treino.open).toBe(false);
     await userEvent.click(treino.querySelector('summary') as HTMLElement);
@@ -358,6 +362,7 @@ describe('filtro das últimas partidas', () => {
     for (const n of ultimas20.numeros) {
       const linha = within(secao('Números principais')).getByText(n.nome).closest('li');
       expect(linha).toHaveTextContent(n.veredito);
+      expect(linha).toHaveTextContent(`outros ${valor(n.outros, n.unidade)}`);
       expect(linha).toHaveTextContent(`em todas ${n.sempre?.veredito}`);
       expect(linha).toHaveTextContent(n.sempre?.detalhe ?? '?');
       // Cada veredito com a sua marca: contra a média e contra o de sempre

@@ -7,6 +7,7 @@ export const TELAS = {
   'carregando-100': '/relatorio?estado=carregando-100',
   relatorio: '/relatorio?estado=relatorio',
   'relatorio-longo': '/relatorio?estado=relatorio-longo',
+  'relatorio-maior-conselho': '/relatorio?estado=relatorio-maior-conselho',
   'relatorio-vazio': '/relatorio?estado=relatorio-vazio',
   ponto: '/ponto/primeira-da-sessao?estado=relatorio',
   'ponto-longo': '/ponto/primeira-da-sessao?estado=relatorio-longo',

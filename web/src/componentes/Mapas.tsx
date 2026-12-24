@@ -5,7 +5,7 @@ import estilo from './Mapas.module.css';
 
 type Mapa = Dados['lista'][number];
 
-/** Com menos que isto, a análise não chama nenhum mapa de melhor nem de pior. */
+/** Com menos que isto, a análise não chama nenhum mapa de melhor nem de pior: é o MinimoNoMapa dela. */
 const PARA_COMPARAR = 10;
 
 const jogadas = ({ vitorias, derrotas, empates }: Mapa) => vitorias + derrotas + empates;
