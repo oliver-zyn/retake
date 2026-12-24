@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Retake.Analise;
 using Retake.Analise.Conselhos;
 using Retake.Api;
 
@@ -21,11 +22,17 @@ internal sealed class Servidor : IAsyncDisposable
     private readonly Dictionary<string, string?> _valores;
     private readonly Func<Limites, Limites>? _limites;
     private readonly ConcurrentBag<Navegador> _navegadores = [];
+    private readonly Func<IFonteDePartidas, IFonteDePartidas>? _fonte;
     private WebApplication? _app;
 
-    private Servidor(HenrikDeMentira henrik, Relogio relogio, Dictionary<string, string?> valores, Func<Limites, Limites>? limites)
+    private Servidor(
+        HenrikDeMentira henrik,
+        Relogio relogio,
+        Dictionary<string, string?> valores,
+        Func<Limites, Limites>? limites,
+        Func<IFonteDePartidas, IFonteDePartidas>? fonte)
     {
-        (Henrik, Relogio, _valores, _limites) = (henrik, relogio, valores, limites);
+        (Henrik, Relogio, _valores, _limites, _fonte) = (henrik, relogio, valores, limites, fonte);
         valores["DADOS"] = Dados;
         valores.TryAdd("HENRIK_API_KEY", HenrikDeMentira.Chave);
         valores["HENRIK_API_URL"] = henrik.Endereco.ToString();
@@ -61,11 +68,14 @@ internal sealed class Servidor : IAsyncDisposable
 
     /// <param name="valores">As variáveis de ambiente.</param>
     /// <param name="limites">O que não se ajusta por variável.</param>
+    /// <param name="fonte">Embrulha a fonte das partidas, para mexer no que a análise lê.</param>
     public static async Task<Servidor> Abrir(
-        Dictionary<string, string?>? valores = null, Func<Limites, Limites>? limites = null)
+        Dictionary<string, string?>? valores = null,
+        Func<Limites, Limites>? limites = null,
+        Func<IFonteDePartidas, IFonteDePartidas>? fonte = null)
     {
         var relogio = new Relogio();
-        var servidor = new Servidor(await HenrikDeMentira.Abrir(relogio: relogio), relogio, valores ?? [], limites);
+        var servidor = new Servidor(await HenrikDeMentira.Abrir(relogio: relogio), relogio, valores ?? [], limites, fonte);
         await servidor.Ligar();
         return servidor;
     }
@@ -75,6 +85,12 @@ internal sealed class Servidor : IAsyncDisposable
         _app = Aplicacao.Criar([], _valores, (builder, configuracao) =>
         {
             builder.Services.AddSingleton<TimeProvider>(Relogio);
+            if (_fonte is not null)
+            {
+                var original = builder.Services.Last(s => s.ServiceType == typeof(IFonteDePartidas)).ImplementationFactory!;
+                builder.Services.AddSingleton(s => _fonte((IFonteDePartidas)original(s)));
+            }
+
             builder.Logging.ClearProviders();
             builder.Logging.AddProvider(new Anotador(Log));
             builder.Logging.SetMinimumLevel(LogLevel.Trace);
