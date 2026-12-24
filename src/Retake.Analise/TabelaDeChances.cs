@@ -10,7 +10,7 @@ public readonly record struct Estado(int VivosNoAtaque, int VivosNaDefesa, bool 
 
     public int Vivos(Lado lado) => lado == Lado.Ataque ? VivosNoAtaque : VivosNaDefesa;
 
-    public Estado SemUm(Lado lado) => lado == Lado.Ataque
+    internal Estado SemUm(Lado lado) => lado == Lado.Ataque
         ? this with { VivosNoAtaque = VivosNoAtaque - 1 }
         : this with { VivosNaDefesa = VivosNaDefesa - 1 };
 }

@@ -8,17 +8,16 @@ public class CasosDificeisTestes
     [Fact]
     public void Morrer_de_novo_depois_de_reviver_conta_uma_morte_so()
     {
-        static void Round(RoundFabricado r) => r.Kill(10, "b1", "eu").Revive("eu").Kill(20, "b2", "eu");
-        var historico = Historico(new PartidaFabricada().Round(Time.Red, Round));
-        var chances = historico.Chances;
+        var historico = Historico(new PartidaFabricada().Round(Time.Red, r => r
+            .Kill(10, "eu", "b1").Revive("b1")
+            .Kill(20, "eu", "b1")
+            .Kill(30, "eu", "b2")));
+        double Chance(int defesa) => historico.Chances.Chance(Lado.Ataque, new Estado(5, defesa, false));
+        var resultado = historico.Analisar();
 
-        var saldo = historico.Analisar().Medicao(Metricas.Saldo, Recorte.Geral)!.Valor;
-
-        Assert.Equal(1, NoRound(Metricas.Mortes, Round)!.Valor);
-        Assert.Equal(
-            chances.Chance(Lado.Ataque, new Estado(4, 5, false)) - chances.Chance(Lado.Ataque, Estado.Inicial),
-            saldo,
-            10);
+        // b1 e b2: duas mortes, e o round termina em 5x3
+        Assert.Equal(2, resultado.Medicao(Metricas.Kills, Recorte.Geral)!.Valor);
+        Assert.Equal(Chance(3) - Chance(5), resultado.Medicao(Metricas.Saldo, Recorte.Geral)!.Valor, 10);
     }
 
     [Fact]
