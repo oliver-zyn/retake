@@ -28,7 +28,7 @@
 }
 
 .destaque {
-  background: var(--cor-fraco);
+  background: var(--cor-destaque);
 }
 
 [data-usando] .coluna:not(.ativa) .barra,
