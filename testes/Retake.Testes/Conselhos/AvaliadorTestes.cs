@@ -83,8 +83,27 @@ public class AvaliadorTestes
         var historico = PorDia(40, i => i % 2 == 0 ? 99 : 107);
 
         Assert.Equal(Certeza.Alta, Avaliar(historico, Adr).Certeza);
-        Assert.Equal(Certeza.Media, Avaliar(historico, Adr, outrosTestados: 19).Certeza);
         Assert.Equal(Certeza.Baixa, Avaliar(historico, Adr, outrosTestados: 199).Certeza);
+    }
+
+    [Fact]
+    public void Certeza_media_pede_chance_de_sorte_de_ate_dez_por_cento()
+    {
+        // A mesma diferença, disputando com cada vez mais candidatos: a chance descontada sobe de degrau em degrau
+        var historico = PorDia(40, i => i % 2 == 0 ? 99 : 107);
+        var porChance = Enumerable.Range(0, 60)
+            .Select(outros => Avaliar(historico, Adr, outros))
+            .Select(a => (Chance: ChanceDescontada(a), a.Certeza))
+            .ToArray();
+
+        Assert.All(porChance, a => Assert.Equal(
+            a.Chance <= 5 ? Certeza.Alta : a.Chance <= 10 ? Certeza.Media : Certeza.Baixa, a.Certeza));
+        Assert.Contains(porChance, a => a.Certeza == Certeza.Media);
+        Assert.Contains(porChance, a => a.Chance is > 10 and < 15);
+
+        static double ChanceDescontada(Avaliacao a) => double.Parse(
+            a.Tentativa("Pode ser sorte").Resultado.Split("a chance de ser acaso é de ")[1].TrimEnd('.', '%'),
+            System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
     }
 
     [Fact]

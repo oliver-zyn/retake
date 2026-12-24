@@ -167,6 +167,125 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Resumo_so_fala_em_maior_custo_quando_e_o_maior()
+    {
+        var barato = Achado("mira", Certeza.Alta, custo: 0.5);
+        var caro = Achado("retake", Certeza.Media, custo: 0.7);
+
+        Assert.StartsWith("O que mais custa rounds a você é o dano: 0,5 round", Resumir([barato]));
+        Assert.StartsWith("O que mais custa rounds a você é o dano: 0,7 round", Resumir([caro, barato]));
+        Assert.StartsWith(
+            "O primeiro ponto a consertar é o dano: custa 0,5 round a cada 100 jogados e é mais certo que os que custam mais.",
+            Resumir([barato, caro]));
+    }
+
+    [Fact]
+    public void Resumo_so_fala_no_melhor_quando_e_o_melhor()
+    {
+        var pequeno = Achado("a", Certeza.Alta, custo: 0.5, diferenca: 1);
+        var grande = Achado("b", Certeza.Media, custo: 0.7, diferenca: 1);
+        var soContraSi = NoAgente("Sova", valor: -1.7, referencia: -3.6);
+
+        Assert.EndsWith("O que você faz de melhor é o dano.", Resumir([], [pequeno]));
+        Assert.EndsWith("O seu primeiro ponto forte é o dano, mais certo que os que rendem mais.", Resumir([], [pequeno, grande]));
+        Assert.EndsWith("O que você faz de melhor é o dano.", Resumir([], [soContraSi, pequeno]));
+        Assert.EndsWith(
+            "Um ponto a seu favor é jogar com Sova, mas ali você ainda fica abaixo dos outros da partida.",
+            Resumir([], [soContraSi]));
+    }
+
+    [Theory]
+    [InlineData(-1.7, -3.6, 84, "Entre os seus agentes, prefira Sova", ", mas ainda fica 1,7 abaixo dos outros da partida.")]
+    [InlineData(1.7, -0.6, 84, "Escolha Sova sempre que der", "com os seus outros agentes.")]
+    [InlineData(1.7, -0.6, 100, "Continue escolhendo Sova", "com os seus outros agentes.")]
+    [InlineData(-0.04, -3.6, 84, "Escolha Sova sempre que der", "com os seus outros agentes.")]
+    public void Forte_so_contra_si_mesmo_diz_que_ainda_fica_abaixo_da_partida(
+        double valor, double referencia, int partidas, string titulo, string fimDaFrase)
+    {
+        var sova = NoAgente("Sova", valor, referencia, partidas);
+
+        var elogio = sova.Candidato.Forte!(sova.Fatos);
+
+        Assert.Equal(titulo, elogio.Titulo);
+        Assert.EndsWith(fimDaFrase, elogio.Frase);
+    }
+
+    [Theory]
+    [InlineData(-4.1, 29, "Tire Sova da ranked por enquanto", "Pouca prática")]
+    [InlineData(-4.1, 30, "Troque Sova por outro agente quando der", "Com 30 partidas, falta de prática não explica")]
+    [InlineData(0.5, 14, "Troque Sova por outro agente quando der", "Pouca prática")] // ainda acima da partida: não é para largar
+    public void Palpite_e_treino_do_agente_olham_quantas_partidas_ele_tem(
+        double valor, int partidas, string titulo, string comecoDoPalpite)
+    {
+        var sova = NoAgente("Sova", valor, referencia: 2, partidas);
+
+        var conserto = sova.Candidato.Fraco!(sova.Fatos);
+
+        Assert.Equal(titulo, conserto.Titulo);
+        Assert.StartsWith(comecoDoPalpite, conserto.Palpite);
+        Assert.Equal(partidas >= 30, conserto.Treino.Titulo.Contains("revendo"));
+        Assert.Equal(valor > 0, conserto.Frase.EndsWith(", mas ainda fica 0,5 acima dos outros da partida.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Dois_agentes_que_sao_quase_todo_o_historico_dao_um_achado_so()
+    {
+        // Jett 80, Sage 80 e Omen no meio, 40: tirando a Sage, a Jett só ganha do Omen por acaso
+        var historico = PorDia(200, i => i % 5 < 2 ? 104 : i % 5 < 4 ? 90 : 104, ComAgentes);
+
+        var (jett, sage) = (DoAgente(historico, "Jett"), DoAgente(historico, "Sage"));
+        Assert.Equal((Certeza.Media, true, Certeza.Media, false), (jett.Certeza, jett.Forte, sage.Certeza, sage.Forte));
+
+        var sobram = Conselheiro.SemReflexos([jett, sage], new Banca(historico, TimeZoneInfo.Utc).EReflexo);
+
+        Assert.Equal([sage], sobram);
+    }
+
+    [Fact]
+    public void Dois_agentes_que_se_sustentam_sozinhos_sao_dois_achados()
+    {
+        // Contra o Omen, que fica no meio, a Jett continua melhor e a Sage, pior
+        var historico = PorDia(200, i => i % 5 < 2 ? 120 : i % 5 < 4 ? 80 : 100, ComAgentes);
+
+        Avaliacao[] achados = [DoAgente(historico, "Jett"), DoAgente(historico, "Sage")];
+
+        Assert.Equal(achados, Conselheiro.SemReflexos(achados, new Banca(historico, TimeZoneInfo.Utc).EReflexo));
+    }
+
+    [Theory]
+    [InlineData(false, 1, 2, "fraco forte")] // nenhum é reflexo
+    [InlineData(true, 1, 2, "forte")] // os dois são: fica o que pesa mais
+    [InlineData(true, 2, 1, "fraco")]
+    [InlineData(true, 1, 1, "fraco")]
+    public void De_dois_reflexos_fica_o_que_pesa_mais(bool reflexos, double custoDoFraco, double custoDoForte, string sobram)
+    {
+        Avaliacao[] achados =
+        [
+            Achado("fraco", Certeza.Alta, custoDoFraco),
+            Achado("forte", Certeza.Alta, custoDoForte, diferenca: 1),
+        ];
+
+        Assert.Equal(sobram.Split(' '), Conselheiro.SemReflexos(achados, (_, _) => reflexos).Select(a => a.Candidato.Id));
+    }
+
+    [Theory]
+    [InlineData("fraco", "forte")]
+    [InlineData("forte", "fraco")]
+    public void Quando_so_um_e_reflexo_e_ele_que_sai(string reflexo, string fica)
+    {
+        // O reflexo pesa mais, e mesmo assim sai
+        Avaliacao[] achados =
+        [
+            Achado("fraco", Certeza.Alta, reflexo == "fraco" ? 9 : 1),
+            Achado("forte", Certeza.Alta, reflexo == "forte" ? 9 : 1, diferenca: 1),
+        ];
+
+        var sobram = Conselheiro.SemReflexos(achados, (a, _) => a.Candidato.Id == reflexo);
+
+        Assert.Equal(fica, Assert.Single(sobram).Candidato.Id);
+    }
+
+    [Fact]
     public void De_cada_historia_fica_a_causa_e_sem_causa_o_que_mais_custa()
     {
         var escolhidos = Conselheiro.EscolherOQueConsertar(
@@ -277,6 +396,26 @@ public class ConselheiroTestes
 
     private static Relatorio Relatar(Historico historico) => Conselheiro.Relatar(historico, TimeZoneInfo.Utc);
 
+    private static string Resumir(List<Avaliacao> consertar, List<Avaliacao>? manter = null) =>
+        Resumos.EmDuasFrases(consertar, manter ?? [], faltam: 0, testados: 25)
+            .Replace(" Nenhum ponto forte se separou do acaso ainda.", "");
+
+    private static PartidaFabricada ComAgentes(PartidaFabricada partida, int i) =>
+        partida.Agente("eu", i % 5 < 2 ? "Jett" : i % 5 < 4 ? "Sage" : "Omen");
+
+    private static Avaliacao DoAgente(Historico historico, string agente) =>
+        Avaliar(historico, Adr with { Id = agente, Historia = agente, Recorte = Recorte.ComAgente(agente), Regua = Regua.SiMesmo });
+
+    /// <summary>O candidato de verdade, com os textos da lista e os números dados, em rounds a cada cem.</summary>
+    private static Avaliacao NoAgente(string agente, double valor, double referencia, int partidas = 84) =>
+        Achado("", Certeza.Media, custo: 1) with
+        {
+            Candidato = Candidatos.Para(PorDia(20, _ => 100, (p, _) => p.Agente("eu", agente))).Single(c => c.Nome == $"Saldo com {agente}"),
+            Regua = Regua.SiMesmo,
+            Comparacao = new Comparacao(valor / 100, referencia / 100, 1, 1, null),
+            Partidas = partidas,
+        };
+
     private static Avaliacao Achado(
         string id, Certeza? certeza, double custo, double diferenca = -1, string? historia = null, bool puxa = false) => new()
         {
@@ -285,6 +424,7 @@ public class ConselheiroTestes
             Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(diferenca, diferenca)),
             Margem = new Margem(diferenca, diferenca),
             Partidas = 100,
+            PartidasDoHistorico = 200,
             Testados = 1,
             Certeza = certeza,
             Custo = custo,

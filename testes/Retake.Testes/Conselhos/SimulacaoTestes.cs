@@ -33,16 +33,18 @@ public class SimulacaoTestes
     [Theory]
     [InlineData("Jett", "Neon", "Phoenix", "Clove", "Chamber")]
     [InlineData("Jett", "Neon")] // com poucos agentes, a régua de quem joga igual é curta e varia mais
-    public void Sem_defeito_quase_nunca_ha_conselho_de_certeza_alta(params string[] agentes)
+    public void Sem_defeito_quase_nunca_ha_conselho_de_certeza_alta_ou_media(params string[] agentes)
     {
         const int historicos = 200;
-        var comConselho = Enumerable.Range(0, historicos)
+        var certezas = Enumerable.Range(0, historicos)
             .AsParallel()
-            .Count(i => Conselheiro
+            .Select(i => Conselheiro
                 .Relatar(Simulador.Historico(1000 + i, partidas: 100, new Perfil { Agentes = agentes }), TimeZoneInfo.Utc)
-                .Consertar.Any(p => p.Certeza == Certeza.Alta));
+                .Consertar.Select(p => p.Certeza).ToArray())
+            .ToArray();
 
-        Assert.InRange(comConselho, 0, historicos * 5 / 100);
+        Assert.InRange(certezas.Count(c => c.Contains(Certeza.Alta)), 0, historicos * 5 / 100);
+        Assert.InRange(certezas.Count(c => c.Contains(Certeza.Media)), 0, historicos * 10 / 100);
     }
 
     [Fact]
