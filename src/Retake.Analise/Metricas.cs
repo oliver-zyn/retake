@@ -16,6 +16,10 @@ public static class Metricas
 
     public static readonly Metrica FirstDeath = new("FD", Unidade.Fracao, p => Razao.Uma(p.SofreuFirstDeath));
 
+    /// <summary>FB menos FD: abrir mais rounds não é defeito de quem também ganha mais aberturas.</summary>
+    public static readonly Metrica SaldoDeAbertura = new("FB menos FD", Unidade.PorRound, p =>
+        Razao.Uma((p.FezFirstBlood ? 1.0 : 0) - (p.SofreuFirstDeath ? 1 : 0)));
+
     public static readonly Metrica DueloDeAbertura = new("Duelo de abertura vencido", Unidade.Fracao, p =>
         p.FezFirstBlood || p.SofreuFirstDeath ? Razao.Uma(p.FezFirstBlood) : Razao.SemAmostra);
 
@@ -28,12 +32,21 @@ public static class Metricas
 
     public static readonly Metrica Adr = new("ADR", Unidade.Dano, p => Razao.Uma(p.Atuacao.Dano));
 
+    public static readonly Metrica Acs = new("ACS", Unidade.Score, p => Razao.Uma(p.Atuacao.Score));
+
+    public static readonly Metrica KillsPorMorte = new("K/D", Unidade.Proporcao, p =>
+        new Razao(p.Kills.Count, p.Morte is null ? 0 : 1));
+
     /// <summary>Rounds com kill, assistência, sobrevivência ou trade recebido.</summary>
     public static readonly Metrica Kast = new("KAST", Unidade.Fracao, p =>
         Razao.Uma(p.Kills.Count > 0 || p.DeuAssistencia || p.Morte is null || p.RecebeuTrade));
 
     public static readonly Metrica Headshots = new("HS%", Unidade.Fracao, p =>
         new Razao(p.Atuacao.TirosNaCabeca, p.Atuacao.TirosAcertados));
+
+    /// <summary>As armas de mirar na cabeça. Nas outras, acertar o corpo é o normal e o HS% não diz nada.</summary>
+    public static IReadOnlyDictionary<string, Metrica> HeadshotsPorArma { get; } =
+        new[] { "Vandal", "Phantom", "Guardian", "Sheriff" }.ToDictionary(arma => arma, HeadshotsCom);
 
     /// <summary>Das mortes com algum aliado vivo para fazer o trade, quantas tiveram.</summary>
     public static readonly Metrica TradeRecebido = new("Trade recebido", Unidade.Fracao, p =>
@@ -46,12 +59,12 @@ public static class Metricas
         Razao.De(p.MortesDeAliadosAte(MetrosParaTradar), p.FezTradeDe));
 
     public static readonly Metrica MorteIsolada = new("Morte isolada (aliado a 25 m ou mais)", Unidade.Fracao, p =>
-        p.DistanciaDoAliadoAoMorrer() is { } distancia
+        p.DistanciaDoAliadoAoMorrer is { } distancia
             ? Razao.Uma(distancia >= MetrosDeMorteIsolada)
             : Razao.SemAmostra);
 
     public static readonly Metrica DistanciaDoAliado = new("Distância do aliado ao morrer", Unidade.Metros, p =>
-        Razao.Uma(p.DistanciaDoAliadoAoMorrer()));
+        Razao.Uma(p.DistanciaDoAliadoAoMorrer));
 
     public static readonly Metrica DueloPerto = DueloEntre("Duelo vencido perto (até 10 m)", 0, MetrosDeDueloMedio);
 
@@ -73,7 +86,7 @@ public static class Metricas
         Razao.Uma(p.ClutchContraOEsperado()));
 
     public static readonly Metrica CompraFraca = new("Compra fraca com o time em full buy", Unidade.Fracao, p =>
-        p.Atuacao.ValorDaCompra is { } compra && p.CompraMediaDosAliados() >= CompraDeFullBuy
+        p.Atuacao.ValorDaCompra is { } compra && p.CompraMediaDosAliados >= CompraDeFullBuy
             ? Razao.Uma(compra < CompraFracaDemais)
             : Razao.SemAmostra);
 
@@ -94,16 +107,60 @@ public static class Metricas
         SoDaPartidaInteira = true,
     };
 
+    /// <summary>Quanto uma kill mexe na chance de vencer o round, em média.</summary>
+    internal static readonly Metrica ValorDaKill = SoParaOCusto("Valor da kill", p =>
+        new Razao(p.SaldoDasKills, p.Kills.Count));
+
+    internal static readonly Metrica TradeComAliadoPerto = SoParaOCusto("Trade recebido com aliado perto", p =>
+        p.DistanciaDoAliadoAoMorrer < MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
+
+    internal static readonly Metrica TradeEmMorteIsolada = SoParaOCusto("Trade recebido em morte isolada", p =>
+        p.DistanciaDoAliadoAoMorrer >= MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
+
+    internal static readonly Metrica SaldoNaCompraFraca = SoParaOCusto("Saldo em compra fraca", p =>
+        CompraFraca.Medir(p) is { Amostra: 1, Soma: 1 } ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
+
+    internal static readonly Metrica SaldoNaCompraCerta = SoParaOCusto("Saldo sem compra fraca", p =>
+        CompraFraca.Medir(p) is { Amostra: 1, Soma: 0 } ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
+
+    /// <summary>As quatro armas juntas. Só serve para saber quanto vale um ponto de HS%, nunca para comparar pessoas.</summary>
+    internal static readonly Metrica HeadshotsDasQuatro = SoParaOCusto("HS% das quatro armas", p =>
+        HeadshotsPorArma.Values.Aggregate(Razao.SemAmostra, (soma, m) => soma + m.Medir(p)));
+
+    internal static readonly Metrica SaldoComAsQuatro = SoParaOCusto("Saldo com as quatro armas", p =>
+        p.Atuacao.Arma is { } arma && HeadshotsPorArma.ContainsKey(arma) ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
+
+    /// <summary>Em que parte dos rounds o jogador entrou com cada arma.</summary>
+    internal static readonly IReadOnlyDictionary<string, Metrica> RoundsComArma = HeadshotsPorArma.Keys.ToDictionary(
+        arma => arma,
+        arma => SoParaOCusto($"Rounds com {arma}", p => Razao.Uma(p.Atuacao.Arma == arma)));
+
+    internal static IReadOnlyList<Metrica> DoCusto { get; } =
+    [
+        ValorDaKill,
+        TradeComAliadoPerto,
+        TradeEmMorteIsolada,
+        SaldoNaCompraFraca,
+        SaldoNaCompraCerta,
+        HeadshotsDasQuatro,
+        SaldoComAsQuatro,
+        .. RoundsComArma.Values,
+    ];
+
     public static IReadOnlyList<Metrica> Todas { get; } =
     [
         FirstBlood,
         FirstDeath,
+        SaldoDeAbertura,
         DueloDeAbertura,
         Kills,
         Mortes,
+        KillsPorMorte,
         Adr,
+        Acs,
         Kast,
         Headshots,
+        .. HeadshotsPorArma.Values,
         TradeRecebido,
         TradeFeito,
         MorteIsolada,
@@ -121,6 +178,17 @@ public static class Metricas
         Habilidades,
     ];
 
+    /// <summary>
+    /// Os tiros do round contam para a arma da compra. Quem matou com outra trocou de arma no meio, e o round sai da conta.
+    /// </summary>
+    private static Metrica HeadshotsCom(string arma) => new($"HS% de {arma}", Unidade.Fracao, p =>
+        p.Atuacao.Arma == arma && p.SoMatouCom(arma)
+            ? new Razao(p.Atuacao.TirosNaCabeca, p.Atuacao.TirosAcertados)
+            : Razao.SemAmostra);
+
+    private static Metrica SoParaOCusto(string nome, Func<Participacao, Razao> medir) =>
+        new(nome, Unidade.Fracao, medir) { SoParaOCusto = true };
+
     private static Metrica DueloEntre(string nome, double de, double ate) => new(nome, Unidade.Fracao, p =>
-        Razao.De(p.Duelos().Where(d => d.Distancia >= de && d.Distancia < ate), d => d.Venceu));
+        Razao.De(p.Duelos.Where(d => d.Distancia >= de && d.Distancia < ate), d => d.Venceu));
 }

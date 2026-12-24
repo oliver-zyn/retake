@@ -23,11 +23,22 @@ internal static class PartidaEmJson
         },
         ["players"] = new JsonArray([.. Puuids.Select(Jogador)]),
         ["teams"] = new JsonArray(
-            new JsonObject { ["team_id"] = "Red", ["won"] = true },
-            new JsonObject { ["team_id"] = "Blue", ["won"] = false }),
+            new JsonObject { ["team_id"] = "Red", ["won"] = true, ["rounds"] = Placar(2, 0) },
+            new JsonObject { ["team_id"] = "Blue", ["won"] = false, ["rounds"] = Placar(0, 2) }),
         ["rounds"] = new JsonArray(Round(0), Round(1)),
         ["kills"] = new JsonArray(Kill(0), Kill(1)),
     };
+
+    /// <summary>Troca os rounds por estes e acerta o placar.</summary>
+    public static JsonObject ComRounds(this JsonObject json, params JsonObject[] rounds)
+    {
+        json["rounds"] = new JsonArray([.. rounds]);
+        var red = rounds.Count(r => (string?)r["winning_team"] == "Red" && (string?)r["result"] != "Surrendered");
+        var blue = rounds.Count(r => (string?)r["winning_team"] == "Blue" && (string?)r["result"] != "Surrendered");
+        json["teams"]![0]!["rounds"] = Placar(red, blue);
+        json["teams"]![1]!["rounds"] = Placar(blue, red);
+        return json;
+    }
 
     public static Partida Ler(this JsonNode json)
     {
@@ -50,6 +61,7 @@ internal static class PartidaEmJson
         ["tag"] = "tag",
         ["team_id"] = i < 5 ? "Red" : "Blue",
         ["agent"] = new JsonObject { ["name"] = "Sova" },
+        ["tier"] = new JsonObject { ["id"] = 22, ["name"] = "Ascendant 2" },
         ["ability_casts"] = new JsonObject
         {
             ["grenade"] = 1,
@@ -59,13 +71,15 @@ internal static class PartidaEmJson
         },
     };
 
-    private static JsonObject Round(int id) => new()
+    private static JsonObject Placar(int ganhos, int perdidos) => new() { ["won"] = ganhos, ["lost"] = perdidos };
+
+    public static JsonObject Round(int id) => new()
     {
         ["id"] = id,
         ["result"] = "Elimination",
         ["winning_team"] = "Red",
         ["winning_team_role"] = "Attacker",
-        ["plant"] = new JsonObject { ["round_time_in_ms"] = 40_000, ["site"] = "A" },
+        ["plant"] = new JsonObject { ["round_time_in_ms"] = 40_000, ["site"] = "A", ["player"] = Referencia(0) },
         ["defuse"] = null,
         ["stats"] = new JsonArray([.. Puuids.Select((_, i) => Atuacao(i))]),
     };
@@ -75,8 +89,12 @@ internal static class PartidaEmJson
         ["player"] = Referencia(jogador),
         ["ability_casts"] = new JsonObject { ["grenade"] = null, ["ability_1"] = null, ["ability_2"] = null },
         ["damage_events"] = new JsonArray(new JsonObject { ["damage"] = 100 }, new JsonObject { ["damage"] = 40 }),
-        ["stats"] = new JsonObject { ["headshots"] = 1, ["bodyshots"] = 2, ["legshots"] = 1 },
-        ["economy"] = new JsonObject { ["loadout_value"] = 3900 },
+        ["stats"] = new JsonObject { ["score"] = 250, ["headshots"] = 1, ["bodyshots"] = 2, ["legshots"] = 1 },
+        ["economy"] = new JsonObject
+        {
+            ["loadout_value"] = 3900,
+            ["weapon"] = new JsonObject { ["name"] = "Phantom", ["type"] = "Weapon" },
+        },
         ["was_afk"] = false,
     };
 
@@ -88,7 +106,7 @@ internal static class PartidaEmJson
         ["victim"] = Referencia(5),
         ["assistants"] = new JsonArray(Referencia(1)),
         ["location"] = new JsonObject { ["x"] = 1000, ["y"] = -500 },
-        ["weapon"] = new JsonObject { ["name"] = "Vandal", ["type"] = "Weapon" },
+        ["weapon"] = new JsonObject { ["name"] = "Phantom", ["type"] = "Weapon" },
         ["player_locations"] = new JsonArray(new JsonObject
         {
             ["player"] = Referencia(0),

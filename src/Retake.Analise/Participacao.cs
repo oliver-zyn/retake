@@ -25,6 +25,14 @@ internal sealed class Participacao
         Lado = round.Round.LadoDe(jogador.Time);
         Morte = round.Baixas.FirstOrDefault(b => b.Kill.Vitima == jogador.Id);
         Kills = [.. round.Baixas.Where(b => b.PorInimigo && b.Kill.Autor == jogador.Id)];
+
+        // Várias métricas perguntam o mesmo, e são dezenas de milhares de participações
+        RecebeuTrade = Morte is { } morte && round.TradeDe(morte) is not null;
+        DistanciaDoAliadoAoMorrer = MedirDistanciaDoAliado();
+        Duelos = [.. ListarDuelos()];
+        SaldoDasKills = Kills.Sum(Mudanca);
+        Saldo = SaldoDasKills + (Morte is null ? 0 : Mudanca(Morte));
+        CompraMediaDosAliados = CompraMedia(a => a.Jogador != Jogador.Id && Partida.TimeDe(a.Jogador) == Jogador.Time);
     }
 
     public PartidaDoHistorico Partida { get; }
@@ -46,13 +54,17 @@ internal sealed class Participacao
 
     public bool Venceu => _round.Round.Vencedor == Jogador.Time;
 
+    /// <summary>Verdadeiro também para quem não matou. A kill sem arma conhecida não conta contra.</summary>
+    public bool SoMatouCom(string arma) =>
+        _round.Round.Kills.All(k => k.Autor != Jogador.Id || k.Arma is null || k.Arma == arma);
+
     public bool FezFirstBlood => _round.AberturaDoRound is { } abertura && abertura.Kill.Autor == Jogador.Id;
 
     public bool SofreuFirstDeath => _round.AberturaDoRound is { } abertura && abertura.Kill.Vitima == Jogador.Id;
 
     public bool DeuAssistencia => _round.Baixas.Any(b => b.Kill.Assistentes.Contains(Jogador.Id));
 
-    public bool RecebeuTrade => Morte is { } morte && _round.TradeDe(morte) is not null;
+    public bool RecebeuTrade { get; }
 
     /// <summary>As mortes de aliados, por inimigo, com este jogador vivo a até <paramref name="metros"/>.</summary>
     public IEnumerable<Baixa> MortesDeAliadosAte(double metros) => _round.Baixas.Where(b =>
@@ -66,7 +78,12 @@ internal sealed class Participacao
     public bool FezTradeDe(Baixa morte) => _round.TradeDe(morte)?.Autor == Jogador.Id;
 
     /// <summary>Distância do aliado vivo mais perto quando um inimigo matou este jogador.</summary>
-    public double? DistanciaDoAliadoAoMorrer()
+    public double? DistanciaDoAliadoAoMorrer { get; }
+
+    /// <summary>Os duelos que terminaram em kill, dele ou do inimigo, com a distância entre os dois.</summary>
+    public IReadOnlyList<(bool Venceu, double Distancia)> Duelos { get; }
+
+    private double? MedirDistanciaDoAliado()
     {
         if (Morte is not { PorInimigo: true, Kill: { LocalDaVitima: { } local } kill })
             return null;
@@ -76,8 +93,7 @@ internal sealed class Participacao
             .Min(p => (double?)p.Value.DistanciaAte(local));
     }
 
-    /// <summary>Os duelos que terminaram em kill, dele ou do inimigo, com a distância entre os dois.</summary>
-    public IEnumerable<(bool Venceu, double Distancia)> Duelos()
+    private IEnumerable<(bool Venceu, double Distancia)> ListarDuelos()
     {
         var baixas = Morte is { PorInimigo: true } morte ? Kills.Append(morte) : Kills;
         foreach (var baixa in baixas)
@@ -91,7 +107,9 @@ internal sealed class Participacao
     }
 
     /// <summary>Quanto as kills e a morte dele mudaram a chance de o time vencer o round.</summary>
-    public double Saldo => Kills.Sum(Mudanca) + (Morte is null ? 0 : Mudanca(Morte));
+    public double Saldo { get; }
+
+    public double SaldoDasKills { get; }
 
     /// <summary>O mesmo que <see cref="Saldo"/>, só com a spike plantada. Nulo se ele não chegou vivo até lá.</summary>
     public double? SaldoDepoisDoPlant()
@@ -118,8 +136,7 @@ internal sealed class Participacao
     }
 
     /// <summary>Sem a dele: uma compra muito fraca puxaria a média do time para baixo e esconderia a si mesma.</summary>
-    public double? CompraMediaDosAliados() => CompraMedia(a =>
-        a.Jogador != Jogador.Id && Partida.TimeDe(a.Jogador) == Jogador.Time);
+    public double? CompraMediaDosAliados { get; }
 
     public double? CompraMediaDosInimigos() => CompraMedia(a =>
         Partida.TimeDe(a.Jogador) is { } time && time != Jogador.Time);

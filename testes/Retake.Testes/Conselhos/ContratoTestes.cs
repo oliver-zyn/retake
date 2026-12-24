@@ -1,0 +1,110 @@
+using System.Text.Json.Nodes;
+using Retake.Analise.Conselhos;
+
+namespace Retake.Testes.Conselhos;
+
+/// <summary>O JSON gerado contra o arquivo que as telas usam, campo a campo.</summary>
+public class ContratoTestes
+{
+    private static readonly Contrato Contrato = Contrato.Ler();
+
+    private static readonly Relatorio Cheio = Relatorios.De(semente: 1, partidas: 200, Relatorios.FrioNaPrimeira);
+
+    [Fact]
+    public void Relatorio_completo_cumpre_o_contrato()
+    {
+        // Sem um exemplo de cada parte, o teste passaria sem olhar para ela
+        var ponto = Cheio.Consertar[0];
+        Assert.NotNull(ponto.Grafico);
+        Assert.NotNull(ponto.Causa);
+        Assert.NotNull(ponto.Treino);
+        Assert.NotNull(ponto.Meta);
+        Assert.NotEmpty(ponto.Apoio);
+        Assert.NotEmpty(ponto.Tentativas);
+        Assert.NotEmpty(Cheio.Mira.Armas);
+        Assert.NotNull(Cheio.Mapas.Melhor);
+
+        Assert.Empty(Contrato.Conferir("Relatorio", RelatorioEmJson.Escrever(Cheio)));
+    }
+
+    [Fact]
+    public void Relatorio_com_todos_os_nulos_e_listas_vazias_cumpre_o_contrato()
+    {
+        var vazio = Cheio with
+        {
+            Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Meta = null, Apoio = [] }],
+            Manter = [],
+            Mira = Cheio.Mira with { Armas = [] },
+            Mapas = new Mapas([], null, null),
+        };
+
+        Assert.Empty(Contrato.Conferir("Relatorio", RelatorioEmJson.Escrever(vazio)));
+    }
+
+    [Fact]
+    public void Toda_opcao_de_unidade_certeza_sinal_e_fase_existe_no_contrato()
+    {
+        foreach (var unidade in Enum.GetValues<UnidadeNaTela>())
+            Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Unidade = unidade }] }));
+        foreach (var certeza in Enum.GetValues<Certeza>())
+            Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Certeza = certeza }] }));
+        foreach (var sinal in Enum.GetValues<Sinal>())
+            Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Sinal = sinal }] }));
+        foreach (var fase in Enum.GetValues<Fase>())
+            Assert.Empty(Conferir(Cheio with { Fase = fase }));
+
+        static IReadOnlyList<string> Conferir(Relatorio r) => Contrato.Conferir("Relatorio", RelatorioEmJson.Escrever(r));
+    }
+
+    public static TheoryData<string, string> Quebras => new()
+    {
+        { "falta", "falta Relatorio.resumo" },
+        { "sobra", "sobra Relatorio.nota" },
+        { "tipo", "Relatorio.amostra.partidas devia ser número" },
+        { "nulo", "Relatorio.resumo devia ser texto" },
+        { "opcao", "Relatorio.fase não é nenhuma das opções" },
+        { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
+        { "dentro", "falta Relatorio.consertar[0].meta.alvo" },
+        { "versao", "Relatorio.versao devia ser 1" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Quebras))]
+    public void A_conferencia_acusa_cada_tipo_de_quebra(string quebra, string esperado)
+    {
+        var json = JsonNode.Parse(RelatorioEmJson.Escrever(Cheio))!.AsObject();
+        Action quebrar = quebra switch
+        {
+            "falta" => () => json.Remove("resumo"),
+            "sobra" => () => json["nota"] = 1,
+            "tipo" => () => json["amostra"]!["partidas"] = "200",
+            "nulo" => () => json["resumo"] = null,
+            "opcao" => () => json["fase"] = "Completo",
+            "margem" => () => json["numeros"]![0]!["margemDaDiferenca"]!.AsArray().Add(1),
+            "dentro" => () => json["consertar"]![0]!["meta"]!.AsObject().Remove("alvo"),
+            _ => () => json["versao"] = 2,
+        };
+        quebrar();
+
+        Assert.Contains(Contrato.Conferir("Relatorio", json.ToJsonString()), e => e.StartsWith(esperado, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Datas_saem_em_ISO_com_o_fuso_de_quem_joga()
+    {
+        var brasil = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var historico = Simulador.Historico(semente: 1, partidas: 20);
+
+        var json = JsonNode.Parse(RelatorioEmJson.Escrever(Conselheiro.Relatar(historico, brasil)))!;
+
+        var de = json["amostra"]!["de"]!.GetValue<string>();
+        Assert.Matches(@"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d-03:00$", de);
+        Assert.Equal(historico.Partidas[0].Inicio, DateTimeOffset.Parse(de, null));
+    }
+
+    [Fact]
+    public void Acento_sai_como_acento()
+    {
+        Assert.Contains("sessão", RelatorioEmJson.Escrever(Cheio));
+    }
+}

@@ -4,11 +4,22 @@ namespace Retake.Terminal;
 
 internal sealed class ErroDeUso(string mensagem) : Exception(mensagem);
 
-internal sealed record Opcoes(string Pasta, string? Conta, IReadOnlyList<Metrica> MetricasPorRecorte)
+/// <param name="Pasta">Onde estão as partidas.</param>
+/// <param name="Conta">Arquivo que diz quem é o jogador.</param>
+/// <param name="Json">Onde gravar o relatório em JSON.</param>
+/// <param name="Tabelas">Mostrar todas as métricas em vez do relatório.</param>
+/// <param name="MetricasPorRecorte">As que as tabelas abrem por recorte.</param>
+internal sealed record Opcoes(
+    string Pasta,
+    string? Conta,
+    string? Json,
+    bool Tabelas,
+    IReadOnlyList<Metrica> MetricasPorRecorte)
 {
     public static Opcoes Ler(string[] args)
     {
-        string? pasta = null, conta = null;
+        string? pasta = null, conta = null, json = null;
+        var tabelas = false;
         IReadOnlyList<Metrica> metricas = [Metricas.Saldo];
 
         for (var i = 0; i < args.Length; i++)
@@ -18,7 +29,14 @@ internal sealed record Opcoes(string Pasta, string? Conta, IReadOnlyList<Metrica
                 case "--conta":
                     conta = ValorDe(args, ref i);
                     break;
+                case "--json":
+                    json = ValorDe(args, ref i);
+                    break;
+                case "--tabelas":
+                    tabelas = true;
+                    break;
                 case "--recortes":
+                    tabelas = true;
                     metricas = MetricasDe(ValorDe(args, ref i));
                     break;
                 case var opcao when opcao.StartsWith('-') || pasta is not null:
@@ -29,7 +47,7 @@ internal sealed record Opcoes(string Pasta, string? Conta, IReadOnlyList<Metrica
             }
         }
 
-        return new Opcoes(pasta ?? throw new ErroDeUso("Falta a pasta das partidas."), conta, metricas);
+        return new Opcoes(pasta ?? throw new ErroDeUso("Falta a pasta das partidas."), conta, json, tabelas, metricas);
     }
 
     private static string ValorDe(string[] args, ref int i) =>

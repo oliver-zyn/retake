@@ -4,38 +4,44 @@ namespace Retake.Analise;
 /// Uma métrica em um recorte, somada partida a partida. É daqui que saem o valor, as réguas e a margem de erro de
 /// qualquer subconjunto, sem reler as partidas.
 /// </summary>
-internal sealed class Serie(int partidas)
+/// <param name="partidas">Quantas partidas há no histórico.</param>
+/// <param name="lugares">
+/// Quantos jogadores guardar um a um em cada partida. Zero nos recortes que só descrevem o jogador analisado.
+/// </param>
+internal sealed class Serie(int partidas, int lugares)
 {
-    private readonly Dictionary<string, Razao[]> _porAgente = [];
-    private readonly Dictionary<Funcao, Razao[]> _porFuncao = [];
+    private readonly Razao[] _cadaUm = new Razao[partidas * lugares];
 
     public Razao[] Jogador { get; } = new Razao[partidas];
 
     /// <summary>Os outros nove juntos.</summary>
     public Razao[] Outros { get; } = new Razao[partidas];
 
-    public Razao[]? OutrosComAgente(string agente) => _porAgente.GetValueOrDefault(agente);
+    /// <summary>Só os outros que estavam no mesmo elo do jogador naquela partida.</summary>
+    public Razao[] OutrosDoMesmoElo { get; } = new Razao[partidas];
 
-    public Razao[]? OutrosNaFuncao(Funcao funcao) => _porFuncao.GetValueOrDefault(funcao);
+    /// <param name="partida">A posição da partida no histórico.</param>
+    /// <param name="lugar">A posição do jogador em <see cref="Partida.Jogadores"/>.</param>
+    public Razao De(int partida, int lugar) => _cadaUm[partida * lugares + lugar];
 
-    public void SomarOutro(int partida, string? agente, Razao razao)
+    public void SomarJogador(int partida, int lugar, Razao razao)
     {
-        Outros[partida] += razao;
-
-        if (agente is null)
-            return;
-
-        SomarEm(_porAgente, agente, partida, razao);
-        if (Agentes.FuncaoDe(agente) is { } funcao)
-            SomarEm(_porFuncao, funcao, partida, razao);
+        Jogador[partida] += razao;
+        Guardar(partida, lugar, razao);
     }
 
-    private void SomarEm<TChave>(Dictionary<TChave, Razao[]> grupos, TChave chave, int partida, Razao razao)
-        where TChave : notnull
+    public void SomarOutro(int partida, int lugar, bool mesmoElo, Razao razao)
     {
-        if (!grupos.TryGetValue(chave, out var somas))
-            grupos[chave] = somas = new Razao[partidas];
+        Outros[partida] += razao;
+        Guardar(partida, lugar, razao);
 
-        somas[partida] += razao;
+        if (mesmoElo)
+            OutrosDoMesmoElo[partida] += razao;
+    }
+
+    private void Guardar(int partida, int lugar, Razao razao)
+    {
+        if (lugares > 0)
+            _cadaUm[partida * lugares + lugar] += razao;
     }
 }

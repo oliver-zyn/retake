@@ -9,7 +9,7 @@ internal delegate (Razao Jogador, Razao Referencia) Comparador(ReadOnlySpan<int>
 /// </summary>
 internal sealed class Sorteio
 {
-    private const int Sorteios = 1000;
+    public const int Sorteios = 1000;
     private const int Semente = 7;
 
     /// <summary>Com menos que isto, sortear repete quase sempre as mesmas partidas e a margem sai estreita demais.</summary>
@@ -20,15 +20,16 @@ internal sealed class Sorteio
 
     /// <param name="escolhidas">As posições das partidas do subconjunto.</param>
     /// <param name="total">Quantas partidas há no histórico inteiro.</param>
-    public Sorteio(IReadOnlyList<int> escolhidas, int total)
+    /// <param name="sorteios">Zero quando só interessa o valor: a margem sai nula.</param>
+    public Sorteio(IReadOnlyList<int> escolhidas, int total, int sorteios = Sorteios)
     {
         _todas = new int[total];
         foreach (var partida in escolhidas)
             _todas[partida] = 1;
 
         var acaso = new Random(Semente);
-        _sorteadas = new int[Sorteios][];
-        for (var s = 0; s < Sorteios; s++)
+        _sorteadas = new int[sorteios][];
+        for (var s = 0; s < sorteios; s++)
         {
             _sorteadas[s] = new int[total];
             for (var i = 0; i < escolhidas.Count; i++)
@@ -48,13 +49,13 @@ internal sealed class Sorteio
         if (jogador.Amostra == 0 || referencia.Amostra == 0)
             return null;
 
-        var margem = partidas < MinimoDePartidas ? (Margem?)null : MargemDe(comparador);
+        var margem = partidas < MinimoDePartidas || _sorteadas.Length == 0 ? (Margem?)null : MargemDe(comparador);
         return new Comparacao(jogador.Valor, referencia.Valor, jogador.Amostra, referencia.Amostra, margem);
     }
 
     private Margem MargemDe(Comparador comparador)
     {
-        var diferencas = new List<double>(Sorteios);
+        var diferencas = new List<double>(_sorteadas.Length);
         foreach (var vezes in _sorteadas)
         {
             // Um sorteio pode deixar de fora todas as partidas de um recorte pequeno

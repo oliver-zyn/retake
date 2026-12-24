@@ -1,0 +1,498 @@
+namespace Retake.Analise.Conselhos;
+
+/// <summary>
+/// Tudo o que pode virar conselho. Um candidato novo entra aqui, com a medida, a régua e os textos; o motor não muda.
+/// </summary>
+internal static class Candidatos
+{
+    private const string Sessao = "sessao";
+    private const string Abertura = "abertura";
+    private const string Junto = "junto";
+    private const string Duelo = "duelo";
+
+    /// <summary>Com tantas partidas com o agente, falta de prática já não explica ir mal com ele.</summary>
+    private const int PartidasDeQuemTemPratica = 30;
+
+    public static IReadOnlyList<Candidato> Para(Historico historico) =>
+    [
+        PrimeiraDaSessao,
+        DaQuartaEmDiante,
+        .. AgentesDe(historico).Select(NoAgente),
+        FirstDeath(Lado.Ataque, "Espere a flash para entrar no ataque",
+            "Você entra ou abre o ângulo antes de a flash ou a smoke sair, a sua ou a do time.",
+            new Treino(
+                "10 minutos de entrada com um aliado",
+                "Numa partida personalizada, entre dez vezes em cada site logo depois da flash ou da smoke, nunca antes.")),
+        FirstDeath(Lado.Defesa, "Na defesa, atire e troque de ângulo",
+            "Você segura o mesmo ângulo depois de ser visto, ou avança sem ninguém para fazer o trade.",
+            new Treino(
+                "10 minutos de DM trocando de ângulo",
+                "Depois de cada duelo, ganho ou perdido, mude de lugar antes do próximo. Nunca dois peeks seguidos no mesmo ângulo.")),
+        FirstBlood(Lado.Ataque, "Dispute mais aberturas no ataque",
+            "Você espera o time abrir e chega quando o primeiro duelo já acabou."),
+        FirstBlood(Lado.Defesa, "Na defesa, pegue o primeiro duelo",
+            "Você joga recuado e deixa o ataque ganhar espaço de graça."),
+        TradeFeito,
+        TradeRecebido,
+        MorteIsolada,
+        DueloA("perto", "de perto, até 10 m", Metricas.DueloPerto, "De perto, entre com a mira já no canto",
+            "Você entra correndo ou abre dois ângulos de uma vez, e o inimigo atira primeiro.",
+            new Treino(
+                "15 minutos de entrada de canto",
+                "10 minutos numa partida personalizada, entrando em cada site com a mira já no canto, um ângulo por vez. Depois 5 minutos de DM só de perto: pare, spray curto e reposiciona.")),
+        DueloA("medio", "a média distância, de 10 a 25 m", Metricas.DueloMedio, "A média distância, pare antes de atirar",
+            "Você começa a atirar antes de parar de andar.",
+            new Treino(
+                "15 minutos de parar e atirar",
+                "5 minutos de bots no range andando de lado: pare e só então atire. Depois 10 minutos de DM com rajadas de dois ou três tiros, sempre parado.")),
+        DueloA("longe", "de longe, a mais de 25 m", Metricas.DueloLonge, "De longe, atire de um em um e saia",
+            "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro.",
+            new Treino(
+                "15 minutos de duelo de longe",
+                "5 minutos de bots no range, na maior distância, um tiro por vez. Depois 10 minutos de DM só em ângulo longo: um ou dois tiros e volte para trás da parede.")),
+        PosPlant,
+        Retake,
+        Clutch,
+        CompraFraca,
+        Eco,
+        .. Metricas.HeadshotsPorArma.Keys.Select(MiraCom),
+        Habilidades,
+    ];
+
+    private static Candidato PrimeiraDaSessao { get; } = NaSessao(1) with
+    {
+        Id = "primeira-da-sessao",
+        Nome = "Saldo da primeira da sessão",
+        RotuloDaJanela = "primeiras partidas da sessão",
+        RotuloDoValor = "na primeira",
+        Fraco = f => new Conserto(
+            "Aqueça antes da primeira",
+            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a menos que nas outras{f.MesmoAssim}.",
+            "a primeira partida da sessão",
+            "Falta de aquecimento: você entra frio e só engrena depois.",
+            new Treino(
+                "15 minutos antes da ranked",
+                "5 minutos de bots no range e 10 minutos de DM, com a arma que você mais compra. Só depois entre na fila."))
+        {
+            Ressalva = "É palpite: as partidas mostram a queda, não o motivo. Se aquecer e nada mudar, não era isso.",
+        },
+        Forte = f => new Elogio(
+            "Mantenha o que você faz antes da primeira",
+            $"Na primeira partida da sessão você rende {f.Distancia} rounds a cada 100 a mais que nas outras{f.MesmoAssim}.",
+            "a primeira partida da sessão"),
+    };
+
+    private static Candidato DaQuartaEmDiante { get; } = NaSessao(4) with
+    {
+        Id = "quarta-da-sessao-em-diante",
+        Nome = "Saldo da quarta partida seguida em diante",
+        RotuloDaJanela = "partidas da quarta em diante",
+        RotuloDoValor = "da quarta em diante",
+        Fraco = f => new Conserto(
+            "Pare depois da terceira",
+            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a menos que antes{f.MesmoAssim}.",
+            "o que vem depois da terceira partida seguida",
+            "Cansaço: a atenção cai antes de você perceber.",
+            new Treino(
+                "Pausa de 10 minutos depois da terceira",
+                "Levante, beba água e fique longe da tela. Volte só se ainda estiver com vontade; senão, acabou por hoje.")),
+        Forte = f => new Elogio(
+            "Deixe tempo para mais de três partidas",
+            $"Da quarta partida seguida em diante você rende {f.Distancia} rounds a cada 100 a mais que antes{f.MesmoAssim}.",
+            "o fim das sessões longas"),
+    };
+
+    private static Candidato TradeFeito { get; } = new()
+    {
+        Id = "trade-feito",
+        Nome = "Trades feitos",
+        Historia = Junto,
+        Metrica = Metricas.TradeFeito,
+        Regua = Regua.Agente,
+        Peso = c => c.CasosPorRound(Metricas.TradeFeito, Recorte.Geral) * c.Kill,
+        Fraco = f => new Conserto(
+            "Mire em quem acabou de matar seu aliado",
+            $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            "o trade que você não faz",
+            "Você está perto, mas olhando para outro lado, ou recua quando o aliado cai.",
+            new Treino(
+                "10 minutos de trade no Team Deathmatch",
+                "Escolha um aliado e fique a um passo dele a partida toda. Ele trocou tiro, você mira em quem atirou nele.")),
+        Forte = f => new Elogio(
+            "Continue entrando junto para fazer o trade",
+            $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            "fazer o trade"),
+    };
+
+    private static Candidato TradeRecebido { get; } = new()
+    {
+        Id = "trade-recebido",
+        Nome = "Mortes com trade",
+        Historia = Junto,
+        Metrica = Metricas.TradeRecebido,
+        Regua = Regua.Agente,
+        Peso = c => c.CasosPorRound(Metricas.TradeRecebido, Recorte.Geral) * c.Kill,
+        Fraco = f => new Conserto(
+            "Só dê peek com alguém para fazer o trade",
+            $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
+            "a morte sem trade",
+            "Você briga onde o time não enxerga, ou antes de ele chegar.",
+            new Treino(
+                "10 minutos de peek em dupla no Team Deathmatch",
+                "Só dê peek com um aliado olhando o mesmo ângulo que você. Ninguém olhando, espere ou mude de lugar.")),
+        Forte = f => new Elogio(
+            "Continue brigando onde o time alcança",
+            $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
+            "morrer com trade"),
+    };
+
+    private static Candidato MorteIsolada { get; } = new()
+    {
+        Id = "morte-isolada",
+        Nome = "Mortes isoladas",
+        Historia = Junto,
+        PuxaAHistoria = true,
+        Metrica = Metricas.MorteIsolada,
+        Regua = Regua.Agente,
+        MaiorEMelhor = false,
+        Peso = c => c.CasosPorRound(Metricas.MorteIsolada, Recorte.Geral) * c.MorteIsolada,
+        Fraco = f => new Conserto(
+            "Chegue perto do time antes do duelo",
+            $"Em {f.Valor} das suas mortes o aliado mais perto estava a 25 m ou mais. Com os mesmos agentes, o normal é {f.Referencia}.",
+            "a morte longe do time",
+            "Lurk ou rotação longa demais: quando o duelo começa, ninguém chega a tempo.",
+            new Treino(
+                "10 minutos de minimapa no Team Deathmatch",
+                "Antes de cada duelo, olhe o minimapa. Sem aliado perto, recue até ter um e só então brigue.")),
+        Forte = f => new Elogio(
+            "Continue jogando perto do time",
+            $"Só {f.Valor} das suas mortes são a 25 m ou mais de um aliado. Com os mesmos agentes, o normal é {f.Referencia}.",
+            "jogar perto do time"),
+    };
+
+    private static Candidato PosPlant { get; } = new()
+    {
+        Id = "pos-plant",
+        Nome = "Saldo no pós-plant",
+        Historia = "pos-plant",
+        Metrica = Metricas.SaldoNoPosPlant,
+        Regua = Regua.Partida,
+        Peso = c => c.CasosPorRound(Metricas.SaldoNoPosPlant, Recorte.Geral),
+        Fraco = f => new Conserto(
+            "No pós-plant, deixe o defuse vir até você",
+            $"Com a spike plantada no ataque, você rende {f.Distancia} rounds a cada 100 a menos que os outros da partida.",
+            "o pós-plant",
+            "Você sai para caçar kill quando o tempo já joga a seu favor.",
+            new Treino(
+                "15 minutos de pós-plant",
+                "Numa partida personalizada, plante e ache dois lugares por site de onde dá para ver a spike e fugir. Decore um por mapa.")),
+        Forte = f => new Elogio(
+            "Continue jogando o pós-plant com calma",
+            $"Com a spike plantada no ataque, você rende {f.Distancia} rounds a cada 100 a mais que os outros da partida.",
+            "o pós-plant"),
+    };
+
+    private static Candidato Retake { get; } = new()
+    {
+        Id = "retake",
+        Nome = "Saldo no retake",
+        Historia = "retake",
+        Metrica = Metricas.SaldoNoRetake,
+        Regua = Regua.Partida,
+        Peso = c => c.CasosPorRound(Metricas.SaldoNoRetake, Recorte.Geral),
+        Fraco = f => new Conserto(
+            "No retake, espere o time para entrar",
+            $"Com a spike plantada na defesa, você rende {f.Distancia} rounds a cada 100 a menos que os outros da partida.",
+            "o retake",
+            "Você entra sozinho, um de cada vez, em vez de junto com o time.",
+            new Treino(
+                "15 minutos de retake",
+                "Numa partida personalizada, faça a rota de retake de cada site do seu pior mapa e conte os segundos até a spike. É o tempo que dá para esperar.")),
+        Forte = f => new Elogio(
+            "Continue indo para o retake",
+            $"Com a spike plantada na defesa, você rende {f.Distancia} rounds a cada 100 a mais que os outros da partida.",
+            "o retake"),
+    };
+
+    private static Candidato Clutch { get; } = new()
+    {
+        Id = "clutch",
+        Nome = "Clutch contra o esperado",
+        Historia = "clutch",
+        Metrica = Metricas.Clutch,
+        Regua = Regua.Partida,
+        Peso = c => c.CasosPorRound(Metricas.Clutch, Recorte.Geral),
+        Fraco = f => new Conserto(
+            "No clutch, pegue um duelo de cada vez",
+            $"Sozinho contra um ou mais, você ganha {f.Distancia} rounds a menos a cada 100 clutches que os outros da partida.",
+            "o clutch",
+            "Pressa: você se mostra para dois inimigos ao mesmo tempo.",
+            new Treino(
+                "10 minutos de DM só com 1v1",
+                "Antes de cada peek, escolha um ângulo que mostre um inimigo só. Apareceram dois, recue e comece de novo.")),
+        Forte = f => new Elogio(
+            "Continue jogando o clutch sem pressa",
+            $"Sozinho contra um ou mais, você ganha {f.Distancia} rounds a mais a cada 100 clutches que os outros da partida.",
+            "o clutch"),
+    };
+
+    private static Candidato CompraFraca { get; } = new()
+    {
+        Id = "compra-fraca",
+        Nome = "Compra fraca com o time em full buy",
+        Historia = "economia",
+        Metrica = Metricas.CompraFraca,
+        Regua = Regua.Partida,
+        MaiorEMelhor = false,
+        Peso = c => c.CasosPorRound(Metricas.CompraFraca, Recorte.Geral) * c.CompraFraca,
+        Fraco = f => new Conserto(
+            "Compre junto com o time",
+            $"Com o time em full buy, você entra com compra fraca em {f.Valor} dos rounds. Os outros da partida, em {f.Referencia}.",
+            "a compra fora do time",
+            "Você força sozinho num round e fica sem dinheiro no seguinte.",
+            new Treino(
+                "Três segundos na tela de compra",
+                "Nas próximas partidas, antes de comprar, olhe o dinheiro dos quatro. Se dois não têm full buy, guarde; se têm, peça uma arma.")),
+        Forte = f => new Elogio(
+            "Continue comprando junto com o time",
+            $"Com o time em full buy, você entra com compra fraca em só {f.Valor} dos rounds. Os outros da partida, em {f.Referencia}.",
+            "comprar junto com o time"),
+    };
+
+    private static Candidato Eco { get; } = new()
+    {
+        Id = "eco",
+        Nome = "Kills em eco",
+        Historia = "eco",
+        Metrica = Metricas.KillsEmEco,
+        Regua = Regua.Partida,
+        Peso = c => c.CasosPorRound(Metricas.KillsEmEco, Recorte.Geral) * c.Kill,
+        Fraco = f => new Conserto(
+            "No eco, espere o inimigo chegar perto",
+            $"Em eco e pistol você faz {f.Valor} kill por round. Os outros da partida, {f.Referencia}.",
+            "o eco",
+            "Você aceita duelo de longe, onde a arma barata perde para o rifle.",
+            new Treino(
+                "10 minutos de DM de pistola",
+                "Só Ghost ou Sheriff, e só duelo a menos de 15 m: escolha cantos fechados e espere.")),
+        Forte = f => new Elogio(
+            "Continue arrancando kill no eco",
+            $"Em eco e pistol você faz {f.Valor} kill por round. Os outros da partida, {f.Referencia}.",
+            "o eco"),
+    };
+
+    private static Candidato Habilidades { get; } = new()
+    {
+        Id = "habilidades",
+        Nome = "Habilidades por round",
+        Historia = "habilidades",
+        Metrica = Metricas.Habilidades,
+        Regua = Regua.Agente,
+        Peso = c => c.CasosPorRound(Metricas.Habilidades, Recorte.Geral)
+            * c.SaldoPorUnidade(Metricas.Habilidades, Metricas.Saldo),
+        Fraco = f => new Conserto(
+            "Gaste as habilidades antes do duelo",
+            $"Você usa {f.Valor} habilidades por round. Quem joga com os mesmos agentes, {f.Referencia}.",
+            "a habilidade que sobra no fim do round",
+            "Você guarda para depois, e o round acaba com elas na mão.",
+            new Treino(
+                "15 minutos com o agente que você mais joga",
+                "Numa partida personalizada, decore dois usos por site: um para entrar e um para segurar. Use os dois em todo round.")),
+        Forte = f => new Elogio(
+            "Continue gastando as habilidades",
+            $"Você usa {f.Valor} habilidades por round. Quem joga com os mesmos agentes, {f.Referencia}.",
+            "o uso das habilidades"),
+    };
+
+    private static Candidato NaSessao(int posicao) => new()
+    {
+        Id = "",
+        Nome = "",
+        Historia = Sessao,
+        Metrica = Metricas.Saldo,
+        Recorte = Recorte.NaSessao(posicao),
+        Regua = Regua.SiMesmo,
+        Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.NaSessao(posicao)),
+        OutrasTentativas = [Tentativas.OutrasPausas, Tentativas.MesmoHorario],
+        Grafico = Graficos.Vantagem(
+            "Saldo por partida da sessão", Enumerable.Range(1, 4).Select(Recorte.NaSessao)),
+        Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
+    };
+
+    private static Candidato NoAgente(string agente) => new()
+    {
+        Id = "agente-" + ParaEndereco(agente),
+        Nome = $"Saldo com {agente}",
+        Historia = "agente-" + ParaEndereco(agente),
+        Metrica = Metricas.Saldo,
+        Recorte = Recorte.ComAgente(agente),
+        Regua = Regua.SiMesmo,
+        RotuloDoValor = $"com {agente}",
+        RotuloDoResto = "outros agentes",
+        Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.ComAgente(agente)),
+        OutrasTentativas = [Tentativas.ForaDaPrimeira],
+        Grafico = (banca, candidato) =>
+            Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente))(banca, candidato),
+        Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
+        JanelaDaMeta = 10,
+        RotuloDaJanela = $"partidas com {agente}",
+        Fraco = f => f.Partidas < PartidasDeQuemTemPratica ? SemPratica(agente, f) : ComPratica(agente, f),
+        Forte = f => new Elogio(
+            f.SoContraSiMesmo ? $"Entre os seus agentes, prefira {agente}"
+                : f.ParteDasPartidas >= 0.5 ? $"Continue escolhendo {agente}"
+                : $"Escolha {agente} sempre que der",
+            $"Em {f.Partidas} partidas com {agente}, você rende {f.Distancia} rounds a cada 100 a mais que com os seus outros agentes{f.MesmoAssim}.",
+            $"jogar com {agente}"),
+    };
+
+    private static Conserto SemPratica(string agente, Fatos f) => new(
+        // Quem ainda vai melhor que a partida não precisa largar o agente
+        f.SoContraSiMesmo ? TrocarQuandoDer(agente) : $"Tire {agente} da ranked por enquanto",
+        RendeMenos(agente, f),
+        $"jogar com {agente}",
+        "Pouca prática recente com o kit: a cabeça fica nas habilidades e não no duelo.",
+        new Treino(
+            $"20 minutos com {agente} fora da ranked",
+            $"10 minutos no range com o kit e 10 minutos de DM com {agente}. Volte para a ranked quando as habilidades saírem sem pensar."));
+
+    private static Conserto ComPratica(string agente, Fatos f) => new(
+        TrocarQuandoDer(agente),
+        RendeMenos(agente, f),
+        $"jogar com {agente}",
+        $"Com {f.Partidas} partidas, falta de prática não explica. O que {agente} pede no round talvez não combine com o seu jeito de jogar.",
+        new Treino(
+            $"15 minutos revendo uma derrota com {agente}",
+            "Olhe só as suas mortes: onde você estava e que habilidade ainda tinha. Escolha uma coisa para mudar na próxima."));
+
+    private static string TrocarQuandoDer(string agente) => $"Troque {agente} por outro agente quando der";
+
+    private static string RendeMenos(string agente, Fatos f) =>
+        $"Em {f.Partidas} partidas com {agente}, você rende {f.Distancia} rounds a cada 100 a menos que com os seus outros agentes{f.MesmoAssim}.";
+
+    private static Candidato FirstDeath(Lado lado, string titulo, string palpite, Treino treino) => new()
+    {
+        Id = $"fd-{NomeDo(lado)}",
+        Nome = $"FD {No(lado)}",
+        Historia = Abertura,
+        Metrica = Metricas.FirstDeath,
+        Recorte = RecorteDo(lado),
+        Regua = Regua.Agente,
+        MaiorEMelhor = false,
+        Peso = c => c.CasosPorRound(Metricas.FirstDeath, RecorteDo(lado)) * c.FirstDeath(lado),
+        OutrasTentativas = [Tentativas.AberturaInteira],
+        Grafico = Graficos.Diferenca(
+            "FD por lado", Metricas.FirstDeath, [("Ataque", Recorte.Ataque), ("Defesa", Recorte.Defesa)]),
+        Fraco = f => new Conserto(
+            titulo,
+            $"Você toma a FD em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            $"a FD {No(lado)}",
+            palpite,
+            treino),
+        Forte = f => new Elogio(
+            lado == Lado.Ataque ? "Continue entrando na hora certa no ataque" : "Continue segurando vivo o começo da defesa",
+            $"Você toma a FD em só {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            $"não tomar a FD {No(lado)}"),
+    };
+
+    private static Candidato FirstBlood(Lado lado, string titulo, string palpite) => new()
+    {
+        Id = $"fb-{NomeDo(lado)}",
+        Nome = $"FB {No(lado)}",
+        Historia = Abertura,
+        Metrica = Metricas.FirstBlood,
+        Recorte = RecorteDo(lado),
+        Regua = Regua.Agente,
+        Peso = c => c.CasosPorRound(Metricas.FirstBlood, RecorteDo(lado)) * c.FirstBlood(lado),
+        OutrasTentativas = [Tentativas.AberturaInteira],
+        Grafico = Graficos.Diferenca(
+            "FB por lado", Metricas.FirstBlood, [("Ataque", Recorte.Ataque), ("Defesa", Recorte.Defesa)]),
+        Fraco = f => new Conserto(
+            titulo,
+            $"Você faz a FB em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            $"a FB que falta {No(lado)}",
+            palpite,
+            new Treino(
+                "15 minutos de DM procurando o duelo",
+                "Não segure ângulo: ande até o próximo inimigo, pare e atire primeiro. Conte só as kills em que você viu antes.")),
+        Forte = f => new Elogio(
+            $"Continue abrindo o round {No(lado)}",
+            $"Você faz a FB em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            $"a FB {No(lado)}"),
+    };
+
+    private static Candidato DueloA(string id, string distancia, Metrica metrica, string titulo, string palpite, Treino treino) => new()
+    {
+        Id = "duelo-" + id,
+        Nome = $"Duelos ganhos {distancia}",
+        Historia = Duelo,
+        PodeSeSeparar = true,
+        Metrica = metrica,
+        Regua = Regua.Partida,
+        Peso = c => c.CasosPorRound(metrica, Recorte.Geral) * c.Duelo,
+        Grafico = Graficos.Diferenca(
+            "Duelos ganhos por distância",
+            [
+                ("Perto", Metricas.DueloPerto, Recorte.Geral),
+                ("Médio", Metricas.DueloMedio, Recorte.Geral),
+                ("Longe", Metricas.DueloLonge, Recorte.Geral),
+            ]),
+        Fraco = f => new Conserto(
+            titulo,
+            $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",
+            $"o duelo {distancia}",
+            palpite,
+            treino),
+        Forte = f => new Elogio(
+            $"Procure o duelo {distancia}",
+            $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",
+            $"o duelo {distancia}"),
+    };
+
+    private static Candidato MiraCom(string arma) => new()
+    {
+        Id = "mira-" + ParaEndereco(arma),
+        Nome = $"HS% de {arma}",
+
+        // Em vinte partidas quaisquer há poucos tiros de Guardian ou Sheriff para a meta dizer algo
+        RotuloDaJanela = $"partidas com tiro de {arma}",
+        Historia = Duelo,
+        PuxaAHistoria = true,
+        PodeSeSeparar = true,
+        Metrica = Metricas.HeadshotsPorArma[arma],
+        Regua = Regua.MesmoElo,
+        Peso = c => c.RoundsCom(arma) * c.SaldoPorUnidade(Metricas.HeadshotsDasQuatro, Metricas.SaldoComAsQuatro),
+        Grafico = Graficos.Diferenca(
+            "HS% por arma", [.. Metricas.HeadshotsPorArma.Select(m => (m.Key, m.Value, Recorte.Geral))]),
+        Fraco = f => new Conserto(
+            $"Treine a mira com a {arma}",
+            $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",
+            $"a mira com a {arma}",
+            "A mira anda baixa entre um duelo e outro, e o primeiro tiro sai no peito.",
+            new Treino(
+                "15 minutos de mira antes da ranked",
+                $"5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM só de {arma}, sem spray: um ou dois tiros e reposiciona.")),
+        Forte = f => new Elogio(
+            $"Compre a {arma} sempre que der",
+            $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",
+            $"a mira com a {arma}"),
+    };
+
+    /// <summary>Os que ele jogou em partidas bastantes para julgar, em ordem alfabética.</summary>
+    private static IEnumerable<string> AgentesDe(Historico historico) => historico.Partidas
+        .Select(p => p.Agente)
+        .OfType<string>()
+        .CountBy(a => a)
+        .Where(a => a.Value >= Banca.MinimoDePartidas)
+        .Select(a => a.Key)
+        .Order(StringComparer.Ordinal);
+
+    /// <summary>"KAY/O" vira "kay-o".</summary>
+    private static string ParaEndereco(string nome) =>
+        string.Concat(nome.Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : '-'));
+
+    private static Recorte RecorteDo(Lado lado) => lado == Lado.Ataque ? Recorte.Ataque : Recorte.Defesa;
+
+    private static string NomeDo(Lado lado) => lado == Lado.Ataque ? "ataque" : "defesa";
+
+    private static string No(Lado lado) => lado == Lado.Ataque ? "no ataque" : "na defesa";
+}

@@ -4,7 +4,7 @@ namespace Retake.Analise;
 internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio sorteio)
 {
     /// <summary>Em quantas partidas alguém tem de ter jogado com o agente (ou na função) para servir de régua.</summary>
-    private const int MinimoDeReferencia = 10;
+    public const int MinimoDeReferencia = 10;
 
     public Comparacao? ContraAPartida(Serie serie) =>
         Comparar(serie.Jogador, serie.Outros);
@@ -26,6 +26,12 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
         return sorteio.Comparar(ContraOsGrupos(grupos), grupos.Sum(g => ComAmostra(g.Jogador)));
     }
 
+    /// <summary>Falso quando quase não havia ninguém do mesmo elo nas partidas dele.</summary>
+    public bool TemMesmoElo(Serie serie) => ComAmostra(serie.OutrosDoMesmoElo) >= MinimoDeReferencia;
+
+    /// <summary>Contra os outros que estavam no mesmo elo do jogador em cada partida.</summary>
+    public Comparacao? ContraOElo(Serie serie) => Comparar(serie.Jogador, serie.OutrosDoMesmoElo);
+
     public Comparacao? ContraSiMesmo(Serie recorte, Serie geral)
     {
         var dentro = new Razao[partidas.Count];
@@ -39,12 +45,22 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
         return Comparar(dentro, resto);
     }
 
+    /// <summary>Quanto ele fez além dos outros nove, com a margem desse valor e não a de uma comparação.</summary>
+    public Comparacao? SoAVantagem(Serie serie)
+    {
+        var vantagem = VantagemPorPartida(serie);
+        return sorteio.Comparar(vezes => (Somar(vantagem, vezes), new Razao(0, 1)), ComAmostra(vantagem));
+    }
+
+    public static Razao[] VantagemPorPartida(Serie serie) =>
+        [.. serie.Jogador.Zip(serie.Outros, Vantagem)];
+
     /// <summary>O que o jogador fez além do que os outros fariam com a mesma amostra, na mesma partida.</summary>
     private static Razao Vantagem(Razao jogador, Razao outros) => jogador.Amostra == 0 || outros.Amostra == 0
         ? Razao.SemAmostra
         : jogador with { Soma = jogador.Soma - outros.Valor * jogador.Amostra };
 
-    private Comparacao? Comparar(Razao[] jogador, Razao[] referencia) => sorteio.Comparar(
+    public Comparacao? Comparar(Razao[] jogador, Razao[] referencia) => sorteio.Comparar(
         vezes => (Somar(jogador, vezes), Somar(referencia, vezes)),
         Math.Min(ComAmostra(jogador), ComAmostra(referencia)));
 
@@ -73,14 +89,30 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
 
     private Razao[]? ReferenciaPara(string agente, Serie serie)
     {
-        if (serie.OutrosComAgente(agente) is { } mesmoAgente && ComAmostra(mesmoAgente) >= MinimoDeReferencia)
+        var mesmoAgente = OutrosQue(serie, outro => outro == agente);
+        if (ComAmostra(mesmoAgente) >= MinimoDeReferencia)
             return mesmoAgente;
 
-        return Agentes.FuncaoDe(agente) is { } funcao
-            && serie.OutrosNaFuncao(funcao) is { } mesmaFuncao
-            && ComAmostra(mesmaFuncao) >= MinimoDeReferencia
-                ? mesmaFuncao
-                : null;
+        if (Agentes.FuncaoDe(agente) is not { } funcao)
+            return null;
+
+        var mesmaFuncao = OutrosQue(serie, outro => Agentes.FuncaoDe(outro) == funcao);
+        return ComAmostra(mesmaFuncao) >= MinimoDeReferencia ? mesmaFuncao : null;
+    }
+
+    private Razao[] OutrosQue(Serie serie, Func<string?, bool> agenteServe)
+    {
+        var somas = new Razao[partidas.Count];
+        for (var i = 0; i < somas.Length; i++)
+        {
+            foreach (var (lugar, jogador) in partidas[i].Dados.Jogadores.Index())
+            {
+                if (lugar != partidas[i].Lugar && agenteServe(jogador.Agente))
+                    somas[i] += serie.De(i, lugar);
+            }
+        }
+
+        return somas;
     }
 
     private int ComAmostra(Razao[] porPartida)

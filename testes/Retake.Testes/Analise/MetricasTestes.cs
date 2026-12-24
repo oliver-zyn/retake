@@ -46,6 +46,74 @@ public class MetricasTestes
     }
 
     [Fact]
+    public void ACS_e_o_score_medio_por_round()
+    {
+        var resultado = Historico(new PartidaFabricada()
+            .Round(Time.Red, r => r.Score("eu", 300).Score("b1", 90))
+            .Round(Time.Red, r => r.Score("eu", 150))).Analisar();
+
+        var acs = resultado.Medicao(Metricas.Acs, Recorte.Geral)!;
+
+        Assert.Equal((225, 5), (acs.Valor, acs.ContraAPartida!.Referencia));
+    }
+
+    [Fact]
+    public void KD_divide_todas_as_kills_pelas_mortes_inclusive_as_de_rounds_em_que_ele_nao_morreu()
+    {
+        var resultado = Historico(new PartidaFabricada()
+            .Round(Time.Red, r => r.Kill(10, "eu", "b1").Kill(20, "eu", "b2"))
+            .Round(Time.Red, r => r.Kill(10, "eu", "b1").Kill(20, "b2", "eu"))
+            .Round(Time.Blue, r => r.Kill(10, "b1", "eu"))).Analisar();
+
+        Assert.Equal(1.5, resultado.Medicao(Metricas.KillsPorMorte, Recorte.Geral)!.Valor);
+    }
+
+    [Fact]
+    public void Saldo_de_abertura_e_FB_menos_FD()
+    {
+        var historico = Historico(new PartidaFabricada()
+            .Rounds(3, Time.Red, r => r.Kill(10, "eu", "b1"))
+            .Round(Time.Blue, r => r.Kill(10, "b1", "eu"))
+            .Round(Time.Red, r => r.Kill(10, "r2", "b1")));
+
+        Assert.Equal(0.4, historico.Analisar().Medicao(Metricas.SaldoDeAbertura, Recorte.Geral)!.Valor);
+    }
+
+    [Fact]
+    public void HS_por_arma_usa_a_arma_da_compra()
+    {
+        var resultado = Historico(new PartidaFabricada()
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 2, 5))
+            .Round(Time.Red, r => r.Arma("eu", "Phantom").Tiros("eu", 1, 10))
+            .Round(Time.Red, r => r.Arma("eu", "Operator").Tiros("eu", 0, 3))).Analisar();
+
+        Assert.Equal((0.4, 5), NaArma("Vandal"));
+        Assert.Equal((0.1, 10), NaArma("Phantom"));
+        Assert.Equal(["Vandal", "Phantom", "Guardian", "Sheriff"], Metricas.HeadshotsPorArma.Keys);
+
+        (double, double) NaArma(string arma)
+        {
+            var medicao = resultado.Medicao(Metricas.HeadshotsPorArma[arma], Recorte.Geral)!;
+            return (medicao.Valor, medicao.Amostra);
+        }
+    }
+
+    [Fact]
+    public void HS_por_arma_descarta_o_round_em_que_ele_matou_com_outra()
+    {
+        var vandal = Historico(new PartidaFabricada()
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 1, 2).Kill(10, "eu", "b1", arma: "Vandal"))
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 0, 90)
+                .Kill(10, "eu", "b1", arma: "Vandal").Kill(12, "eu", "b2", arma: "Sheriff"))
+            // Kill de habilidade não tem arma, e a de um aliado não diz nada sobre a arma dele
+            .Round(Time.Red, r => r.Arma("eu", "Vandal").Tiros("eu", 1, 2)
+                .Kill(10, "eu", "b1").Kill(12, "r2", "b2", arma: "Sheriff")))
+            .Analisar().Medicao(Metricas.HeadshotsPorArma["Vandal"], Recorte.Geral)!;
+
+        Assert.Equal((0.5, 4), (vandal.Valor, vandal.Amostra));
+    }
+
+    [Fact]
     public void ADR_e_o_dano_medio_por_round()
     {
         var resultado = Historico(new PartidaFabricada()

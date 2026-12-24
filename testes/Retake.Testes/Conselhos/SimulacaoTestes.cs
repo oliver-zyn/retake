@@ -1,0 +1,79 @@
+using Retake.Analise.Conselhos;
+
+namespace Retake.Testes.Conselhos;
+
+/// <summary>O algoritmo inteiro contra partidas em que se sabe a resposta.</summary>
+public class SimulacaoTestes
+{
+    public static TheoryData<string> Defeitos => [.. PorDefeito.Keys];
+
+    private static readonly Dictionary<string, Perfil> PorDefeito = new()
+    {
+        ["primeira-da-sessao"] = Relatorios.FrioNaPrimeira,
+        ["quarta-da-sessao-em-diante"] = new() { QuedaDaQuartaEmDiante = 0.8 },
+        ["agente-neon"] = new() { AgenteRuim = "Neon", QuedaNoAgente = 0.9 },
+        ["mira-vandal"] = new() { HeadshotsAMenos = 0.09 },
+        ["fd-ataque"] = new() { EntradasPerdidas = 0.12 },
+        ["morte-isolada"] = new() { IsoladoAMais = 0.25 },
+        ["trade-feito"] = new() { TradesPerdidos = 0.8 },
+        ["retake"] = new() { QuedaNoRetake = 2 },
+        ["duelo-longe"] = new() { QuedaDeLonge = 0.9 },
+        ["compra-fraca"] = new() { CompraFracaAMais = 0.25 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Defeitos))]
+    public void Acha_o_defeito_plantado_e_o_poe_em_primeiro(string id)
+    {
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, PorDefeito[id]);
+
+        Assert.Equal((id, Certeza.Alta, Sinal.Fraco), PrimeiroDe(relatorio));
+    }
+
+    [Theory]
+    [InlineData("Jett", "Neon", "Phoenix", "Clove", "Chamber")]
+    [InlineData("Jett", "Neon")] // com poucos agentes, a régua de quem joga igual é curta e varia mais
+    public void Sem_defeito_quase_nunca_ha_conselho_de_certeza_alta_ou_media(params string[] agentes)
+    {
+        const int historicos = 200;
+        var certezas = Enumerable.Range(0, historicos)
+            .AsParallel()
+            .Select(i => Conselheiro
+                .Relatar(Simulador.Historico(1000 + i, partidas: 100, new Perfil { Agentes = agentes }), TimeZoneInfo.Utc)
+                .Consertar.Select(p => p.Certeza).ToArray())
+            .ToArray();
+
+        Assert.InRange(certezas.Count(c => c.Contains(Certeza.Alta)), 0, historicos * 5 / 100);
+        Assert.InRange(certezas.Count(c => c.Contains(Certeza.Media)), 0, historicos * 10 / 100);
+    }
+
+    [Theory]
+    [InlineData(1003)]
+    [InlineData(1007)]
+    [InlineData(1016)]
+    public void Mira_um_pouco_baixa_nao_esconde_o_defeito_mais_caro(int semente)
+    {
+        var relatorio = Relatorios.De(semente, partidas: 200, new Perfil { QuedaDeLonge = 0.9, HeadshotsAMenos = 0.03 });
+
+        Assert.Equal("duelo-longe", relatorio.Consertar[0].Id);
+        Assert.StartsWith("O que mais custa rounds a você é o duelo de longe", relatorio.Resumo);
+
+        // Quem já virou ponto não volta como apoio de outro
+        var frases = relatorio.Consertar.SelectMany(p => p.Apoio).Select(a => a.Frase).ToArray();
+        Assert.All(relatorio.Mira.Armas.Where(m => relatorio.Consertar.Any(p => p.Titulo.EndsWith(" " + m.Arma, StringComparison.Ordinal))),
+            m => Assert.DoesNotContain(frases, f => f.StartsWith($"HS% de {m.Arma}", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Quem_e_melhor_em_tudo_tem_pontos_a_manter_e_nada_com_certeza_a_consertar()
+    {
+        var relatorio = Relatorios.De(semente: 2, partidas: 200, new Perfil { Habilidade = 0.6 });
+
+        Assert.DoesNotContain(relatorio.Consertar, p => p.Certeza == Certeza.Alta);
+        Assert.Contains(relatorio.Manter, p => p.Certeza == Certeza.Alta);
+        Assert.All(relatorio.Numeros.Where(n => n.Id is "adr" or "acs" or "kd"), n => Assert.Equal(Sinal.Forte, n.Sinal));
+    }
+
+    private static (string, Certeza, Sinal) PrimeiroDe(Relatorio relatorio) =>
+        relatorio.Consertar is [var primeiro, ..] ? (primeiro.Id, primeiro.Certeza, primeiro.Sinal) : ("nada", default, default);
+}

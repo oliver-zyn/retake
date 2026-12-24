@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Retake.Analise;
+using Retake.Analise.Conselhos;
 using Retake.HenrikDev;
 
 namespace Retake.Terminal;
@@ -10,11 +11,13 @@ public static class Aplicacao
     private const string VariavelDoJogador = "RETAKE_PUUID";
 
     private const string Uso = $"""
-        Uso: Retake.Terminal <pasta> [--conta <arquivo>] [--recortes <métrica>]
+        Uso: Retake.Terminal <pasta> [--conta <arquivo>] [--json <arquivo>] [--tabelas] [--recortes <métrica>]
 
           <pasta>     partidas em JSON, no formato v4 da HenrikDev, uma por arquivo
           --conta     JSON com o campo "puuid" do jogador; sem ele, vale a variável {VariavelDoJogador}
-          --recortes  métrica a abrir por recorte, ou "todas"; sem ele, Saldo
+          --json      grava também o relatório em JSON nesse arquivo
+          --tabelas   no lugar do relatório, todas as métricas nas três réguas
+          --recortes  como --tabelas, com a métrica a abrir por recorte, ou "todas"; sem ele, Saldo
         """;
 
     /// <returns>O código de saída do processo: zero se deu certo.</returns>
@@ -33,8 +36,25 @@ public static class Aplicacao
             if (historico.Partidas.Count == 0)
                 throw new ErroDeUso("Nenhuma partida ranked desse jogador na pasta.");
 
-            new Impressora(saida, fuso).Imprimir(historico, historico.Analisar(), opcoes.MetricasPorRecorte);
+            if (opcoes.Json is not null || !opcoes.Tabelas)
+            {
+                var relatorio = Conselheiro.Relatar(historico, fuso);
+                if (opcoes.Json is { } arquivo)
+                    Gravar(arquivo, RelatorioEmJson.Escrever(relatorio));
+
+                if (!opcoes.Tabelas)
+                    new ImpressoraDoRelatorio(saida).Imprimir(relatorio);
+            }
+
+            if (opcoes.Tabelas)
+                new Impressora(saida, fuso).Imprimir(historico, historico.Analisar(), opcoes.MetricasPorRecorte);
+
             return 0;
+        }
+        catch (PoucasPartidasException erro)
+        {
+            erros.WriteLine(erro.Message);
+            return 1;
         }
         catch (ErroDeUso erro)
         {
@@ -42,6 +62,30 @@ public static class Aplicacao
             erros.WriteLine();
             erros.WriteLine(Uso);
             return 1;
+        }
+    }
+
+    /// <summary>Grava ao lado e troca no fim: quem estiver lendo o arquivo nunca vê um relatório pela metade.</summary>
+    private static void Gravar(string arquivo, string conteudo)
+    {
+        if (Path.GetDirectoryName(Path.GetFullPath(arquivo)) is not { } pasta || !Directory.Exists(pasta))
+            throw new ErroDeUso("Não deu para gravar o JSON: a pasta não existe.");
+
+        var temporario = arquivo + ".tmp";
+        var escreveu = false;
+        try
+        {
+            File.WriteAllText(temporario, conteudo);
+            escreveu = true;
+            File.Move(temporario, arquivo, overwrite: true);
+        }
+        catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
+        {
+            // Sem ter escrito, não há o que apagar, e com um nome inválido o próprio Delete falharia
+            if (escreveu)
+                File.Delete(temporario);
+
+            throw new ErroDeUso("Não deu para gravar o JSON.");
         }
     }
 
