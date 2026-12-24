@@ -59,12 +59,12 @@ public static class Metricas
         Razao.De(p.MortesDeAliadosAte(MetrosParaTradar), p.FezTradeDe));
 
     public static readonly Metrica MorteIsolada = new("Morte isolada (aliado a 25 m ou mais)", Unidade.Fracao, p =>
-        p.DistanciaDoAliadoAoMorrer() is { } distancia
+        p.DistanciaDoAliadoAoMorrer is { } distancia
             ? Razao.Uma(distancia >= MetrosDeMorteIsolada)
             : Razao.SemAmostra);
 
     public static readonly Metrica DistanciaDoAliado = new("Distância do aliado ao morrer", Unidade.Metros, p =>
-        Razao.Uma(p.DistanciaDoAliadoAoMorrer()));
+        Razao.Uma(p.DistanciaDoAliadoAoMorrer));
 
     public static readonly Metrica DueloPerto = DueloEntre("Duelo vencido perto (até 10 m)", 0, MetrosDeDueloMedio);
 
@@ -86,7 +86,7 @@ public static class Metricas
         Razao.Uma(p.ClutchContraOEsperado()));
 
     public static readonly Metrica CompraFraca = new("Compra fraca com o time em full buy", Unidade.Fracao, p =>
-        p.Atuacao.ValorDaCompra is { } compra && p.CompraMediaDosAliados() >= CompraDeFullBuy
+        p.Atuacao.ValorDaCompra is { } compra && p.CompraMediaDosAliados >= CompraDeFullBuy
             ? Razao.Uma(compra < CompraFracaDemais)
             : Razao.SemAmostra);
 
@@ -112,10 +112,10 @@ public static class Metricas
         new Razao(p.SaldoDasKills, p.Kills.Count));
 
     internal static readonly Metrica TradeComAliadoPerto = SoParaOCusto("Trade recebido com aliado perto", p =>
-        p.DistanciaDoAliadoAoMorrer() < MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
+        p.DistanciaDoAliadoAoMorrer < MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
 
     internal static readonly Metrica TradeEmMorteIsolada = SoParaOCusto("Trade recebido em morte isolada", p =>
-        p.DistanciaDoAliadoAoMorrer() >= MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
+        p.DistanciaDoAliadoAoMorrer >= MetrosDeMorteIsolada ? Razao.Uma(p.RecebeuTrade) : Razao.SemAmostra);
 
     internal static readonly Metrica SaldoNaCompraFraca = SoParaOCusto("Saldo em compra fraca", p =>
         CompraFraca.Medir(p) is { Amostra: 1, Soma: 1 } ? Razao.Uma(p.Saldo) : Razao.SemAmostra);
@@ -190,5 +190,5 @@ public static class Metricas
         new(nome, Unidade.Fracao, medir) { SoParaOCusto = true };
 
     private static Metrica DueloEntre(string nome, double de, double ate) => new(nome, Unidade.Fracao, p =>
-        Razao.De(p.Duelos().Where(d => d.Distancia >= de && d.Distancia < ate), d => d.Venceu));
+        Razao.De(p.Duelos.Where(d => d.Distancia >= de && d.Distancia < ate), d => d.Venceu));
 }

@@ -17,8 +17,9 @@ public sealed class PartidaDoHistorico
             .ToDictionary();
 
         Dados = partida;
-        Agente = partida.Jogadores.First(j => j.Id == jogador).Agente;
-        Elo = partida.Jogadores.First(j => j.Id == jogador).Elo;
+        (Lugar, var eu) = partida.Jogadores.Index().First(j => j.Item.Id == jogador);
+        Agente = eu.Agente;
+        Elo = eu.Elo;
         Venceu = partida.Vencedor == _times[jogador];
         Empatou = partida.Vencedor is null;
         _posicoes = posicoes;
@@ -48,6 +49,9 @@ public sealed class PartidaDoHistorico
     internal int PosicaoCom(TimeSpan pausa) => _posicoes[pausa];
 
     internal Partida Dados { get; }
+
+    /// <summary>A posição do jogador analisado em <see cref="Partida.Jogadores"/>.</summary>
+    internal int Lugar { get; }
 
     internal IReadOnlyDictionary<JogadorId, Time> Times => _times;
 

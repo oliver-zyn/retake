@@ -1,0 +1,113 @@
+namespace Retake.Analise.Conselhos;
+
+/// <summary>As partes do relatório que são só para ler: a amostra, as duas frases do topo, a mira e os mapas.</summary>
+internal static class Resumos
+{
+    /// <summary>Com menos partidas que isto, o melhor mapa seria só o da última vitória.</summary>
+    public const int MinimoNoMapa = 10;
+
+    public static AmostraDoRelatorio DaAmostra(Historico historico, TimeZoneInfo fuso)
+    {
+        var elos = ElosDe(historico);
+        return new AmostraDoRelatorio(
+            historico.Partidas.Count,
+            historico.Partidas.Sum(p => p.Dados.Rounds.Count),
+            historico.Partidas.Count(p => p.Venceu),
+            TimeZoneInfo.ConvertTime(historico.Partidas[0].Inicio, fuso),
+            TimeZoneInfo.ConvertTime(historico.Partidas[^1].Inicio, fuso),
+            elos.Menor,
+            elos.Maior);
+    }
+
+    public static string EmDuasFrases(List<Avaliacao> consertar, List<Avaliacao> manter, int faltam, int testados)
+    {
+        var primeira = (faltam, consertar) switch
+        {
+            ( > 0, _) => $"{(faltam == 1 ? "Falta 1 partida" : $"Faltam {faltam} partidas")} para os conselhos: com menos de "
+                + $"{Conselheiro.MinimoParaConselhos}, acaso e defeito se confundem.",
+            (_, []) => $"Nada a consertar: testamos {testados} pontos e nenhum defeito se separou do acaso.",
+            (_, [{ Certeza: Certeza.Baixa } deOlho, ..]) =>
+                $"Nada a consertar com certeza, mas fique de olho: {NoConserto(deOlho)}.",
+            (_, [var maior, ..]) => $"O que mais custa rounds a você é {NoConserto(maior)}: {CustoDe(maior)} a cada 100 jogados.",
+        };
+
+        var segunda = manter is [var melhor, ..]
+            ? $"O que você faz de melhor é {melhor.Candidato.Forte!(melhor.Fatos).NoResumo}."
+            : "Nenhum ponto forte se separou do acaso ainda.";
+
+        return primeira + " " + segunda;
+    }
+
+    /// <summary>Só as armas com margem de erro, da mais usada para a menos.</summary>
+    public static Mira DaMira(Historico historico, IReadOnlyList<Avaliacao> avaliacoes)
+    {
+        var armas = Metricas.HeadshotsPorArma
+            .Select(par => (Arma: par.Key, Avaliacao: avaliacoes.FirstOrDefault(a => a.Candidato.Metrica == par.Value)))
+            .Where(par => par.Avaliacao is not null)
+            .Select(par => (par.Arma, Avaliacao: par.Avaliacao!))
+            .OrderByDescending(par => par.Avaliacao.Comparacao.AmostraDoJogador)
+            .ToArray();
+
+        var elos = ElosDe(historico);
+        var elo = elos.Menor == elos.Maior ? elos.Menor : $"{elos.Menor} a {elos.Maior}";
+        string[] semElo = [.. armas.Where(a => a.Avaliacao.Regua != Regua.MesmoElo).Select(a => a.Arma)];
+
+        return new Mira(
+            semElo.Length == armas.Length ? "os outros nove da partida"
+                : semElo.Length == 0 ? elo
+                : $"{elo} ({string.Join(" e ", semElo)}: os outros nove da partida)",
+            [
+                .. armas.Select(a => new MiraDaArma(
+                    a.Arma,
+                    a.Avaliacao.Valor,
+                    a.Avaliacao.Referencia,
+                    a.Avaliacao.MargemNaTela,
+                    (int)a.Avaliacao.Comparacao.AmostraDoJogador,
+                    a.Avaliacao.Sinal,
+                    a.Avaliacao.Certeza ?? Certeza.Baixa)),
+            ]);
+    }
+
+    public static Mapas DosMapas(Historico historico)
+    {
+        var lista = historico.Partidas
+            .GroupBy(p => p.Mapa)
+            .Select(m => new ResultadoNoMapa(
+                m.Key,
+                m.Count(p => p.Venceu),
+                m.Count(p => !p.Venceu && !p.Empatou),
+                m.Count(p => p.Empatou)))
+            .OrderByDescending(Aproveitamento)
+            .ThenByDescending(Partidas)
+            .ThenBy(m => m.Mapa, StringComparer.Ordinal)
+            .ToArray();
+
+        var julgados = lista.Where(m => Partidas(m) >= MinimoNoMapa).ToArray();
+        var haDiferenca = julgados.Length > 0 && Aproveitamento(julgados[0]) > Aproveitamento(julgados[^1]);
+        return new Mapas(lista, haDiferenca ? julgados[0].Mapa : null, haDiferenca ? julgados[^1].Mapa : null);
+    }
+
+    private static int Partidas(ResultadoNoMapa mapa) => mapa.Vitorias + mapa.Derrotas + mapa.Empates;
+
+    /// <summary>O empate vale meia vitória.</summary>
+    private static double Aproveitamento(ResultadoNoMapa mapa) => (mapa.Vitorias + mapa.Empates / 2.0) / Partidas(mapa);
+
+    private static (string Menor, string Maior) ElosDe(Historico historico)
+    {
+        var elos = historico.Partidas.Select(p => p.Elo).OfType<Elo>().OrderBy(e => e.Ordem).ToArray();
+        return elos is [var menor, ..] ? (menor.Nome, elos[^1].Nome) : ("Sem elo", "Sem elo");
+    }
+
+    private static string NoConserto(Avaliacao a) => a.Candidato.Fraco!(a.Fatos).NoResumo;
+
+    private static string CustoDe(Avaliacao a)
+    {
+        var custo = Escala.Numero(a.Custo, 1);
+        return custo switch
+        {
+            "0,0" => "menos de 0,1 round",
+            _ when a.Custo < 1.95 => $"{custo} round",
+            _ => $"{custo} rounds",
+        };
+    }
+}

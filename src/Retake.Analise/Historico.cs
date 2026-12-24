@@ -12,10 +12,14 @@ public sealed class Historico
     internal static readonly TimeSpan[] OutrasPausas =
         [TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(120), TimeSpan.FromMinutes(240)];
 
+    private static readonly Metrica[] Medidas = [.. Metricas.Todas, .. Metricas.DoCusto];
+
+    private static readonly Dictionary<Metrica, int> IndiceDaMedida =
+        Medidas.Index().ToDictionary(m => m.Item, m => m.Index);
+
     private readonly JogadorId _jogador;
     private readonly PartidaDoHistorico[] _partidas;
-    private readonly int[] _lugarDoJogador;
-    private readonly Dictionary<Recorte, Dictionary<Metrica, Serie>> _series = [];
+    private readonly Dictionary<Recorte, Serie?[]> _series = [];
 
     private Historico(PartidaDoHistorico[] partidas, JogadorId jogador)
     {
@@ -26,7 +30,7 @@ public sealed class Historico
             .Select(p => p.Dados.Rounds.Select(r => new LinhaDoTempo(r, p.Times)).ToArray())
             .ToArray();
 
-        _lugarDoJogador = [.. _partidas.Select(p => p.Dados.Jogadores.Index().First(j => j.Item.Id == jogador).Index)];
+        Lugares = _partidas.Select(p => p.Dados.Jogadores.Count).DefaultIfEmpty().Max();
         Chances = new TabelaDeChances(linhas.SelectMany(l => l));
 
         for (var i = 0; i < _partidas.Length; i++)
@@ -39,8 +43,8 @@ public sealed class Historico
     /// <summary>Sai do histórico inteiro, também quando a análise é de um subconjunto.</summary>
     public TabelaDeChances Chances { get; }
 
-    /// <summary>Em que lugar de <see cref="Partida.Jogadores"/> o jogador analisado está, partida a partida.</summary>
-    internal IReadOnlyList<int> LugarDoJogador => _lugarDoJogador;
+    /// <summary>Quantos jogadores cabem em uma partida: dez, em ranked.</summary>
+    internal int Lugares { get; }
 
     /// <summary>Partida repetida ou sem o jogador é ignorada. A de outro modo de jogo só conta para a sessão.</summary>
     public static Historico Criar(IEnumerable<Partida> partidas, JogadorId jogador)
@@ -62,10 +66,11 @@ public sealed class Historico
         var reguas = new Reguas(_partidas, new Sorteio(escolhidas, _partidas.Length));
 
         var medicoes = _series
-            .SelectMany(recorte => recorte.Value.Where(m => !m.Key.SoParaOCusto).Select(m => (Recorte: recorte.Key, Metrica: m.Key, Serie: m.Value)))
+            .SelectMany(recorte => Metricas.Todas.Select(m => (Recorte: recorte.Key, Metrica: m, Serie: SerieDe(m, recorte.Key))))
+            .Where(x => x.Serie is not null)
             .AsParallel()
             .AsOrdered()
-            .Select(x => Medir(x.Metrica, x.Recorte, x.Serie, reguas, escolhidas))
+            .Select(x => Medir(x.Metrica, x.Recorte, x.Serie!, reguas, escolhidas))
             .OfType<Medicao>()
             .ToArray();
 
@@ -74,7 +79,7 @@ public sealed class Historico
 
     /// <summary>Nula quando ninguém tem amostra dessa métrica nesse recorte.</summary>
     internal Serie? SerieDe(Metrica metrica, Recorte recorte) =>
-        _series.GetValueOrDefault(recorte)?.GetValueOrDefault(metrica);
+        _series.GetValueOrDefault(recorte)?[IndiceDaMedida[metrica]];
 
     private static IEnumerable<PartidaDoHistorico> ComPosicaoNaSessao(IEnumerable<Partida> emOrdem, JogadorId jogador)
     {
@@ -103,7 +108,7 @@ public sealed class Historico
         if (total.Amostra == 0)
             return null;
 
-        var geral = _series[Recorte.Geral][metrica];
+        var geral = SerieDe(metrica, Recorte.Geral)!;
         return new Medicao
         {
             Metrica = metrica,
@@ -144,34 +149,28 @@ public sealed class Historico
     {
         var jogador = participacao.Jogador;
         var mesmoElo = jogador.Elo is not null && jogador.Elo == _partidas[indice].Elo;
-        var razoes = Metricas.Todas.Concat(Metricas.DoCusto)
-            .Select(m => (Metrica: m, Razao: m.Medir(participacao)))
-            .Where(r => r.Razao != Razao.SemAmostra)
-            .ToArray();
+        var razoes = Array.ConvertAll(Medidas, m => m.Medir(participacao));
         foreach (var recorte in Recorte.De(participacao))
         {
-            foreach (var (metrica, razao) in razoes)
-            {
-                if ((metrica.SoDaPartidaInteira && recorte.DivideAPartida) || (metrica.SoParaOCusto && recorte != Recorte.Geral))
-                    continue;
+            if (!_series.TryGetValue(recorte, out var series))
+                _series[recorte] = series = new Serie?[Medidas.Length];
 
-                var serie = AbrirSerie(recorte, metrica);
+            for (var m = 0; m < Medidas.Length; m++)
+            {
+                var (metrica, razao) = (Medidas[m], razoes[m]);
+                if (razao == Razao.SemAmostra
+                    || (metrica.SoDaPartidaInteira && recorte.DivideAPartida)
+                    || (metrica.SoParaOCusto && recorte.Dimensao != Dimensao.Geral))
+                {
+                    continue;
+                }
+
+                var serie = series[m] ??= new Serie(_partidas.Length, recorte.DescreveSoOJogador ? 0 : Lugares);
                 if (jogador.Id == _jogador)
                     serie.SomarJogador(indice, lugar, razao);
                 else
-                    serie.SomarOutro(indice, lugar, jogador.Agente, mesmoElo, razao);
+                    serie.SomarOutro(indice, lugar, mesmoElo, razao);
             }
         }
-    }
-
-    private Serie AbrirSerie(Recorte recorte, Metrica metrica)
-    {
-        if (!_series.TryGetValue(recorte, out var porMetrica))
-            _series[recorte] = porMetrica = [];
-
-        if (!porMetrica.TryGetValue(metrica, out var serie))
-            porMetrica[metrica] = serie = new Serie(_partidas.Length, guardarCadaUm: !recorte.DescreveSoOJogador);
-
-        return serie;
     }
 }
