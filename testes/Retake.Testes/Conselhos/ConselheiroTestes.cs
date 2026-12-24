@@ -213,6 +213,23 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Resumo_conta_com_o_que_custa_mais_e_nao_virou_ponto()
+    {
+        var mira = Achado("mira", Certeza.Alta, custo: 0.5);
+        var duelo = Achado("duelo", Certeza.Alta, custo: 0.8);
+        var forte = Achado("forte", Certeza.Alta, custo: 0.5, diferenca: 1);
+        var maisForte = Achado("mais-forte", Certeza.Alta, custo: 0.8, diferenca: 1);
+
+        // Mesma certeza: não dá para dizer nem que custa mais, nem que é mais certo
+        Assert.Equal(
+            "O primeiro ponto a consertar é o dano: custa 0,5 round a cada 100 jogados. O seu primeiro ponto forte é o dano.",
+            Resumos.EmDuasFrases([mira], [forte], [mira, duelo, forte, maisForte], faltam: 0, testados: 25));
+        Assert.Equal(
+            "O que mais custa rounds a você é o dano: 0,5 round a cada 100 jogados. O que você faz de melhor é o dano.",
+            Resumos.EmDuasFrases([mira], [forte], [mira, forte], faltam: 0, testados: 25));
+    }
+
+    [Fact]
     public void Resumo_so_fala_no_melhor_quando_e_o_melhor()
     {
         var pequeno = Achado("a", Certeza.Alta, custo: 0.5, diferenca: 1);
@@ -319,11 +336,42 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Causa_que_explica_pouco_da_historia_nao_puxa()
+    {
+        Assert.Equal("causa", QuemConta(custoDaCausa: 1, Certeza.Alta));
+        Assert.Equal("caro", QuemConta(custoDaCausa: 0.99, Certeza.Alta));
+
+        // Média pesa 0,6: para puxar, tem de custar mais
+        Assert.Equal("caro", QuemConta(custoDaCausa: 1.6, Certeza.Media));
+        Assert.Equal("causa", QuemConta(custoDaCausa: 1.7, Certeza.Media));
+
+        // "Fique de olho" nunca puxa o que é certo
+        Assert.Equal("caro", QuemConta(custoDaCausa: 100, Certeza.Baixa));
+
+        static string QuemConta(double custoDaCausa, Certeza certeza) => Assert.Single(Conselheiro.EscolherOQueConsertar(
+        [
+            Achado("caro", Certeza.Alta, custo: 2, historia: "duelo"),
+            Achado("causa", certeza, custoDaCausa, historia: "duelo", puxa: true),
+        ])).Candidato.Id;
+    }
+
+    [Fact]
+    public void Causa_que_explica_pouco_e_pode_se_separar_vira_outro_ponto()
+    {
+        var duelo = Achado("duelo", Certeza.Alta, custo: 2, historia: "duelo");
+        var mira = Achado("mira", Certeza.Alta, custo: 0.5, historia: "duelo", puxa: true);
+        var outroDuelo = Achado("outro-duelo", Certeza.Alta, custo: 1.5, historia: "duelo");
+        mira = mira with { Candidato = mira.Candidato with { PodeSeSeparar = true } };
+
+        Assert.Equal([duelo, mira], Conselheiro.EscolherOQueConsertar([mira, outroDuelo, duelo]));
+    }
+
+    [Fact]
     public void De_cada_historia_fica_a_causa_e_sem_causa_o_que_mais_custa()
     {
         var escolhidos = Conselheiro.EscolherOQueConsertar(
         [
-            Achado("caro", Certeza.Alta, custo: 3, historia: "duelo"),
+            Achado("caro", Certeza.Alta, custo: 1.9, historia: "duelo"),
             Achado("causa", Certeza.Alta, custo: 1, historia: "duelo", puxa: true),
             Achado("barato", Certeza.Alta, custo: 1, historia: "outra"),
             Achado("maior", Certeza.Alta, custo: 2, historia: "outra"),
@@ -350,7 +398,7 @@ public class ConselheiroTestes
     {
         var perto = Achado("duelo-perto", Certeza.Alta, custo: 1, historia: "duelo");
         var mira = Achado("mira", Certeza.Alta, custo: 1, diferenca: 1, historia: "duelo");
-        mira = mira with { Candidato = mira.Candidato with { ValeDosDoisLados = true } };
+        mira = mira with { Candidato = mira.Candidato with { PodeSeSeparar = true } };
 
         Assert.Equal([mira], Conselheiro.EscolherOQueManter([perto, mira], [perto], soCertezaAlta: false));
     }
@@ -498,7 +546,7 @@ public class ConselheiroTestes
         Candidatos.Para(PorDia(20, _ => 100)).Single(c => c.Id == id).Fraco!(AlgunsFatos);
 
     private static string Resumir(List<Avaliacao> consertar, List<Avaliacao>? manter = null) =>
-        Resumos.EmDuasFrases(consertar, manter ?? [], faltam: 0, testados: 25)
+        Resumos.EmDuasFrases(consertar, manter ?? [], [.. consertar, .. manter ?? []], faltam: 0, testados: 25)
             .Replace(" Nenhum ponto forte se separou do acaso ainda.", "");
 
     private static PartidaFabricada ComAgentes(PartidaFabricada partida, int i) =>

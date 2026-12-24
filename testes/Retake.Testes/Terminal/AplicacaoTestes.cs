@@ -178,6 +178,7 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Contains("Faltam 80 partidas para os conselhos", _saida.ToString());
         Assert.DoesNotContain("CONSERTE PRIMEIRO", _saida.ToString());
         Assert.Matches(@"(?m)^ACS +250 +250", _saida.ToString());
+        Assert.Contains("Conta todos os tiros que acertaram.", _saida.ToString());
         Assert.Matches(@"(?m)^Phantom +25,0% +25,0% .* 160 tiros", _saida.ToString());
         Assert.Matches(@"(?m)^Haven +20V +0D", _saida.ToString());
     }
@@ -218,6 +219,20 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--json", Path.Combine(_pasta.FullName, "nao-existe", "r.json")));
 
         Assert.Contains("Não deu para gravar", _erros.ToString());
+    }
+
+    [Fact]
+    public void Json_num_caminho_que_o_sistema_recusa_e_erro_e_nao_derruba()
+    {
+        // Uma pasta no lugar do arquivo temporário falha em qualquer sistema, como um nome inválido no Windows
+        GravarPartidas(20);
+        var arquivo = Path.Combine(_pasta.FullName, "r.json");
+        Directory.CreateDirectory(arquivo + ".tmp");
+
+        Assert.Equal(1, Executar(Partidas, "--conta", Conta, "--json", arquivo));
+
+        Assert.Contains("Não deu para gravar", _erros.ToString());
+        Assert.False(File.Exists(arquivo));
     }
 
     [Fact]

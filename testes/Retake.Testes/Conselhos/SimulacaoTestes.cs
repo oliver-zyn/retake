@@ -47,6 +47,23 @@ public class SimulacaoTestes
         Assert.InRange(certezas.Count(c => c.Contains(Certeza.Media)), 0, historicos * 10 / 100);
     }
 
+    [Theory]
+    [InlineData(1003)]
+    [InlineData(1007)]
+    [InlineData(1016)]
+    public void Mira_um_pouco_baixa_nao_esconde_o_defeito_mais_caro(int semente)
+    {
+        var relatorio = Relatorios.De(semente, partidas: 200, new Perfil { QuedaDeLonge = 0.9, HeadshotsAMenos = 0.03 });
+
+        Assert.Equal("duelo-longe", relatorio.Consertar[0].Id);
+        Assert.StartsWith("O que mais custa rounds a você é o duelo de longe", relatorio.Resumo);
+
+        // Quem já virou ponto não volta como apoio de outro
+        var frases = relatorio.Consertar.SelectMany(p => p.Apoio).Select(a => a.Frase).ToArray();
+        Assert.All(relatorio.Mira.Armas.Where(m => relatorio.Consertar.Any(p => p.Titulo.EndsWith(" " + m.Arma, StringComparison.Ordinal))),
+            m => Assert.DoesNotContain(frases, f => f.StartsWith($"HS% de {m.Arma}", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void Quem_e_melhor_em_tudo_tem_pontos_a_manter_e_nada_com_certeza_a_consertar()
     {
