@@ -1,0 +1,98 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using Retake.Analise;
+using Retake.HenrikDev;
+
+namespace Retake.Testes.HenrikDev;
+
+/// <summary>Uma partida inventada, no formato v4 da HenrikDev, para cada teste mudar o que precisa.</summary>
+internal static class PartidaEmJson
+{
+    public static readonly string[] Puuids = [.. Enumerable.Range(0, 10).Select(i => $"puuid-inventado-{i}")];
+
+    /// <summary>Dois rounds ganhos pelo ataque, com uma kill do primeiro jogador em cada um.</summary>
+    public static JsonObject Nova(string id = "partida-1", string inicio = "2026-01-10T20:00:00.000Z") => new()
+    {
+        ["metadata"] = new JsonObject
+        {
+            ["match_id"] = id,
+            ["map"] = new JsonObject { ["id"] = "mapa", ["name"] = "Haven" },
+            ["game_length_in_ms"] = 1_800_000,
+            ["started_at"] = inicio,
+            ["queue"] = new JsonObject { ["id"] = "competitive", ["name"] = "Competitive" },
+        },
+        ["players"] = new JsonArray([.. Puuids.Select(Jogador)]),
+        ["teams"] = new JsonArray(
+            new JsonObject { ["team_id"] = "Red", ["won"] = true },
+            new JsonObject { ["team_id"] = "Blue", ["won"] = false }),
+        ["rounds"] = new JsonArray(Round(0), Round(1)),
+        ["kills"] = new JsonArray(Kill(0), Kill(1)),
+    };
+
+    public static Partida Ler(this JsonNode json)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        return LeitorDePartidas.Ler(stream);
+    }
+
+    public static JsonObject Referencia(int jogador) => new()
+    {
+        ["puuid"] = Puuids[jogador],
+        ["name"] = $"nick-inventado-{jogador}",
+        ["tag"] = "tag",
+        ["team"] = jogador < 5 ? "Red" : "Blue",
+    };
+
+    private static JsonObject Jogador(string puuid, int i) => new()
+    {
+        ["puuid"] = puuid,
+        ["name"] = $"nick-inventado-{i}",
+        ["tag"] = "tag",
+        ["team_id"] = i < 5 ? "Red" : "Blue",
+        ["agent"] = new JsonObject { ["name"] = "Sova" },
+        ["ability_casts"] = new JsonObject
+        {
+            ["grenade"] = 1,
+            ["ability1"] = 20,
+            ["ability2"] = 300,
+            ["ultimate"] = 4000,
+        },
+    };
+
+    private static JsonObject Round(int id) => new()
+    {
+        ["id"] = id,
+        ["result"] = "Elimination",
+        ["winning_team"] = "Red",
+        ["winning_team_role"] = "Attacker",
+        ["plant"] = new JsonObject { ["round_time_in_ms"] = 40_000, ["site"] = "A" },
+        ["defuse"] = null,
+        ["stats"] = new JsonArray([.. Puuids.Select((_, i) => Atuacao(i))]),
+    };
+
+    private static JsonObject Atuacao(int jogador) => new()
+    {
+        ["player"] = Referencia(jogador),
+        ["ability_casts"] = new JsonObject { ["grenade"] = null, ["ability_1"] = null, ["ability_2"] = null },
+        ["damage_events"] = new JsonArray(new JsonObject { ["damage"] = 100 }, new JsonObject { ["damage"] = 40 }),
+        ["stats"] = new JsonObject { ["headshots"] = 1, ["bodyshots"] = 2, ["legshots"] = 1 },
+        ["economy"] = new JsonObject { ["loadout_value"] = 3900 },
+        ["was_afk"] = false,
+    };
+
+    private static JsonObject Kill(int round) => new()
+    {
+        ["round"] = round,
+        ["time_in_round_in_ms"] = 15_805,
+        ["killer"] = Referencia(0),
+        ["victim"] = Referencia(5),
+        ["assistants"] = new JsonArray(Referencia(1)),
+        ["location"] = new JsonObject { ["x"] = 1000, ["y"] = -500 },
+        ["weapon"] = new JsonObject { ["name"] = "Vandal", ["type"] = "Weapon" },
+        ["player_locations"] = new JsonArray(new JsonObject
+        {
+            ["player"] = Referencia(0),
+            ["location"] = new JsonObject { ["x"] = 1000, ["y"] = 700 },
+        }),
+    };
+}

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Retake.Analise\Retake.Analise.csproj" />
+    <ProjectReference Include="..\Retake.HenrikDev\Retake.HenrikDev.csproj" />
+  </ItemGroup>
+
+</Project>

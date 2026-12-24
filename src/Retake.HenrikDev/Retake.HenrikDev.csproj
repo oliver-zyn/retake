@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Retake.Analise\Retake.Analise.csproj" />
+  </ItemGroup>
+
+</Project>
