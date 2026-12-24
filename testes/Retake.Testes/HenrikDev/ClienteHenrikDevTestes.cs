@@ -90,15 +90,15 @@ public sealed class ClienteHenrikDevTestes : IAsyncLifetime
         Interferir(1, async contexto =>
         {
             contexto.Response.StatusCode = 429;
-            contexto.Response.Headers["x-ratelimit-reset"] = "42";
+            contexto.Response.Headers["x-ratelimit-reset"] = "20";
             await contexto.Response.WriteAsync("""{ "errors": [] }""");
         });
 
-        Assert.NotNull(await _relogio.Correr(_cliente.AcharConta(Nick, Parar)));
+        Assert.NotNull(await _relogio.Correr(_cliente.AcharConta(Nick, Parar), segundosPorPasso: 1));
 
         var consultas = _api.Consultas;
         Assert.Equal(2, consultas.Count);
-        Assert.InRange((consultas[1].Em - consultas[0].Em).TotalSeconds, 42, 60);
+        Assert.InRange((consultas[1].Em - consultas[0].Em).TotalSeconds, 20, 60);
     }
 
     [Theory]
