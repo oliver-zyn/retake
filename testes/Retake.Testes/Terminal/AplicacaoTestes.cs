@@ -178,8 +178,8 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Contains("Faltam 80 partidas para os conselhos", _saida.ToString());
         Assert.DoesNotContain("CONSERTE PRIMEIRO", _saida.ToString());
         Assert.Matches(@"(?m)^ACS +250 +250", _saida.ToString());
-        Assert.Contains("Dos tiros que acertaram quem você matou com a arma, quantos foram na cabeça.", _saida.ToString());
-        Assert.Matches(@"(?m)^Phantom +50,0% +25,0% .* 40 kills", _saida.ToString());
+        Assert.Contains("HS% de cada arma, como no Tracker", _saida.ToString());
+        Assert.Matches(@"(?m)^Phantom +poucos duelos ainda: \d+\r?\n +50,0% +25,0% +de HS%\. .* 40 kills", _saida.ToString());
         Assert.Matches(@"(?m)^Haven +20V +0D", _saida.ToString());
     }
 
@@ -193,7 +193,7 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--json", arquivo));
 
         var json = JsonNode.Parse(File.ReadAllText(arquivo))!;
-        Assert.Equal((3, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
+        Assert.Equal((4, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
         Assert.Contains("NÚMEROS", _saida.ToString());
         Assert.False(File.Exists(arquivo + ".tmp"));
     }

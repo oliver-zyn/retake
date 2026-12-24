@@ -178,7 +178,8 @@ public class AvaliadorTestes
     }
 
     [Theory]
-    [InlineData(-1.0, 1.0, 0.1, Sinal.Igual)] // no meio da margem
+    [InlineData(-1.0, 1.0, 0.1, Sinal.Igual)] // no meio de uma margem estreita
+    [InlineData(-2.0, 2.0, 0.1, Sinal.Incerto)] // no meio de uma margem larga
     [InlineData(-0.1, 1.9, 0.9, Sinal.Incerto)] // a margem passa do zero por pouco
     [InlineData(0.1, 1.9, 1.0, Sinal.Incerto)] // separou do acaso, mas alguma tentativa derrubou
     public void Sem_certeza_o_sinal_diz_se_e_igual_ou_se_ainda_nao_da_para_saber(double de, double ate, double diferenca, Sinal sinal)
@@ -187,7 +188,7 @@ public class AvaliadorTestes
         {
             Candidato = Adr,
             Regua = Regua.Partida,
-            Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(de, ate)),
+            Comparacao = new Comparacao(10 + diferenca, 10, 1, 1, new Margem(de, ate)),
             Margem = new Margem(de, ate),
             Fator = 1,
             Partidas = 100,

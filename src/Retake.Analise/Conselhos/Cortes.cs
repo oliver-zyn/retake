@@ -15,7 +15,7 @@ internal static class Cortes
     /// <param name="mira">A de todas.</param>
     /// <param name="mapas">Os de todas.</param>
     public static Filtro Montar(Banca banca, Fase fase, IReadOnlyList<Numero> numeros, Mira mira, Mapas mapas) => new(
-        "Vale daqui para baixo: números, armas, mira e mapas. "
+        "Vale daqui para baixo: números, armas e mapas. "
         + $"{(fase == Fase.Completo ? "Os conselhos" : "Os pontos fortes")} usam sempre todas as suas partidas.",
         [
             .. Tamanhos
@@ -28,7 +28,7 @@ internal static class Cortes
         var historico = todas.Historico.Ultimas(quantas);
         var banca = new Banca(historico, todas.Fuso);
         var avaliador = new Avaliador(banca);
-        var numeros = Numeros.MontarAoLadoDeSempre(avaliador, todas, quantas);
+        var numeros = Numeros.MontarAoLadoDeSempre(avaliador, banca, todas, quantas);
         var mira = Resumos.DaMira(
             historico, avaliador.Avaliar(Candidatos.Para(historico), c => Metricas.HeadshotsPorArma.Values.Contains(c.Metrica)));
         var mapas = Resumos.DosMapas(historico);
@@ -40,7 +40,7 @@ internal static class Cortes
             Resumo = OQueMudou(numeros, quantas, todas.Historico.Partidas.Count - quantas),
             Numeros = numeros,
             NumerosQueFaltam = Numeros.QueFaltam(numeros, numerosDeTodas),
-            MelhorArma = EscolhaDeArma.Montar(banca),
+            MelhorArma = EscolhaDeArma.Montar(banca, mira),
             Mira = mira with { Faltam = ArmasQueFaltam(mira, miraDeTodas) },
             Mapas = mapas with
             {
@@ -75,7 +75,7 @@ internal static class Cortes
         string[] faltam = [.. deTodas.Armas.Select(a => a.Arma).Except(mira.Armas.Select(a => a.Arma))];
         return faltam.Length == 0
             ? null
-            : $"Sem taxa de {Escala.Lista(faltam)}: faltam partidas. São precisas {Banca.MinimoDePartidas} com kill de cada arma.";
+            : $"Sem HS% de {Escala.Lista(faltam)}: faltam partidas. São precisas {Banca.MinimoDePartidas} com kill de cada arma.";
     }
 
     private static bool TemDoisJulgados(Mapas mapas) =>

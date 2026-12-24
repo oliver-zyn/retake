@@ -99,7 +99,8 @@ internal sealed record Fatos(
 /// </summary>
 internal sealed record Conserto(string Titulo, string Frase, string NoResumo, string Palpite, Treino Treino)
 {
-    public string Ressalva { get; init; } = "É palpite: as partidas mostram o que acontece, não o motivo.";
+    /// <summary>Quem mostra já diz que é palpite.</summary>
+    public string Ressalva { get; init; } = "As partidas mostram o que acontece, não o motivo.";
 }
 
 /// <summary>

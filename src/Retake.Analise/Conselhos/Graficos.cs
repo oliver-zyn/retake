@@ -4,13 +4,18 @@ namespace Retake.Analise.Conselhos;
 internal static class Graficos
 {
     /// <summary>Quanto ele fez além dos outros nove, recorte a recorte.</summary>
-    public static Func<Banca, Candidato, Grafico?> Vantagem(string titulo, IEnumerable<Recorte> recortes) =>
+    /// <param name="titulo">O que o gráfico mede.</param>
+    /// <param name="recortes">Um para cada barra.</param>
+    /// <param name="doMaiorParaOMenor">Para recortes sem ordem própria, como os agentes. A sessão fica na ordem do jogo.</param>
+    public static Func<Banca, Candidato, Grafico?> Vantagem(
+        string titulo, IEnumerable<Recorte> recortes, bool doMaiorParaOMenor = false) =>
         (banca, candidato) => Montar(
             titulo,
             "Rounds a mais ou a menos que os outros nove da partida, a cada 10 partidas de cada tipo.",
             candidato,
             recortes.Select(r => (r.Nome, candidato.Metrica, r, banca.Vantagem(candidato.Metrica, r))),
-            banca);
+            banca,
+            doMaiorParaOMenor);
 
     /// <summary>A mesma métrica em vários recortes, na régua do candidato.</summary>
     public static Func<Banca, Candidato, Grafico?> Diferenca(
@@ -33,7 +38,8 @@ internal static class Graficos
         string legenda,
         Candidato candidato,
         IEnumerable<(string Rotulo, Metrica Metrica, Recorte Recorte, Comparacao? Comparacao)> barras,
-        Banca banca)
+        Banca banca,
+        bool doMaiorParaOMenor = false)
     {
         var unidade = candidato.Metrica.Unidade.NaTela();
         var prontas = new List<Barra>();
@@ -51,6 +57,9 @@ internal static class Graficos
                 banca.PartidasCom(metrica, recorte).Length,
                 Destaque: metrica == candidato.Metrica && recorte == candidato.Recorte));
         }
+
+        if (doMaiorParaOMenor)
+            prontas = [.. prontas.OrderByDescending(b => b.Valor)];
 
         return prontas.Count < 2 ? null : new Grafico(titulo, legenda, unidade, prontas);
     }

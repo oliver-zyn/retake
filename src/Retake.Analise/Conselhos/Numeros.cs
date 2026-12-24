@@ -10,12 +10,12 @@ internal static class Numeros
         ("kd", "K/D", "Kills para cada morte sua.", Metricas.KillsPorMorte, true, UnidadeNaTela.Razao),
         ("kast", "KAST", "Rounds em que você ajudou de algum jeito.", Metricas.Kast, true, UnidadeNaTela.Porcento),
         ("hs", "HS%", "Tiros certeiros que pegam na cabeça.", Metricas.Headshots, true, UnidadeNaTela.Porcento),
-        ("fb", "FB por round", "A primeira kill do round é sua.", Metricas.FirstBlood, true, UnidadeNaTela.PorRound),
-        ("fd", "FD por round", "A primeira morte do round é a sua. Menos é melhor.", Metricas.FirstDeath, false, UnidadeNaTela.PorRound),
+        ("fb", "FB por partida", "A primeira kill do round é sua.", Metricas.FirstBlood, true, UnidadeNaTela.PorPartida),
+        ("fd", "FD por partida", "A primeira morte do round é a sua. Menos é melhor.", Metricas.FirstDeath, false, UnidadeNaTela.PorPartida),
         ("trades", "Trades feitos", "Você mata quem acabou de matar um aliado perto.", Metricas.TradeFeito, true, UnidadeNaTela.Porcento),
     ];
 
-    public static IReadOnlyList<Numero> Montar(Avaliador avaliador)
+    public static IReadOnlyList<Numero> Montar(Avaliador avaliador, Banca banca)
     {
         var avaliacoes = avaliador
             .Avaliar(Todos.Select(n => new Candidato
@@ -30,7 +30,7 @@ internal static class Numeros
             }))
             .ToDictionary(a => a.Candidato.Id);
 
-        return [.. Todos.Where(n => avaliacoes.ContainsKey(n.Id)).Select(n => Montar(avaliacoes[n.Id], n.Significado, n.Unidade))];
+        return [.. Todos.Where(n => avaliacoes.ContainsKey(n.Id)).Select(n => Montar(avaliacoes[n.Id], n.Significado, n.Unidade, Fator(n.Unidade, banca)))];
     }
 
     /// <summary>
@@ -38,11 +38,12 @@ internal static class Numeros
     /// lado do zero e a diferença aparece no número escrito.
     /// </summary>
     /// <param name="avaliador">O das últimas partidas.</param>
+    /// <param name="ultimas">A banca das últimas partidas.</param>
     /// <param name="todas">A banca de todas.</param>
     /// <param name="quantas">Quantas são as últimas.</param>
-    public static IReadOnlyList<Numero> MontarAoLadoDeSempre(Avaliador avaliador, Banca todas, int quantas) =>
+    public static IReadOnlyList<Numero> MontarAoLadoDeSempre(Avaliador avaliador, Banca ultimas, Banca todas, int quantas) =>
     [
-        .. Montar(avaliador).Select(n => n with { Sempre = Comparar(n, Todos.Single(t => t.Id == n.Id).Metrica, todas, quantas) }),
+        .. Montar(avaliador, ultimas).Select(n => n with { Sempre = Comparar(n, Todos.Single(t => t.Id == n.Id).Metrica, ultimas, todas, quantas) }),
     ];
 
     /// <summary>Os que têm amostra em todas as partidas, mas não nas últimas.</summary>
@@ -52,15 +53,18 @@ internal static class Numeros
         return faltam.Length == 0 ? null : $"Faltam partidas para dizer: {Escala.Lista(faltam)}.";
     }
 
-    private static Sempre? Comparar(Numero numero, Metrica metrica, Banca todas, int quantas)
+    private static Sempre? Comparar(Numero numero, Metrica metrica, Banca ultimas, Banca todas, int quantas)
     {
         if (todas.CompararAsUltimas(quantas, metrica) is not { Margem: { } crua } comparacao)
             return null;
 
         var antigas = todas.Historico.Partidas.Count - quantas;
-        var margem = crua.Vezes(numero.Unidade.Fator());
-        var deTodas = comparacao.Referencia * numero.Unidade.Fator();
-        var aparece = numero.Unidade.Arredondar(numero.Valor) != numero.Unidade.Arredondar(deTodas);
+        var margem = crua.Vezes(Fator(numero.Unidade, ultimas));
+        var deTodas = comparacao.Referencia * Fator(numero.Unidade, todas);
+
+        // Por partida, o tamanho das partidas também mexe no número: quem mudou só por isso não melhorou nem piorou
+        var escrita = numero.Unidade.Arredondar(numero.Valor) - numero.Unidade.Arredondar(deTodas);
+        var aparece = escrita != 0 && escrita > 0 == comparacao.Diferenca > 0;
         var mudou = antigas >= Banca.MinimoDePartidas && margem.SeparaDoAcaso && aparece;
         var sinal = !mudou ? Sinal.Igual : margem.De > 0 == numero.MaiorEMelhor ? Sinal.Forte : Sinal.Fraco;
         return new Sempre(
@@ -74,17 +78,20 @@ internal static class Numeros
                     : Vereditos.DetalheDeSempre(sinal, margem, numero.Unidade));
     }
 
-    private static Numero Montar(Avaliacao a, string significado, UnidadeNaTela unidade) => new(
+    private static double Fator(UnidadeNaTela unidade, Banca banca) =>
+        unidade == UnidadeNaTela.PorPartida ? banca.Custos.RoundsPorPartida : unidade.Fator();
+
+    private static Numero Montar(Avaliacao a, string significado, UnidadeNaTela unidade, double fator) => new(
         a.Candidato.Id,
         a.Candidato.Nome,
         significado,
-        a.Comparacao.Jogador * unidade.Fator(),
-        a.Comparacao.Referencia * unidade.Fator(),
-        a.Margem.Vezes(unidade.Fator()),
+        a.Comparacao.Jogador * fator,
+        a.Comparacao.Referencia * fator,
+        a.Margem.Vezes(fator),
         a.Candidato.MaiorEMelhor,
         a.Sinal,
-        Vereditos.De(a.Sinal, a.Candidato.MaiorEMelhor),
-        Vereditos.Detalhe(a.Sinal, a.Margem.Vezes(unidade.Fator()), unidade),
+        Vereditos.De(a.Sinal, a.Margem, a.Candidato.MaiorEMelhor),
+        Vereditos.Detalhe(a.Sinal, a.Margem.Vezes(fator), unidade),
         unidade,
         null);
 }

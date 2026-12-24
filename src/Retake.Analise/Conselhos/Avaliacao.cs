@@ -40,7 +40,7 @@ internal sealed record Avaliacao
 
     public bool Forte => Diferenca > 0 == Candidato.MaiorEMelhor;
 
-    /// <summary>A margem passa pelo zero, mas por pouco: não é achado, mas também não dá para chamar de igual.</summary>
+    /// <summary>A margem passa do zero por pouco: não é achado, mas também não dá para chamar de igual.</summary>
     private bool Quase =>
         Math.Abs(Diferenca) * 2 * DesviosNaMargem > DesviosDaSuspeita * (Margem.Ate - Margem.De);
 
@@ -48,7 +48,7 @@ internal sealed record Avaliacao
     {
         Conselhos.Certeza.Alta or Conselhos.Certeza.Media => Forte ? Sinal.Forte : Sinal.Fraco,
         Conselhos.Certeza.Baixa => Sinal.Incerto,
-        _ => Margem.SeparaDoAcaso || Quase ? Sinal.Incerto : Sinal.Igual,
+        _ => !Quase && Vereditos.CabeNaMedia(Margem, Comparacao.Referencia) ? Sinal.Igual : Sinal.Incerto,
     };
 
     public UnidadeNaTela Unidade => Candidato.Metrica.Unidade.NaTela();

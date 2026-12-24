@@ -20,11 +20,36 @@ public class ImpressoraDoRelatorioTestes
     }
 
     [Fact]
-    public void Custo_vai_junto_da_frase_e_por_partida()
+    public void Custo_tem_uma_linha_so_dele()
     {
         var texto = Imprimir(Frio with { Consertar = [Frio.Consertar[0] with { Frase = "A frase.", Efeito = "Custa 2 rounds." }], Manter = [] });
 
-        Assert.Contains("A frase. Custa 2 rounds.", texto);
+        Assert.Matches(@"(?m)^ +A frase\.\r?\n +Custa 2 rounds\.\r?$", texto);
+    }
+
+    [Fact]
+    public void O_resumo_so_sai_quando_nao_ha_o_que_consertar()
+    {
+        Assert.DoesNotContain(Frio.Resumo, UmaLinhaSo(Imprimir(Frio)));
+        Assert.Contains(Frio.Resumo, UmaLinhaSo(Imprimir(Frio with { Consertar = [] })));
+    }
+
+    [Fact]
+    public void Cada_arma_aparece_uma_vez_com_os_duelos_e_o_hs()
+    {
+        var texto = Imprimir(Frio with
+        {
+            MelhorArma = Frio.MelhorArma with { Armas = [new("Vandal", 1412, 53.4, 49.6), new("Guardian", 40, null, null), new("Sheriff", 30, null, null)] },
+            Mira = Frio.Mira with
+            {
+                Armas = [Frio.Mira.Armas[0] with { Arma = "Guardian", Valor = 33.3, Media = 30.1, Kills = 38, Veredito = "Ainda não dá para dizer" }],
+            },
+        });
+
+        Assert.Matches(@"(?m)^Vandal +53% +50% +dos duelos ganhos, em 1\.412\r?\nGuardian +poucos duelos ainda: 40\r?\n", texto);
+        Assert.Matches(@"(?m)^ +33,3% +30,1% +de HS%\. Ainda não dá para dizer\. 38 kills\.\r?$", texto);
+        Assert.Matches(@"(?m)^Sheriff +poucos duelos ainda: 30\r?$", texto);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(texto, "(?m)^Guardian"));
     }
 
     [Fact]
@@ -79,7 +104,7 @@ public class ImpressoraDoRelatorioTestes
         Assert.All(Frio.Mira.Armas, a => Assert.Contains(a.Detalhe, texto));
         Assert.All(Frio.Explicacoes, e => Assert.Contains($"{e.Nome}: {e.OQueE} {e.Exemplo}", texto));
         Assert.All(
-            (string[])[Frio.MelhorArma.Titulo, Frio.MelhorArma.Frase, Frio.MelhorArma.Conta!, Frio.MelhorArma.ComoContamos],
+            (string[])[Frio.MelhorArma.Titulo, Frio.MelhorArma.Frase, Frio.MelhorArma.Conta!, Frio.MelhorArma.ComoContamos, Frio.Mira.ComoContamos],
             t => Assert.Contains(t, texto));
     }
 
@@ -87,7 +112,7 @@ public class ImpressoraDoRelatorioTestes
     public void Com_corte_troca_os_numeros_e_deixa_os_conselhos_iguais()
     {
         var corte = Frio.Filtro.Cortes[^1] with { NumerosQueFaltam = "Faltam partidas para dizer: ADR." };
-        corte = corte with { Mira = corte.Mira with { Faltam = "Sem taxa de Sheriff." }, Mapas = corte.Mapas with { Faltam = "Faltam mapas." } };
+        corte = corte with { Mira = corte.Mira with { Faltam = "Sem HS% de Sheriff." }, Mapas = corte.Mapas with { Faltam = "Faltam mapas." } };
 
         var (todas, cortado) = (Imprimir(Frio), Imprimir(Frio, corte));
 

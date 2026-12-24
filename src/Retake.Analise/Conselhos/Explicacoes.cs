@@ -27,7 +27,7 @@ internal static class Explicacoes
     ];
 
     public static IEnumerable<Explicacao> DosNumeros(IReadOnlyList<Numero> numeros, Banca banca) =>
-        numeros.Select(n => DoNumero(n, banca.Custos.RoundsEmDezPartidas / 10));
+        numeros.Select(n => DoNumero(n, banca.Custos.RoundsPorPartida));
 
     private static Explicacao DoNumero(Numero n, double roundsPorPartida)
     {
@@ -63,12 +63,12 @@ internal static class Explicacoes
                 n.Id,
                 n.Nome,
                 "FB, de first blood, é a primeira kill do round. Quem faz deixa o time com um a mais.",
-                $"Com {valor} por round, são {PorPartida(n.Valor * roundsPorPartida)} por partida."),
+                $"Com {valor} por partida, {EmQuantosRounds(n.Valor, roundsPorPartida, "a primeira kill é sua")}."),
             "fd" => new Explicacao(
                 n.Id,
                 n.Nome,
                 "FD, de first death, é a primeira morte do round. Quem toma deixa o time com um a menos. Aqui, quanto menos, melhor.",
-                $"Com {valor} por round, são {PorPartida(n.Valor * roundsPorPartida)} por partida."),
+                $"Com {valor} por partida, {EmQuantosRounds(n.Valor, roundsPorPartida, "o primeiro a morrer é você")}."),
             "trades" => new Explicacao(
                 n.Id,
                 n.Nome,
@@ -129,6 +129,8 @@ internal static class Explicacoes
 
     private static string CercaDe(double quantos) => $"cerca de {Inteiro(quantos)}";
 
-    /// <summary>Com casa decimal: arredondar 1,5 para 2 mudaria muito o número.</summary>
-    private static string PorPartida(double quantos) => $"cerca de {Escala.Numero(quantos, 1)}";
+    private static string EmQuantosRounds(double porPartida, double roundsPorPartida, string oQue) => Arredondar(porPartida * 10) == 0
+        ? $"quase nunca {oQue}"
+        : Arredondar(roundsPorPartida / porPartida) is var rounds && rounds <= 1 ? $"em quase todo round {oQue}"
+        : $"{oQue} em cerca de 1 a cada {Inteiro(rounds)} rounds";
 }

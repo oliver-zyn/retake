@@ -42,7 +42,7 @@ public static class Conselheiro
 
         Ponto[] aConsertar = [.. consertar.Select(a => MontarConserto(a, foraDosPontos, banca))];
         Ponto[] aManter = [.. manter.Select(a => MontarElogio(a, foraDosPontos, banca))];
-        var numeros = Numeros.Montar(avaliador);
+        var numeros = Numeros.Montar(avaliador, banca);
         var mira = Resumos.DaMira(historico, avaliacoes);
         var mapas = Resumos.DosMapas(historico);
 
@@ -55,7 +55,7 @@ public static class Conselheiro
             Consertar = aConsertar,
             Manter = aManter,
             Numeros = numeros,
-            MelhorArma = EscolhaDeArma.Montar(banca),
+            MelhorArma = EscolhaDeArma.Montar(banca, mira),
             Mira = mira,
             Mapas = mapas,
             Explicacoes = Explicacoes.Montar(numeros, aConsertar.Concat(aManter).FirstOrDefault(), banca),

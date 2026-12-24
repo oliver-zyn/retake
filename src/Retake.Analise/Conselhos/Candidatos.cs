@@ -22,12 +22,14 @@ internal static class Candidatos
             "Você entra ou abre o ângulo antes de a flash ou a smoke sair, a sua ou a do time.",
             new Treino(
                 "10 minutos de entrada com um aliado",
-                "Numa partida personalizada, entre dez vezes em cada site logo depois da flash ou da smoke, nunca antes.")),
+                "Numa partida personalizada, entre dez vezes em cada site logo depois da flash ou da smoke, nunca antes.",
+                "Numa personalizada, entre logo depois da flash, nunca antes.")),
         FirstDeath(Lado.Defesa, "Na defesa, atire e troque de ângulo",
             "Você segura o mesmo ângulo depois de ser visto, ou avança sem ninguém para fazer o trade.",
             new Treino(
                 "10 minutos de DM trocando de ângulo",
-                "Depois de cada duelo, ganho ou perdido, mude de lugar antes do próximo. Nunca dois peeks seguidos no mesmo ângulo.")),
+                "Depois de cada duelo, ganho ou perdido, mude de lugar antes do próximo. Nunca dois peeks seguidos no mesmo ângulo.",
+                "Depois de cada duelo, mude de lugar antes do próximo.")),
         FirstBlood(Lado.Ataque, "Dispute mais aberturas no ataque",
             "Você espera o time abrir e chega quando o primeiro duelo já acabou."),
         FirstBlood(Lado.Defesa, "Na defesa, pegue o primeiro duelo",
@@ -39,17 +41,20 @@ internal static class Candidatos
             "Você entra correndo ou abre dois ângulos de uma vez, e o inimigo atira primeiro.",
             new Treino(
                 "15 minutos de entrada de canto",
-                "10 minutos numa partida personalizada, entrando em cada site com a mira já no canto, um ângulo por vez. Depois 5 minutos de DM só de perto: pare, spray curto e reposiciona.")),
+                "10 minutos numa partida personalizada, entrando em cada site com a mira já no canto, um ângulo por vez. Depois 5 minutos de DM só de perto: pare, spray curto e reposiciona.",
+                "Entre nos sites com a mira já no canto. Depois, DM só de perto.")),
         DueloA("medio", "a média distância, de 10 a 25 m", Metricas.DueloMedio, "A média distância, pare antes de atirar",
             "Você começa a atirar antes de parar de andar.",
             new Treino(
                 "15 minutos de parar e atirar",
-                "5 minutos de bots no range andando de lado: pare e só então atire. Depois 10 minutos de DM com rajadas de dois ou três tiros, sempre parado.")),
+                "5 minutos de bots no range andando de lado: pare e só então atire. Depois 10 minutos de DM com rajadas de dois ou três tiros, sempre parado.",
+                "Bots andando de lado: pare e só então atire. Depois, DM.")),
         DueloA("longe", "de longe, a mais de 25 m", Metricas.DueloLonge, "De longe, atire de um em um e saia",
             "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro.",
             new Treino(
                 "15 minutos de duelo de longe",
-                "5 minutos de bots no range, na maior distância, um tiro por vez. Depois 10 minutos de DM só em ângulo longo: um ou dois tiros e volte para trás da parede.")),
+                "5 minutos de bots no range, na maior distância, um tiro por vez. Depois 10 minutos de DM só em ângulo longo: um ou dois tiros e volte para trás da parede.",
+                "Bots na maior distância, um tiro por vez. Depois, DM de longe.")),
         PosPlant,
         Retake,
         Clutch,
@@ -71,9 +76,10 @@ internal static class Candidatos
             "Falta de aquecimento: você entra frio e só engrena depois.",
             new Treino(
                 "15 minutos antes da ranked",
-                "5 minutos de bots no range e 10 minutos de DM, com a arma que você mais compra. Só depois entre na fila."))
+                "5 minutos de bots no range e 10 minutos de DM, com a arma que você mais compra. Só depois entre na fila.",
+                "5 minutos de bots no range e 10 minutos de DM."))
         {
-            Ressalva = "É palpite: as partidas mostram a queda, não o motivo. Se aquecer e nada mudar, não era isso.",
+            Ressalva = "As partidas mostram a queda, não o motivo. Se aquecer e nada mudar, não era isso.",
         },
         Forte = f => new Elogio(
             "Mantenha o que você faz antes da primeira",
@@ -93,7 +99,8 @@ internal static class Candidatos
             "Cansaço: a atenção cai antes de você perceber.",
             new Treino(
                 "Pausa de 10 minutos depois da terceira",
-                "Levante, beba água e fique longe da tela. Volte só se ainda estiver com vontade; senão, acabou por hoje.")),
+                "Levante, beba água e fique longe da tela. Volte só se ainda estiver com vontade; senão, acabou por hoje.",
+                "Fique longe da tela. Volte só se ainda estiver com vontade.")),
         Forte = f => new Elogio(
             "Deixe tempo para mais de três partidas",
             $"Da quarta partida seguida em diante você rende mais que antes: {f.Distancia} a mais a cada 10 dessas partidas{f.MesmoAssim}.",
@@ -116,7 +123,8 @@ internal static class Candidatos
             "Você está perto, mas olhando para outro lado, ou recua quando o aliado cai.",
             new Treino(
                 "10 minutos de trade no Team Deathmatch",
-                "Escolha um aliado e fique a um passo dele a partida toda. Ele trocou tiro, você mira em quem atirou nele.")),
+                "Escolha um aliado e fique a um passo dele a partida toda. Ele trocou tiro, você mira em quem atirou nele.",
+                "Fique a um passo de um aliado e mire em quem atirar nele.")),
         Forte = f => new Elogio(
             "Continue entrando junto para fazer o trade",
             $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
@@ -139,7 +147,8 @@ internal static class Candidatos
             "Você briga onde o time não enxerga, ou antes de ele chegar.",
             new Treino(
                 "10 minutos de peek em dupla no Team Deathmatch",
-                "Só dê peek com um aliado olhando o mesmo ângulo que você. Ninguém olhando, espere ou mude de lugar.")),
+                "Só dê peek com um aliado olhando o mesmo ângulo que você. Ninguém olhando, espere ou mude de lugar.",
+                "Só dê peek com um aliado olhando o mesmo ângulo que você.")),
         Forte = f => new Elogio(
             "Continue brigando onde o time alcança",
             $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
@@ -163,7 +172,8 @@ internal static class Candidatos
             "Lurk ou rotação longa demais: quando o duelo começa, ninguém chega a tempo.",
             new Treino(
                 "10 minutos de minimapa no Team Deathmatch",
-                "Antes de cada duelo, olhe o minimapa. Sem aliado perto, recue até ter um e só então brigue.")),
+                "Antes de cada duelo, olhe o minimapa. Sem aliado perto, recue até ter um e só então brigue.",
+                "Olhe o minimapa antes do duelo. Sem aliado perto, recue.")),
         Forte = f => new Elogio(
             "Continue jogando perto do time",
             $"Só {f.Valor} das suas mortes são a 25 m ou mais de um aliado. Com os mesmos agentes, o normal é {f.Referencia}.",
@@ -186,7 +196,8 @@ internal static class Candidatos
             "Você sai para caçar kill quando o tempo já joga a seu favor.",
             new Treino(
                 "15 minutos de pós-plant",
-                "Numa partida personalizada, plante e ache dois lugares por site de onde dá para ver a spike e fugir. Decore um por mapa.")),
+                "Numa partida personalizada, plante e ache dois lugares por site de onde dá para ver a spike e fugir. Decore um por mapa.",
+                "Ache dois lugares por site de onde dá para ver a spike e fugir.")),
         Forte = f => new Elogio(
             "Continue jogando o pós-plant com calma",
             "No ataque, com a spike plantada, você rende mais que os outros da partida.",
@@ -209,7 +220,8 @@ internal static class Candidatos
             "Você entra sozinho, um de cada vez, em vez de junto com o time.",
             new Treino(
                 "15 minutos de retake",
-                "Numa partida personalizada, faça a rota de retake de cada site do seu pior mapa e conte os segundos até a spike. É o tempo que dá para esperar.")),
+                "Numa partida personalizada, faça a rota de retake de cada site do seu pior mapa e conte os segundos até a spike. É o tempo que dá para esperar.",
+                "Faça a rota de cada site e conte os segundos até a spike.")),
         Forte = f => new Elogio(
             "Continue indo para o retake",
             "Na defesa, com a spike plantada, você rende mais que os outros da partida.",
@@ -231,7 +243,8 @@ internal static class Candidatos
             "Pressa: você se mostra para dois inimigos ao mesmo tempo.",
             new Treino(
                 "10 minutos de DM só com 1v1",
-                "Antes de cada peek, escolha um ângulo que mostre um inimigo só. Apareceram dois, recue e comece de novo.")),
+                "Antes de cada peek, escolha um ângulo que mostre um inimigo só. Apareceram dois, recue e comece de novo.",
+                "Antes do peek, escolha um ângulo que mostre um inimigo só.")),
         Forte = f => new Elogio(
             "Continue jogando o clutch sem pressa",
             "Sozinho contra um ou mais, você ganha mais rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
@@ -254,7 +267,8 @@ internal static class Candidatos
             "Você força sozinho num round e fica sem dinheiro no seguinte.",
             new Treino(
                 "Três segundos na tela de compra",
-                "Nas próximas partidas, antes de comprar, olhe o dinheiro dos quatro. Se dois não têm full buy, guarde; se têm, peça uma arma.")),
+                "Nas próximas partidas, antes de comprar, olhe o dinheiro dos quatro. Se dois não têm full buy, guarde; se têm, peça uma arma.",
+                "Olhe o dinheiro dos quatro. Se dois não têm full buy, guarde.")),
         Forte = f => new Elogio(
             "Continue comprando junto com o time",
             $"Com o time em full buy, você entra com compra fraca em só {f.Valor} dos rounds. Os outros da partida, em {f.Referencia}.",
@@ -276,7 +290,8 @@ internal static class Candidatos
             "Você aceita duelo de longe, onde a arma barata perde para o rifle.",
             new Treino(
                 "10 minutos de DM de pistola",
-                "Só Ghost ou Sheriff, e só duelo a menos de 15 m: escolha cantos fechados e espere.")),
+                "Só Ghost ou Sheriff, e só duelo a menos de 15 m: escolha cantos fechados e espere.",
+                "Só Ghost ou Sheriff, e só duelo a menos de 15 m.")),
         Forte = f => new Elogio(
             "Continue arrancando kill no eco",
             $"Em eco e pistol você faz {f.Valor} kill por round. Os outros da partida, {f.Referencia}.",
@@ -299,7 +314,8 @@ internal static class Candidatos
             "Você guarda para depois, e o round acaba com elas na mão.",
             new Treino(
                 "15 minutos com o agente que você mais joga",
-                "Numa partida personalizada, decore dois usos por site: um para entrar e um para segurar. Use os dois em todo round.")),
+                "Numa partida personalizada, decore dois usos por site: um para entrar e um para segurar. Use os dois em todo round.",
+                "Decore dois usos por site: um para entrar e um para segurar.")),
         Forte = f => new Elogio(
             "Continue gastando as habilidades",
             $"Você usa {f.Valor} habilidades por round. Quem joga com os mesmos agentes, {f.Referencia}.",
@@ -336,7 +352,7 @@ internal static class Candidatos
         Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.ComAgente(agente)),
         OutrasTentativas = [Tentativas.ForaDaPrimeira],
         Grafico = (banca, candidato) =>
-            Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente))(banca, candidato),
+            Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente), doMaiorParaOMenor: true)(banca, candidato),
         Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
         Fraco = f => f.Partidas < PartidasDeQuemTemPratica ? SemPratica(agente, f) : ComPratica(agente, f),
         Forte = f => new Elogio(
@@ -355,7 +371,8 @@ internal static class Candidatos
         "Pouca prática recente com o kit: a cabeça fica nas habilidades e não no duelo.",
         new Treino(
             $"20 minutos com {agente} fora da ranked",
-            $"10 minutos no range com o kit e 10 minutos de DM com {agente}. Volte para a ranked quando as habilidades saírem sem pensar."));
+            $"10 minutos no range com o kit e 10 minutos de DM com {agente}. Volte para a ranked quando as habilidades saírem sem pensar.",
+            "10 minutos no range com o kit e 10 minutos de DM."));
 
     private static Conserto ComPratica(string agente, Fatos f) => new(
         TrocarQuandoDer(agente),
@@ -364,7 +381,8 @@ internal static class Candidatos
         $"Com {f.Partidas} partidas, falta de prática não explica. O que {agente} pede no round talvez não combine com o seu jeito de jogar.",
         new Treino(
             $"15 minutos revendo uma derrota com {agente}",
-            "Olhe só as suas mortes: onde você estava e que habilidade ainda tinha. Escolha uma coisa para mudar na próxima."));
+            "Olhe só as suas mortes: onde você estava e que habilidade ainda tinha. Escolha uma coisa para mudar na próxima.",
+            "Olhe só as suas mortes e escolha uma coisa para mudar."));
 
     private static string TrocarQuandoDer(string agente) => $"Troque {agente} por outro agente quando der";
 
@@ -417,7 +435,8 @@ internal static class Candidatos
             palpite,
             new Treino(
                 "15 minutos de DM procurando o duelo",
-                "Não segure ângulo: ande até o próximo inimigo, pare e atire primeiro. Conte só as kills em que você viu antes.")),
+                "Não segure ângulo: ande até o próximo inimigo, pare e atire primeiro. Conte só as kills em que você viu antes.",
+                "Ande até o próximo inimigo, pare e atire primeiro.")),
         Forte = f => new Elogio(
             $"Continue abrindo o round {No(lado)}",
             $"Você faz a FB em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
@@ -472,7 +491,8 @@ internal static class Candidatos
             "A mira anda baixa entre um duelo e outro, e o primeiro tiro sai no peito.",
             new Treino(
                 "15 minutos de mira antes da ranked",
-                $"5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM só de {arma}, sem spray: um ou dois tiros e reposiciona.")),
+                $"5 minutos de bots no range, só tiro na cabeça. Depois 10 minutos de DM só de {arma}, sem spray: um ou dois tiros e reposiciona.",
+                "Bots no range, só tiro na cabeça. Depois, DM sem spray.")),
         Forte = f => new Elogio(
             $"Compre a {arma} sempre que der",
             $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",

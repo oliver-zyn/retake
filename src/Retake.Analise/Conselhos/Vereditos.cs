@@ -3,7 +3,20 @@ namespace Retake.Analise.Conselhos;
 /// <summary>Um número contra a média, em palavras.</summary>
 internal static class Vereditos
 {
-    public static string De(Sinal sinal, bool maiorEMelhor = true) => (sinal, maiorEMelhor) switch
+    /// <summary>
+    /// Até que parte da média vale meia margem para dizer "Na média". Com mais que isto, uma diferença que se sente jogando ainda
+    /// caberia nela.
+    /// </summary>
+    private const double MeiaMargemDeQuemEstaNaMedia = 0.15;
+
+    /// <summary>Verdadeiro quando a margem, além de passar pelo zero, é estreita o bastante para dizer que não há diferença.</summary>
+    public static bool CabeNaMedia(Margem margem, double media) =>
+        !margem.SeparaDoAcaso && (margem.Ate - margem.De) / 2 <= MeiaMargemDeQuemEstaNaMedia * Math.Abs(media);
+
+    /// <param name="sinal">Incerto também quando a margem não passa pelo zero, mas a diferença não resistiu a todos os testes.</param>
+    /// <param name="margem">A da diferença para a média.</param>
+    /// <param name="maiorEMelhor">Falso para a FD.</param>
+    public static string De(Sinal sinal, Margem margem, bool maiorEMelhor = true) => (sinal, maiorEMelhor) switch
     {
         (Sinal.Forte, true) => "Acima da média",
         (Sinal.Fraco, true) => "Abaixo da média",
@@ -11,6 +24,8 @@ internal static class Vereditos
         (Sinal.Forte, false) => "Melhor que a média",
         (Sinal.Fraco, false) => "Pior que a média",
         (Sinal.Igual, _) => "Na média",
+        (_, true) when margem.SeparaDoAcaso => margem.De > 0 ? "Acima, sem certeza" : "Abaixo, sem certeza",
+        (_, false) when margem.SeparaDoAcaso => margem.De > 0 ? "Pior, sem certeza" : "Melhor, sem certeza",
         _ => "Ainda não dá para dizer",
     };
 
@@ -22,7 +37,8 @@ internal static class Vereditos
         {
             Sinal.Forte or Sinal.Fraco => $"{faixa}.",
             Sinal.Incerto when margem.SeparaDoAcaso => $"{faixa}. Parece real, mas não passou em todos os testes.",
-            _ => $"{faixa}: pode não haver diferença nenhuma.",
+            Sinal.Incerto => $"{faixa}: ainda pode ser para um lado ou para o outro.",
+            _ => $"{faixa}: se houver diferença, é pequena.",
         };
     }
 

@@ -112,13 +112,28 @@ public class EscolhaDeArmaTestes
         Assert.Equal((160, 50.0, null), (escolha.Armas[0].Duelos, escolha.Armas[0].Taxa, escolha.Armas[0].Outros));
     }
 
+    [Fact]
+    public void Arma_com_hs_aparece_mesmo_com_poucos_duelos_e_sem_a_taxa()
+    {
+        // Com a Guardian, uma kill por partida: dá o HS% em dez delas, e só dez duelos
+        var relatorio = Conselheiro.Relatar(
+            PorDia(20, _ => 100, (p, i) => i % 2 == 0 ? p : Duelos("Guardian", ganhos: 1, perdidos: 0, naCabeca: 1)(p, i)
+                .Round(Time.Red, r => r.Kill(10, "b1", "r2", arma: "Guardian", tiros: (1, 4)))), TimeZoneInfo.Utc);
+
+        Assert.Equal(["Guardian"], relatorio.Mira.Armas.Select(a => a.Arma));
+        var guardian = Assert.Single(relatorio.MelhorArma.Armas, a => a.Arma == "Guardian");
+        Assert.Equal((10, null, null), (guardian.Duelos, guardian.Taxa, guardian.Outros));
+    }
+
     private static MelhorArma Escolher(int partidas, params Func<PartidaFabricada, int, PartidaFabricada>[] montar) =>
-        EscolhaDeArma.Montar(new Banca(
-            PorDia(partidas, _ => 100, (p, i) => montar.Aggregate(p, (partida, m) => m(partida, i))), TimeZoneInfo.Utc));
+        EscolhaDeArma.Montar(
+            new Banca(
+                PorDia(partidas, _ => 100, (p, i) => montar.Aggregate(p, (partida, m) => m(partida, i))), TimeZoneInfo.Utc),
+            new Mira([], null) { ComoContamos = "" });
 
     /// <summary>Um duelo por round, sempre contra o mesmo inimigo.</summary>
-    private static Func<PartidaFabricada, int, PartidaFabricada> Duelos(string arma, int ganhos, int perdidos, string inimigo = "Vandal") =>
+    private static Func<PartidaFabricada, int, PartidaFabricada> Duelos(string arma, int ganhos, int perdidos, string inimigo = "Vandal", int naCabeca = 0) =>
         (p, _) => p
-            .Rounds(ganhos, Time.Red, r => r.Arma("eu", arma).Arma("b1", inimigo).Kill(10, "eu", "b1", arma: arma))
+            .Rounds(ganhos, Time.Red, r => r.Arma("eu", arma).Arma("b1", inimigo).Kill(10, "eu", "b1", arma: arma, tiros: (naCabeca, 4)))
             .Rounds(perdidos, Time.Blue, r => r.Arma("eu", arma).Arma("b1", inimigo).Kill(10, "b1", "eu", arma: inimigo));
 }

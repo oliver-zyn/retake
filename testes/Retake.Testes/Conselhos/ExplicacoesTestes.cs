@@ -1,4 +1,3 @@
-using System.Globalization;
 using Retake.Analise;
 using Retake.Analise.Conselhos;
 
@@ -26,9 +25,8 @@ public class ExplicacoesTestes
         foreach (var n in Frio.Numeros)
             Assert.Contains(n.Unidade.Escrever(n.Valor), Exemplo(n.Id));
 
-        // Por round é pouco para sentir: por partida, dá para contar
-        var fb = Frio.Numeros.Single(n => n.Id == "fb").Valor * RoundsPorPartida;
-        Assert.Contains($"cerca de {fb.ToString("N1", CultureInfo.GetCultureInfo("pt-BR"))} por partida", Exemplo("fb"));
+        var aCada = Math.Round(RoundsPorPartida / Frio.Numeros.Single(n => n.Id == "fb").Valor);
+        Assert.EndsWith($"a primeira kill é sua em cerca de 1 a cada {aCada} rounds.", Exemplo("fb"));
     }
 
     [Theory]
@@ -96,14 +94,50 @@ public class ExplicacoesTestes
     }
 
     [Theory]
-    [InlineData(Sinal.Forte, true, "Acima da média")]
-    [InlineData(Sinal.Fraco, true, "Abaixo da média")]
-    [InlineData(Sinal.Forte, false, "Melhor que a média")]
-    [InlineData(Sinal.Fraco, false, "Pior que a média")]
-    [InlineData(Sinal.Igual, true, "Na média")]
-    [InlineData(Sinal.Incerto, true, "Ainda não dá para dizer")]
-    public void O_veredito_diz_o_lado_em_palavras(Sinal sinal, bool maiorEMelhor, string esperado) =>
-        Assert.Equal(esperado, Vereditos.De(sinal, maiorEMelhor));
+    [InlineData(Sinal.Forte, 1, 3, true, "Acima da média")]
+    [InlineData(Sinal.Fraco, -3, -1, true, "Abaixo da média")]
+    [InlineData(Sinal.Forte, -3, -1, false, "Melhor que a média")]
+    [InlineData(Sinal.Fraco, 1, 3, false, "Pior que a média")]
+    [InlineData(Sinal.Igual, -1, 1, true, "Na média")]
+    [InlineData(Sinal.Incerto, -9, 9, true, "Ainda não dá para dizer")]
+    [InlineData(Sinal.Incerto, 1, 3, true, "Acima, sem certeza")]
+    [InlineData(Sinal.Incerto, -3, -1, true, "Abaixo, sem certeza")]
+    [InlineData(Sinal.Incerto, 1, 3, false, "Pior, sem certeza")]
+    [InlineData(Sinal.Incerto, -3, -1, false, "Melhor, sem certeza")]
+    public void O_veredito_diz_o_lado_em_palavras(Sinal sinal, double de, double ate, bool maiorEMelhor, string esperado) =>
+        Assert.Equal(esperado, Vereditos.De(sinal, new Margem(de, ate), maiorEMelhor));
+
+    [Theory]
+    [InlineData(-14, 14, true)]
+    [InlineData(-16, 16, false)]
+    [InlineData(-1, 27, true)]
+    [InlineData(1, 3, false)] // estreita, mas fora do zero
+    public void So_cabe_na_media_a_margem_estreita_que_passa_pelo_zero(double de, double ate, bool cabe) =>
+        Assert.Equal(cabe, Vereditos.CabeNaMedia(new Margem(de, ate), media: 100));
+
+    /// <summary>Históricos de vários tamanhos, de quem joga igual aos outros e de quem joga um pouco melhor.</summary>
+    [Theory]
+    [InlineData(1, 200, 0)]
+    [InlineData(2, 60, 0.2)]
+    [InlineData(3, 120, 0.3)]
+    [InlineData(4, 200, 0.3)]
+    [InlineData(5, 30, -0.3)]
+    public void O_veredito_nunca_contradiz_a_margem(int semente, int partidas, double habilidade)
+    {
+        var relatorio = Relatorios.De(semente, partidas, new Perfil { Habilidade = habilidade });
+        var numeros = relatorio.Numeros.Concat(relatorio.Filtro.Cortes.SelectMany(c => c.Numeros));
+        var armas = relatorio.Mira.Armas.Concat(relatorio.Filtro.Cortes.SelectMany(c => c.Mira.Armas));
+
+        Assert.All(numeros, n => Conferir(n.Veredito, n.MargemDaDiferenca, n.Outros));
+        Assert.All(armas, a => Conferir(a.Veredito, a.MargemDaDiferenca, a.Media));
+
+        static void Conferir(string veredito, Margem margem, double media)
+        {
+            Assert.Equal(veredito is "Na média" or "Ainda não dá para dizer", !margem.SeparaDoAcaso);
+            if (veredito == "Na média")
+                Assert.True(Vereditos.CabeNaMedia(margem, media));
+        }
+    }
 
     [Fact]
     public void O_detalhe_explica_a_margem()
@@ -112,10 +146,13 @@ public class ExplicacoesTestes
             "A diferença para a média fica entre +1,0 e +3,5 pontos.",
             Vereditos.Detalhe(Sinal.Forte, new Margem(1, 3.5), UnidadeNaTela.Porcento));
         Assert.Equal(
-            "A diferença para a média fica entre -4 e 0: pode não haver diferença nenhuma.",
+            "A diferença para a média fica entre -4 e 0: se houver diferença, é pequena.",
             Vereditos.Detalhe(Sinal.Igual, new Margem(-4, 0.2), UnidadeNaTela.Inteiro));
+        Assert.Equal(
+            "A diferença para a média fica entre -9 e +4: ainda pode ser para um lado ou para o outro.",
+            Vereditos.Detalhe(Sinal.Incerto, new Margem(-9, 4), UnidadeNaTela.Inteiro));
         Assert.EndsWith(
-            "não passou em todos os testes.", Vereditos.Detalhe(Sinal.Incerto, new Margem(1, 2), UnidadeNaTela.Inteiro));
+            "Parece real, mas não passou em todos os testes.", Vereditos.Detalhe(Sinal.Incerto, new Margem(1, 2), UnidadeNaTela.Inteiro));
     }
 
     private static string Exemplo(string id) => Frio.Explicacoes.Single(e => e.Id == id).Exemplo;
