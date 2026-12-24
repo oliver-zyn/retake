@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Retake.Analise\Retake.Analise.csproj" />
+    <ProjectReference Include="..\..\src\Retake.HenrikDev\Retake.HenrikDev.csproj" />
+    <ProjectReference Include="..\..\src\Retake.Terminal\Retake.Terminal.csproj" />
+  </ItemGroup>
+
+</Project>
