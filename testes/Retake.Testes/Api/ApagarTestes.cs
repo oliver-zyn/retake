@@ -57,8 +57,10 @@ public class ApagarTestes
         Assert.Equal("semAutorizacao", (await navegador.Painel(Fulano)).Erro);
     }
 
-    [Fact]
-    public async Task Apagar_durante_a_analise_nao_deixa_relatorio_para_tras()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(700)]
+    public async Task Apagar_durante_a_analise_nao_deixa_relatorio_para_tras(int milissegundosDepois)
     {
         await using var servidor = await Servidor.Abrir(limites: l => l with { Partidas = 100 });
         servidor.Henrik.Criar(Fulano, 100);
@@ -66,6 +68,9 @@ public class ApagarTestes
         await navegador.Analisar(Fulano);
         await Espera.Ate(() => servidor.Log.Any(l => l.Contains("Busca terminou", StringComparison.Ordinal)), "o fim da busca");
 
+        // Primeiro com a análise lendo as partidas, depois com ela já fazendo a conta
+        await Task.Delay(milissegundosDepois, TestContext.Current.CancellationToken);
+        Assert.True(servidor.Servico<Retake.Api.Jogadores.Analista>().Ocupado);
         await navegador.Apagar(Fulano);
 
         await Espera.Ate(() => !servidor.Servico<Retake.Api.Jogadores.Analista>().Ocupado, "a análise parar");
