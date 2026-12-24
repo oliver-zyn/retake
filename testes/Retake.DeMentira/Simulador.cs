@@ -1,9 +1,9 @@
 using Retake.Analise;
 
-namespace Retake.Testes.Conselhos;
+namespace Retake.DeMentira;
 
 /// <summary>O que há de errado, ou de bom, no jogador inventado. Sem nada, ele joga exatamente como os outros.</summary>
-internal sealed record Perfil
+public sealed record Perfil
 {
     /// <summary>Quanto ele é melhor que os outros em qualquer duelo. 0,5 leva um duelo igual para 62%.</summary>
     public double Habilidade { get; init; }
@@ -45,7 +45,7 @@ internal sealed record Perfil
 /// Inventa partidas inteiras, com a mesma regra para os dez: duelos, trades, plant, compras, tiros e sessões. Cada um tem
 /// dias bons e ruins, para que o acaso daqui se pareça com o de verdade. A mesma semente dá sempre as mesmas partidas.
 /// </summary>
-internal sealed class Simulador
+public sealed class Simulador
 {
     public static readonly JogadorId Eu = new("eu");
 

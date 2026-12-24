@@ -6,6 +6,7 @@
     <Project Path="src/Retake.Terminal/Retake.Terminal.csproj" />
   </Folder>
   <Folder Name="/testes/">
+    <Project Path="testes/Retake.DeMentira/Retake.DeMentira.csproj" />
     <Project Path="testes/Retake.Testes/Retake.Testes.csproj" />
   </Folder>
 </Solution>

@@ -23,8 +23,13 @@ public class AcompanhamentoTestes
     {
         var perfil = new Perfil
         {
-            QuedaNaPrimeira = 0.8, HeadshotsAMenos = 0.12, EntradasPerdidas = 0.3, HabilidadesAMenos = 0.4, IsoladoAMais = 0.3,
-            AgenteRuim = "Neon", QuedaNoAgente = 0.9,
+            QuedaNaPrimeira = 0.8,
+            HeadshotsAMenos = 0.12,
+            EntradasPerdidas = 0.3,
+            HabilidadesAMenos = 0.4,
+            IsoladoAMais = 0.3,
+            AgenteRuim = "Neon",
+            QuedaNoAgente = 0.9,
         };
         var historico = Simulador.Historico(semente: 3, partidas: 200, perfil);
         var acompanhamento = new Acompanhamento(historico);
