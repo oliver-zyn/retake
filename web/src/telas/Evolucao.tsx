@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { ProximoTreino } from '../componentes/BlocoDoTreino';
 import { LinkBotao } from '../componentes/Botao';
 import { Marca } from '../componentes/Icones';
+import { RecomecarContagem } from '../componentes/RecomecarContagem';
 import { Sessoes } from '../componentes/Sessoes';
 import { Titulo } from '../componentes/Titulo';
 import type { Evolucao as Dados, Relatorio } from '../dados';
@@ -8,18 +10,33 @@ import { alvo, valor } from '../formato';
 import { caminhoDoPonto } from '../rota';
 import estilo from './Evolucao.module.css';
 
-export function Evolucao({ evolucao, relatorio }: { evolucao: Dados; relatorio: Relatorio | null }) {
-  const { titulo, frase, unidade, alvo: meta, janela, media, depois, situacao, pontoId } = evolucao;
+interface Props {
+  evolucao: Dados;
+  relatorio: Relatorio | null;
+  aoRecomecar: () => Promise<void>;
+}
+
+export function Evolucao({ evolucao, relatorio, aoRecomecar }: Props) {
+  const { titulo, frase, unidade, alvo: meta, janela, rotuloJanela, media, depois, situacao, pontoId } = evolucao;
   // O ponto pode já ter saído do relatório: é o que se espera de uma meta batida.
   const ponto = relatorio?.consertar.find(p => p.id === pontoId) ?? null;
-  const medidas = ponto?.meta?.rotuloJanela ?? 'medidas';
+  const resumo = useRef<HTMLParagraphElement>(null);
+
+  /** O botão sai da tela com a contagem antiga: o foco vai para a frase, que diz o que vale agora. */
+  async function recomecar() {
+    await aoRecomecar();
+    resumo.current?.focus();
+  }
+
   const faltam = Math.max(0, janela - depois.length);
 
   return (
     <>
       <div className="dentro abertura">
         <Titulo menor>{titulo}</Titulo>
-        <p className="lead respiro">{frase}</p>
+        <p ref={resumo} tabIndex={-1} className="lead respiro">
+          {frase}
+        </p>
         <div className={estilo.placares}>
           {media !== null && (
             <p>
@@ -31,7 +48,7 @@ export function Evolucao({ evolucao, relatorio }: { evolucao: Dados; relatorio: 
             <span className="numerao">
               {depois.length}/{janela}
             </span>
-            {medidas}
+            {rotuloJanela}
             {situacao === 'poucas' && `; ${faltam === 1 ? 'falta' : 'faltam'} ${faltam} para o veredito`}
           </p>
           {situacao !== 'poucas' && (
@@ -41,10 +58,15 @@ export function Evolucao({ evolucao, relatorio }: { evolucao: Dados; relatorio: 
             </p>
           )}
         </div>
+        {situacao !== 'poucas' && ponto?.meta && (
+          <div className="acoes">
+            <RecomecarContagem tipo="secundario" aoRecomecar={recomecar} />
+          </div>
+        )}
       </div>
       {depois.length + evolucao.antes.length > 0 && (
         <section className={`dentro ${estilo.grafico}`} aria-label="Medida por medida">
-          <Sessoes evolucao={evolucao} unidadeDaJanela={medidas} />
+          <Sessoes evolucao={evolucao} />
         </section>
       )}
       {ponto && <ProximoTreino ponto={ponto} />}

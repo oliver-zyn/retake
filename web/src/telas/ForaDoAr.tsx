@@ -8,6 +8,8 @@ import { SEGUNDOS_ATE_TENTAR } from '../useRetake';
 interface Props {
   /** Desde quando a fonte das partidas não responde. Nulo quando quem não respondeu foi o próprio Retake. */
   desde: string | null;
+  /** O que o Retake disse, quando respondeu que não dá. */
+  recusa?: string | null;
   salvo: { em: string; relatorio: Relatorio } | null;
   /** Consultas já terminadas: cada uma recomeça a contagem. */
   respostas: number;
@@ -15,7 +17,7 @@ interface Props {
   aoAbrir: (relatorio: Relatorio) => void;
 }
 
-export function ForaDoAr({ desde, salvo, respostas, aoTentar, aoAbrir }: Props) {
+export function ForaDoAr({ desde, recusa = null, salvo, respostas, aoTentar, aoAbrir }: Props) {
   const [aoChegar] = useState(respostas);
   const [tentando, setTentando] = useState(false);
 
@@ -27,12 +29,14 @@ export function ForaDoAr({ desde, salvo, respostas, aoTentar, aoAbrir }: Props) 
 
   return (
     <div className="dentro abertura">
-      <Titulo>{desde ? 'A fonte das partidas caiu' : 'O Retake não respondeu'}</Titulo>
+      <Titulo>
+        {desde ? 'A fonte das partidas caiu' : recusa ? 'Agora não dá para abrir' : 'O Retake não respondeu'}
+      </Titulo>
       <p className="lead respiro">
         O problema não é o seu nick.{' '}
         {desde
           ? `O serviço que entrega as partidas não responde desde ${desdeQuando(desde)}.`
-          : 'Pode ser a sua conexão ou o nosso servidor.'}{' '}
+          : (recusa ?? 'Pode ser a sua conexão ou o nosso servidor.')}{' '}
         Tentamos de novo sozinhos em <Contagem key={respostas} /> s, e nada do que já foi baixado se perde.
       </p>
       <div className="acoes">

@@ -1,0 +1,26 @@
+.discreto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-4);
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+.discreto button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.discreto button:disabled {
+  color: var(--cor-texto-3);
+  text-decoration: none;
+  cursor: progress;
+}

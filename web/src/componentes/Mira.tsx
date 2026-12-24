@@ -6,7 +6,10 @@ import { Secao } from './Secao';
 export function Mira({ mira: { armas, elo } }: { mira: Dados }) {
   if (armas.length === 0) return null;
   return (
-    <Secao titulo="Mira por arma" nota={`HS% de cada arma. Média de comparação: ${elo}.`}>
+    <Secao
+      titulo="Mira por arma"
+      nota={`HS% de cada arma. Média de comparação: ${elo}. Conta todo tiro que acertou; o Tracker, por arma, só conta os tiros em quem você matou, e por isso mostra um HS% maior.`}
+    >
       <Comparacao
         coluna="Arma"
         contra="Média"

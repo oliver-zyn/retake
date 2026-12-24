@@ -8,18 +8,25 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Conselhos/contrato.ts" LogicalName="contrato.ts" />
+    <EmbeddedResource Include="../../web/src/dados/contrato.ts" LogicalName="contrato.ts" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Retake.DeMentira" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Retake.DeMentira\Retake.DeMentira.csproj" />
+    <ProjectReference Include="..\..\src\Retake.Api\Retake.Api.csproj" />
     <ProjectReference Include="..\..\src\Retake.Analise\Retake.Analise.csproj" />
     <ProjectReference Include="..\..\src\Retake.HenrikDev\Retake.HenrikDev.csproj" />
     <ProjectReference Include="..\..\src\Retake.Terminal\Retake.Terminal.csproj" />

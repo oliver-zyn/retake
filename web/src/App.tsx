@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Botao, LinkBotao } from './componentes/Botao';
+import { BuscarNovas } from './componentes/BuscarNovas';
 import { Rodape } from './componentes/Rodape';
 import { Topo } from './componentes/Topo';
 import type { Fonte } from './dados';
-import { elos, partidas } from './formato';
+import { deQuando, elos, partidas } from './formato';
 import { caminhoDoPonto, lerRota, navegar, useCaminho } from './rota';
 import { Carregando } from './telas/Carregando';
 import { Entrada } from './telas/Entrada';
@@ -24,7 +25,7 @@ export function App({ fonte }: { fonte: Fonte }) {
   const caminho = useCaminho();
   const retake = useRetake(fonte);
   const [apagou, setApagou] = useState(false);
-  const { conta, painel, relatorio } = retake;
+  const { conta, painel, relatorio, perdida, buscaLigada } = retake;
   const rota = lerRota(caminho);
   const situacao = painel?.consulta.situacao;
   const naoEncontrada = situacao === 'naoEncontrado' ? conta : null;
@@ -46,8 +47,8 @@ export function App({ fonte }: { fonte: Fonte }) {
         titulo: naoEncontrada ? 'Nick não encontrado' : 'O que consertar primeiro',
         conteudo: (
           <Entrada
-            key={`${conta} ${naoEncontrada}`}
-            {...{ conta, naoEncontrada, apagou }}
+            key={`${conta} ${naoEncontrada} ${perdida?.conta}`}
+            {...{ conta, naoEncontrada, perdida, buscaLigada, apagou }}
             ocupado={retake.ocupado !== null}
             aoAnalisar={nova => {
               setApagou(false);
@@ -119,6 +120,7 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
           conteudo: (
             <ForaDoAr
               desde={null}
+              recusa={retake.recusa}
               salvo={null}
               respostas={retake.respostas}
               aoTentar={retake.consultar}
@@ -130,10 +132,28 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
   }
 
   const { consulta, meta } = painel;
+  const atualizacao = 'atualizacao' in consulta ? consulta.atualizacao : null;
+  const buscarNovas = atualizacao && relatorio && (
+    <div className="dentro">
+      <BuscarNovas
+        discreto
+        jogadas={relatorio.amostra.partidas}
+        atualizacao={atualizacao}
+        aoBuscar={retake.atualizar}
+      />
+    </div>
+  );
   if (rota.tela === 'evolucao' && (relatorio || meta)) {
     return {
       titulo: 'Evolução',
-      conteudo: meta ? <Evolucao evolucao={meta} relatorio={relatorio} /> : <SemMeta relatorio={relatorio} />,
+      conteudo: meta ? (
+        <>
+          {buscarNovas}
+          <Evolucao evolucao={meta} relatorio={relatorio} aoRecomecar={() => retake.assumirMeta(meta.pontoId)} />
+        </>
+      ) : (
+        <SemMeta relatorio={relatorio} />
+      ),
     };
   }
 
@@ -160,7 +180,7 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
         conteudo: (
           <>
             {aviso}
-            <Poucas jogadas={relatorio.amostra.partidas} relatorio={relatorio} aoBuscar={retake.consultar} />
+            <Poucas jogadas={relatorio.amostra.partidas} {...{ relatorio, atualizacao }} aoBuscar={retake.atualizar} />
           </>
         ),
       };
@@ -171,6 +191,7 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
       conteudo: (
         <>
           {aviso}
+          {buscarNovas}
           {semDefeito ? <Nada relatorio={relatorio} /> : <Relatorio relatorio={relatorio} />}
         </>
       ),
@@ -199,7 +220,9 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
     case 'semRelatorio':
       return {
         titulo: 'Poucas partidas',
-        conteudo: <Poucas jogadas={consulta.partidas} relatorio={null} aoBuscar={retake.consultar} />,
+        conteudo: (
+          <Poucas jogadas={consulta.partidas} relatorio={null} atualizacao={atualizacao} aoBuscar={retake.atualizar} />
+        ),
       };
     default:
       throw new Error(`Situação sem tela: ${consulta.situacao}`);
@@ -215,7 +238,7 @@ function AvisoDeProvisorio({ retake: { painel, relatorio, abrirRelatorio } }: { 
       <p role="status">
         {consulta.situacao === 'buscando'
           ? `Relatório com ${partidas(relatorio.amostra.partidas)}. A busca continua: ${consulta.progresso.baixadas} de ${consulta.progresso.limite}.`
-          : 'Relatório salvo. A fonte das partidas segue fora do ar.'}
+          : `Relatório salvo${consulta.situacao === 'foraDoAr' && consulta.salvo ? ` ${deQuando(consulta.salvo.em)}` : ''}. A fonte das partidas segue fora do ar.`}
       </p>
       <div className="acoes">
         <Botao tipo="secundario" onClick={() => abrirRelatorio(null)}>

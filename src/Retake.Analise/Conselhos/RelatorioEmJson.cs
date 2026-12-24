@@ -5,18 +5,24 @@ using System.Text.Unicode;
 
 namespace Retake.Analise.Conselhos;
 
-/// <summary>Escreve o relatório no JSON que as telas leem: camelCase, datas ISO com fuso e números crus.</summary>
+/// <summary>O JSON que as telas leem: camelCase, datas ISO com fuso e números crus.</summary>
 public static class RelatorioEmJson
 {
-    private static readonly JsonSerializerOptions Opcoes = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        // Sem isto, todo acento vira \u00e7. O escape de HTML continua
-        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new MargemEmLista() },
-    };
+    /// <summary>Para quem escreve o relatório, ou a evolução de uma meta, dentro de outro JSON.</summary>
+    public static JsonSerializerOptions Opcoes { get; } = Configurar(new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-    public static string Escrever(Relatorio relatorio) => JsonSerializer.Serialize(relatorio, Opcoes);
+    private static readonly JsonSerializerOptions ParaArquivo = new(Opcoes) { WriteIndented = true };
+
+    public static string Escrever(Relatorio relatorio) => JsonSerializer.Serialize(relatorio, ParaArquivo);
+
+    public static JsonSerializerOptions Configurar(JsonSerializerOptions opcoes)
+    {
+        // Sem isto, todo acento vira \u00e7. O escape de HTML continua
+        opcoes.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
+        opcoes.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        opcoes.Converters.Add(new MargemEmLista());
+        return opcoes;
+    }
 
     /// <summary>No JSON, a margem é o par <c>[menor, maior]</c>.</summary>
     private sealed class MargemEmLista : JsonConverter<Margem>

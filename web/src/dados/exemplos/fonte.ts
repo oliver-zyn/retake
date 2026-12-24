@@ -1,6 +1,7 @@
 // Faz o papel da API com os exemplos. A busca de mentira leva uns 9 segundos para dar tempo de ver a tela.
-import type { Painel } from '..';
-import type { Evolucao } from '../contrato';
+import type { Evolucao, Fonte, Painel } from '..';
+import { lerContaSalva, salvarConta } from '../contaSalva';
+import { abrir } from './estados';
 import { evolucao, recemAssumida } from './evolucao';
 import { completo, parcial } from './relatorio';
 
@@ -8,19 +9,58 @@ const LIMITE = 200;
 const SEGUNDOS_POR_PARTIDA = 0.05;
 const META = 'retake-exemplo-meta';
 
+/** "?estado=nada" abre a tela já nesse estado. */
+const estado = new URLSearchParams(location.search).get('estado');
+
 let inicio: number | null = null;
+let buscadas = new Date(Date.now() - 600_000);
 
-export async function analisar(conta: string): Promise<Painel> {
-  if (conta.toLowerCase() === 'ninguem#0000') return { consulta: { situacao: 'naoEncontrado' }, meta: null };
-  inicio = Date.now();
-  return consultar();
-}
+export const exemplos: Fonte = {
+  contaSalva: () => (estado ? 'Exemplo#0000' : lerContaSalva()),
+  buscaLigada: async () => true,
 
-export function consultar(): Painel {
+  async analisar(conta) {
+    if (conta.toLowerCase() === 'ninguem#0000') return { consulta: { situacao: 'naoEncontrado' }, meta: null };
+    inicio = Date.now();
+    salvarConta(conta);
+    return consultar();
+  },
+
+  consultar: async () => (estado ? abrir(estado) : consultar()),
+
+  async atualizar() {
+    buscadas = new Date();
+    return estado ? abrir(estado) : consultar();
+  },
+
+  async assumirMeta(pontoId) {
+    const ponto = completo.consertar.find(p => p.id === pontoId);
+    if (estado && ponto) return recemAssumida(ponto);
+    localStorage.setItem(META, pontoId);
+    const meta = metaAssumida();
+    if (!meta) throw new Error(`Não há meta para ${pontoId}.`);
+    return meta;
+  },
+
+  async desfazerMeta() {
+    localStorage.removeItem(META);
+  },
+
+  async apagarTudo() {
+    inicio = null;
+    localStorage.removeItem(META);
+    salvarConta(null);
+  },
+};
+
+function consultar(): Painel {
   const total = completo.amostra.partidas;
   const baixadas = inicio === null ? total : Math.floor((Date.now() - inicio) / 1000 / SEGUNDOS_POR_PARTIDA);
   const meta = metaAssumida();
-  if (baixadas >= total) return { consulta: { situacao: 'pronta', relatorio: completo }, meta };
+  if (baixadas >= total) {
+    const atualizacao = { em: buscadas.toISOString(), emAndamento: false, foraDesde: null };
+    return { consulta: { situacao: 'pronta', relatorio: completo, atualizacao }, meta };
+  }
   const progresso = {
     baixadas,
     limite: LIMITE,
@@ -40,22 +80,6 @@ function parcialCom(partidas: number) {
     vitorias: Math.round((vitorias / base) * partidas),
   };
   return { ...relatorio, amostra, faltamParaConselhos: Math.max(0, 100 - partidas) };
-}
-
-export function assumirMeta(pontoId: string): Evolucao {
-  localStorage.setItem(META, pontoId);
-  const meta = metaAssumida();
-  if (!meta) throw new Error(`Não há meta para ${pontoId}.`);
-  return meta;
-}
-
-export function desfazerMeta() {
-  localStorage.removeItem(META);
-}
-
-export function apagarTudo() {
-  inicio = null;
-  desfazerMeta();
 }
 
 /** O primeiro ponto já volta com 8 sessões, para a tela de evolução ter o que mostrar. */

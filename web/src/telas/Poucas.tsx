@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { Botao } from '../componentes/Botao';
+import { BuscarNovas } from '../componentes/BuscarNovas';
 import { Fortes } from '../componentes/Fortes';
 import { Mapas } from '../componentes/Mapas';
 import { Mira } from '../componentes/Mira';
 import { Numeros } from '../componentes/Numeros';
 import { Titulo } from '../componentes/Titulo';
 import { Trilha } from '../componentes/Trilha';
-import type { Relatorio } from '../dados';
+import type { Atualizacao, Relatorio } from '../dados';
 import { contagem, partidas } from '../formato';
 
 const PARA_CONSELHO = 100;
@@ -16,18 +15,13 @@ interface Props {
   jogadas: number;
   /** Nulo com menos de 20 partidas. */
   relatorio: Relatorio | null;
-  /** Falso quando não deu para consultar as partidas. */
-  aoBuscar: () => Promise<boolean>;
+  /** Nula num relatório provisório: a busca ainda não acabou. */
+  atualizacao: Atualizacao | null;
+  aoBuscar: () => Promise<string | null>;
 }
 
-export function Poucas({ jogadas, relatorio, aoBuscar }: Props) {
-  const [busca, setBusca] = useState<'nenhuma' | 'buscando' | 'feita' | 'falhou'>('nenhuma');
+export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
   const faltam = relatorio?.faltamParaConselhos ?? PARA_CONSELHO - jogadas;
-
-  async function buscar() {
-    setBusca('buscando');
-    setBusca((await aoBuscar()) ? 'feita' : 'falhou');
-  }
 
   return (
     <>
@@ -41,15 +35,7 @@ export function Poucas({ jogadas, relatorio, aoBuscar }: Props) {
         <p className="apoio respiro">
           {relatorio?.resumo ?? `Com ${PARA_NUMEROS} partidas aparecem os primeiros números.`}
         </p>
-        <div className="acoes">
-          <Botao disabled={busca === 'buscando'} onClick={() => void buscar()}>
-            Buscar partidas novas
-          </Botao>
-          <p role="status">
-            {busca === 'feita' && `Busca feita: ${partidas(jogadas)} no histórico.`}
-            {busca === 'falhou' && 'Não deu para buscar agora. Tente de novo.'}
-          </p>
-        </div>
+        {atualizacao && <BuscarNovas {...{ jogadas, atualizacao, aoBuscar }} />}
         <Trilha rotulo="Partidas para o primeiro conselho" valor={jogadas} maximo={PARA_CONSELHO} />
         <p className="apoio menor respiro">
           {jogadas} de {PARA_CONSELHO} partidas para o primeiro conselho

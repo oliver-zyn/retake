@@ -1,12 +1,19 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { Consulta, Fonte, Painel } from './dados';
+import { Recusada, type Consulta, type Fonte, type Painel } from './dados';
+import { emDia } from './dados/exemplos/estados';
 import { evolucao } from './dados/exemplos/evolucao';
 import { completo } from './dados/exemplos/relatorio';
 import { useRetake } from './useRetake';
 
 const painel = (consulta: Consulta): Painel => ({ consulta, meta: null });
-const pronta = painel({ situacao: 'pronta', relatorio: completo });
+const pronta = painel({ situacao: 'pronta', relatorio: completo, atualizacao: emDia });
+const atualizando = painel({ situacao: 'pronta', relatorio: completo, atualizacao: { ...emDia, emAndamento: true } });
+const prontaForaDoAr = painel({
+  situacao: 'pronta',
+  relatorio: completo,
+  atualizacao: { ...emDia, emAndamento: true, foraDesde: '2026-12-20T21:40:00-03:00' },
+});
 const buscando = (segundosPorPartida: number, baixadas = 64) =>
   painel({ situacao: 'buscando', progresso: { baixadas, limite: 200, segundosPorPartida, parcial: null } });
 const foraDoAr = painel({ situacao: 'foraDoAr', desde: '2026-12-20T21:40:00-03:00', salvo: null });
@@ -17,8 +24,10 @@ const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 async function montar(inicial: Painel) {
   const fonte = {
     contaSalva: vi.fn<Fonte['contaSalva']>(() => 'Antiga#0001'),
+    buscaLigada: vi.fn<Fonte['buscaLigada']>(async () => true),
     analisar: vi.fn<Fonte['analisar']>(async () => pronta),
     consultar: vi.fn<Fonte['consultar']>(async () => inicial),
+    atualizar: vi.fn<Fonte['atualizar']>(async () => atualizando),
     assumirMeta: vi.fn<Fonte['assumirMeta']>(async () => evolucao),
     desfazerMeta: vi.fn<Fonte['desfazerMeta']>(async () => {}),
     apagarTudo: vi.fn<Fonte['apagarTudo']>(async () => {}),
@@ -45,8 +54,10 @@ it('trocar de nick com a busca do antigo em andamento fica com o novo', async ()
 it('análise que falha não perde a primeira consulta, ainda a caminho', async () => {
   const fonte: Fonte = {
     contaSalva: () => 'Antiga#0001',
+    buscaLigada: async () => true,
     analisar: () => Promise.reject(new Error('rede')),
     consultar: () => depoisDe(5000, pronta),
+    atualizar: async () => pronta,
     assumirMeta: async () => evolucao,
     desfazerMeta: async () => {},
     apagarTudo: async () => {},
@@ -95,9 +106,11 @@ it('consulta pedida antes de desfazer a meta não a traz de volta', async () => 
 
 it.each([
   ['no ritmo das partidas', buscando(3), 3000],
-  ['sem passar de duas por segundo', buscando(0.05), 500],
+  ['sem passar de uma a cada 2 s', buscando(0.05), 2000],
   ['ao menos a cada 5 s', buscando(60), 5000],
+  ['enquanto as partidas novas chegam', atualizando, 2000],
   ['a cada 45 s com a fonte fora do ar', foraDoAr, 45_000],
+  ['a cada 45 s com relatório e a fonte fora do ar', prontaForaDoAr, 45_000],
 ])('consulta de novo %s', async (_, inicial, espera) => {
   const { fonte } = await montar(inicial);
   await passar(espera - 1);
@@ -106,4 +119,32 @@ it.each([
   expect(fonte.consultar).toHaveBeenCalledTimes(1);
   await passar(espera);
   expect(fonte.consultar).toHaveBeenCalledTimes(2);
+});
+
+it('com tudo em dia, não consulta sozinho', async () => {
+  const { fonte } = await montar(pronta);
+  await passar(120_000);
+  expect(fonte.consultar).not.toHaveBeenCalled();
+});
+
+it('buscar partidas novas acompanha a busca, e a recusa vem com a mensagem do servidor', async () => {
+  const { fonte, retake } = await montar(pronta);
+  expect(await act(() => retake.current.atualizar())).toBeNull();
+  await passar(2000);
+  expect(fonte.consultar).toHaveBeenCalledTimes(1);
+
+  fonte.atualizar.mockRejectedValueOnce(new Recusada('atualizadoAgora', 'Daqui a 3 minutos.'));
+  expect(await act(() => retake.current.atualizar())).toBe('Daqui a 3 minutos.');
+  expect(retake.current.painel).toBe(pronta);
+});
+
+it.each(['consultar', 'atualizar'] as const)('sem autorização ao %s, esquece a conta e guarda o motivo', async acao => {
+  const { fonte, retake } = await montar(pronta);
+  fonte[acao].mockRejectedValueOnce(new Recusada('semAutorizacao', 'Marque de novo.'));
+  await act(() => retake.current[acao]().then(() => {}));
+  expect(retake.current.conta).toBeNull();
+  expect(retake.current.painel).toBeNull();
+  expect(retake.current.perdida).toEqual({ conta: 'Antiga#0001', mensagem: 'Marque de novo.' });
+  await passar(120_000);
+  expect(fonte.consultar.mock.calls.length).toBeLessThanOrEqual(1);
 });

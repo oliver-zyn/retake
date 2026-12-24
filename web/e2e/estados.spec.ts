@@ -113,8 +113,9 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
     await abrir(page, endereco);
     const total = await page.evaluate(
       () =>
-        [...document.querySelectorAll('a, button, input, summary, [tabindex="0"]')].filter(e => e.checkVisibility())
-          .length,
+        [...document.querySelectorAll('a, button:enabled, input, summary, [tabindex="0"]')].filter(e =>
+          e.checkVisibility(),
+        ).length,
     );
     let vistos = 0;
     for (let i = 0; i < total; i++) {

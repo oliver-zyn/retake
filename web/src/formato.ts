@@ -74,9 +74,13 @@ const diasAtras = (iso: string, agora: Date) =>
 
 /** "as 21:40", "ontem, às 21:40" ou "20/12, às 21:40", para vir depois de "desde". */
 export function desdeQuando(iso: string, agora = new Date()): string {
+  return diasAtras(iso, agora) === 0 ? `as ${hora(iso)}` : quando(iso, agora);
+}
+
+/** "hoje, às 21:40", "ontem, às 21:40" ou "20/12, às 21:40". */
+export function quando(iso: string, agora = new Date()): string {
   const dias = diasAtras(iso, agora);
-  if (dias === 0) return `as ${hora(iso)}`;
-  return `${dias === 1 ? 'ontem' : dia(iso)}, às ${hora(iso)}`;
+  return `${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : dia(iso)}, às ${hora(iso)}`;
 }
 
 /** "de hoje", "de ontem" ou "de 21/12". */

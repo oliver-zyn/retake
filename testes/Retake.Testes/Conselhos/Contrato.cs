@@ -109,6 +109,10 @@ internal sealed partial class Contrato
 
     private Tipo LerTipo()
     {
+        // Uma união em várias linhas começa pela barra
+        if (Atual == "|")
+            Pular("|");
+
         var opcoes = new List<Tipo> { LerSemUniao() };
         while (Atual == "|")
         {

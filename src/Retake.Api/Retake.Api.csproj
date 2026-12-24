@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- O contêiner tem pouca memória e um processador: o coletor do servidor guardaria memória demais -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Relatório e datas são escritos em português: sem os dados de cultura, os números sairiam com ponto -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- O .env e a pasta de dados ficam na raiz do repositório -->
+    <RunWorkingDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..'))</RunWorkingDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Retake.Testes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Retake.Analise\Retake.Analise.csproj" />
+    <ProjectReference Include="..\Retake.HenrikDev\Retake.HenrikDev.csproj" />
+  </ItemGroup>
+
+  <!-- Só o "dotnet run" passa por este alvo: ele constrói as telas quando elas mudaram desde a última vez. -->
+  <PropertyGroup>
+    <PastaDasTelas>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'web'))</PastaDasTelas>
+  </PropertyGroup>
+
+  <Target Name="ListarTelas">
+    <ItemGroup>
+      <ArquivoDasTelas Include="$(PastaDasTelas)src/**;$(PastaDasTelas)public/**" />
+      <ArquivoDasTelas Include="$(PastaDasTelas)index.html;$(PastaDasTelas)package-lock.json;$(PastaDasTelas)vite.config.ts" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="ProcurarNode">
+    <Exec Command="npm --version" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="SaidaDoNpm" />
+    </Exec>
+    <Error Condition="'$(SaidaDoNpm)' != '0'"
+           Text="As telas precisam do Node 24 (https://nodejs.org). Para subir só a API: -p:Telas=false" />
+  </Target>
+
+  <Target Name="InstalarTelas"
+          Inputs="$(PastaDasTelas)package-lock.json"
+          Outputs="$(PastaDasTelas)node_modules/.package-lock.json">
+    <Message Importance="high" Text="Instalando as dependências das telas" />
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(PastaDasTelas)" />
+  </Target>
+
+  <Target Name="ConstruirTelas"
+          BeforeTargets="ComputeRunArguments"
+          DependsOnTargets="ProcurarNode;ListarTelas;InstalarTelas"
+          Condition="'$(Telas)' != 'false'"
+          Inputs="@(ArquivoDasTelas)"
+          Outputs="$(PastaDasTelas)dist/index.html">
+    <Message Importance="high" Text="Construindo as telas" />
+    <Exec Command="npm run build" WorkingDirectory="$(PastaDasTelas)" />
+  </Target>
+
+</Project>
