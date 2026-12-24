@@ -1,5 +1,5 @@
-// Contrato entre a análise (082, C#) e as telas (083, React). JSON em camelCase, datas ISO com fuso, números crus:
-// quem formata (vírgula, sinal, %) é a tela. Quem escreve frase é a análise. Mudou algo? Pergunte antes: a outra ponta depende disto.
+// Contrato entre o servidor (C#) e as telas (React). JSON em camelCase, datas ISO com fuso, números crus: quem formata
+// (vírgula, sinal, %) é a tela. Quem escreve frase é o servidor. Os testes do servidor leem este arquivo e acusam diferença.
 
 export type Unidade = 'saldo' | 'porcento' | 'porRound' | 'inteiro' | 'razao';
 // saldo: rounds a cada 100, já multiplicado (3.2 na tela vira "+3,2"). porcento: 0 a 100. razao: K/D.
@@ -85,14 +85,18 @@ export interface Mapas {
   pior: string | null;
 }
 
-/** Acompanhamento de uma meta assumida. Quem calcula é a tarefa da API (084); a tela já pode ser feita com exemplo. */
+/** Acompanhamento de uma meta assumida. */
 export interface Evolucao {
   pontoId: string;
   titulo: string;
   frase: string;
+  /** O que se mede: "HS% de Vandal". */
+  tituloGrafico: string;
   unidade: Unidade;
   alvo: number;
   janela: number;
+  /** O que cada medida é: "primeiras partidas da sessão". */
+  rotuloJanela: string;
   media: number | null;
   margem: Margem | null;
   mediaAntes: number;
@@ -100,3 +104,57 @@ export interface Evolucao {
   depois: { data: string; valor: number }[];
   situacao: 'poucas' | 'bateu' | 'naoBateu';
 }
+
+export interface Progresso {
+  baixadas: number;
+  /** Quantas partidas a busca vai trazer no máximo. */
+  limite: number;
+  segundosPorPartida: number;
+  /** O relatório com o que já chegou. Nulo antes das 20 partidas. */
+  parcial: Relatorio | null;
+}
+
+/** A última busca de quem já tem relatório. */
+export interface Atualizacao {
+  em: string;
+  /** Há uma busca em andamento, ou partidas novas sendo analisadas. */
+  emAndamento: boolean;
+  /** Desde quando a fonte das partidas não responde. Nulo quando ela responde. */
+  foraDesde: string | null;
+}
+
+export type Consulta =
+  | { situacao: 'buscando'; progresso: Progresso }
+  | { situacao: 'pronta'; relatorio: Relatorio; atualizacao: Atualizacao }
+  /** Menos de 20 partidas no histórico: a análise não gera relatório. */
+  | { situacao: 'semRelatorio'; partidas: number; atualizacao: Atualizacao }
+  | { situacao: 'naoEncontrado' }
+  /** A fonte das partidas não responde, e a primeira busca ainda não acabou. */
+  | { situacao: 'foraDoAr'; desde: string; salvo: { em: string; relatorio: Relatorio } | null };
+
+export interface Painel {
+  consulta: Consulta;
+  /** A meta assumida, uma por vez. */
+  meta: Evolucao | null;
+}
+
+/** O servidor entendeu o pedido e não vai atender. */
+export interface Recusa {
+  erro: MotivoDaRecusa;
+  /** Pronta para a tela: diz o que houve e quando tentar de novo. */
+  mensagem: string;
+}
+
+export type MotivoDaRecusa =
+  | 'nickInvalido'
+  | 'semAutorizacao'
+  | 'buscaDesligada'
+  | 'muitosNicks'
+  | 'muitosPedidos'
+  | 'filaCheia'
+  | 'atualizadoAgora'
+  | 'semEspaco'
+  | 'pontoSumiu'
+  | 'pedidoInvalido'
+  | 'naoExiste'
+  | 'falhou';

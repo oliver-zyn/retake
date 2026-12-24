@@ -26,6 +26,16 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
         return sorteio.Comparar(ContraOsGrupos(grupos), grupos.Sum(g => ComAmostra(g.Jogador)));
     }
 
+    /// <summary>Do jogador, só as partidas que <see cref="ContraOAgente"/> consegue comparar.</summary>
+    public Razao[] OndeHaMesmoAgente(Serie serie)
+    {
+        var comReferencia = partidas.Select(p => p.Agente).OfType<string>().Distinct()
+            .Where(agente => ReferenciaPara(agente, serie) is not null)
+            .ToHashSet();
+
+        return [.. serie.Jogador.Select((r, i) => comReferencia.Contains(partidas[i].Agente ?? "") ? r : Razao.SemAmostra)];
+    }
+
     /// <summary>Falso quando quase não havia ninguém do mesmo elo nas partidas dele.</summary>
     public bool TemMesmoElo(Serie serie) => ComAmostra(serie.OutrosDoMesmoElo) >= MinimoDeReferencia;
 

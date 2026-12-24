@@ -59,6 +59,14 @@ internal static class Candidatos
         Habilidades,
     ];
 
+    /// <summary>
+    /// O candidato de um ponto já mostrado. Aqui o agente não precisa de um mínimo de partidas: a meta segue valendo para
+    /// quem parou de jogar com ele.
+    /// </summary>
+    public static Candidato? ComId(string id, Historico historico) =>
+        Para(historico).Concat(historico.Partidas.Select(p => p.Agente).OfType<string>().Distinct().Select(NoAgente))
+            .FirstOrDefault(c => c.Id == id);
+
     private static Candidato PrimeiraDaSessao { get; } = NaSessao(1) with
     {
         Id = "primeira-da-sessao",
