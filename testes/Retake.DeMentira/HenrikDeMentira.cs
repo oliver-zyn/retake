@@ -135,7 +135,7 @@ public sealed class HenrikDeMentira : IAsyncDisposable
 
         var codigo = contexto.Request.Headers.Authorization != Chave ? 401
             : !CabeNoLimite(contexto, consulta) ? 429
-            : ForaDoAr ? 500
+            : ForaDoAr || jogador?.ForaDoAr == true ? 500
             : jogador is null ? 404
             : 200;
 
@@ -235,6 +235,9 @@ public sealed class JogadorDeMentira
 
     /// <summary>Muda quando ele troca de nome no jogo.</summary>
     public Nick Nick { get; set; }
+
+    /// <summary>As consultas sobre ele viram 500.</summary>
+    public bool ForaDoAr { get; set; }
 
     public string Puuid { get; } = Guid.NewGuid().ToString();
 

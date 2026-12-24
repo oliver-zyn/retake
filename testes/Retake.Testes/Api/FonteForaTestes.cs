@@ -8,6 +8,30 @@ public class FonteForaTestes
     private const string Beltrano = "Beltrano#0001";
 
     [Fact]
+    public async Task Falha_solta_no_meio_da_busca_nao_aparece_e_nada_se_perde()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 60);
+        var feitas = 0;
+        servidor.Henrik.Interferir = (contexto, _) =>
+        {
+            contexto.Response.StatusCode = 503;
+
+            // Duas falhas e uma resposta, a busca inteira
+            return Task.FromResult(Interlocked.Increment(ref feitas) % 3 != 0);
+        };
+        var navegador = servidor.Navegador();
+        var vistas = new HashSet<string?>();
+
+        await servidor.Relogio.Correr(navegador.Analisar(Fulano), segundosPorPasso: 1);
+        await servidor.Relogio.Correr(
+            navegador.Esperar(Fulano, r => vistas.Add(r.Situacao) && r.Situacao == "semRelatorio"), segundosPorPasso: 1);
+
+        Assert.Equal(["buscando", "semRelatorio"], vistas);
+        Assert.Equal(60, servidor.Salvas());
+    }
+
+    [Fact]
     public async Task Fonte_fora_na_primeira_busca_e_dita_e_a_busca_continua_quando_ela_volta()
     {
         await using var servidor = await Servidor.Abrir();
@@ -76,27 +100,24 @@ public class FonteForaTestes
     }
 
     [Fact]
-    public async Task A_falha_de_um_nao_para_a_busca_do_outro()
+    public async Task A_falha_de_um_nao_segura_a_busca_do_outro()
     {
         await using var servidor = await Servidor.Abrir();
         var fulano = servidor.Henrik.CriarOco(Fulano, 30);
-        servidor.Henrik.CriarOco(Beltrano, 30);
-        servidor.Henrik.Interferir = (contexto, consulta) =>
-        {
-            contexto.Response.StatusCode = 404;
-            if (consulta.Tipo != "partidas" || consulta.Puuid != fulano.Puuid)
-                return Task.FromResult(false);
+        var beltrano = servidor.Henrik.CriarOco(Beltrano, 60);
+        fulano.ForaDoAr = true;
 
-            contexto.Response.StatusCode = 500;
-            return Task.FromResult(true);
-        };
+        var primeiro = servidor.Navegador().Analisar(Fulano);
+        await Espera.Ate(() => servidor.Henrik.Consultas.Count == 1, "a primeira falha");
 
-        await servidor.Navegador().Analisar(Fulano);
-        var outro = servidor.Navegador();
-        await outro.Analisar(Beltrano);
-        var pronto = await servidor.Relogio.Correr(outro.EsperarPronto(Beltrano), segundosPorPasso: 1);
+        // Sem adiantar a hora: a vez de tentar de novo o primeiro nem chegou
+        await servidor.Navegador().AnalisarAteOFim(Beltrano);
 
-        Assert.Equal(HttpStatusCode.OK, pronto.Codigo);
+        Assert.Equal(60, servidor.Salvas());
+        Assert.InRange(servidor.Henrik.Consultas.Count(c => c.Puuid == fulano.Puuid), 1, 2);
+        Assert.Equal(8, servidor.Henrik.Consultas.Count(c => c.Puuid == beltrano.Puuid));
+        servidor.Relogio.Pular(TimeSpan.FromSeconds(9));
+        await primeiro;
     }
 
     [Fact]

@@ -108,28 +108,33 @@ public sealed class ClienteHenrikDevTestes : IAsyncLifetime
     [InlineData(200, """{ "status": 200, "errors": [{ "message": "quebrou" }], "data": null }""")]
     [InlineData(200, "<html>manutenção</html>")]
     [InlineData(200, "[]")]
-    public async Task Resposta_ruim_e_pedida_de_novo(int codigo, string corpo)
+    public async Task Resposta_ruim_e_fonte_fora_do_ar_e_nao_conta_que_nao_existe(int codigo, string corpo)
     {
         _api.CriarOco("Fulano de Tal#BR1", 1);
-        Interferir(2, contexto =>
+        Interferir(1, contexto =>
         {
             contexto.Response.StatusCode = codigo;
             return contexto.Response.WriteAsync(corpo);
         });
 
-        Assert.NotNull(await _relogio.Correr(_cliente.AcharConta(Nick, Parar)));
-        Assert.Equal(3, _api.Consultas.Count);
+        var erro = await Assert.ThrowsAsync<FonteForaDoArException>(() => _cliente.AcharConta(Nick, Parar));
+
+        Assert.DoesNotContain("Fulano", erro.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(await _cliente.AcharConta(Nick, Parar));
     }
 
     [Fact]
-    public async Task Resposta_ruim_tres_vezes_e_fonte_fora_do_ar()
+    public async Task Um_429_atras_do_outro_acaba_em_fonte_fora_do_ar()
     {
-        _api.ForaDoAr = true;
+        Interferir(int.MaxValue, contexto =>
+        {
+            contexto.Response.StatusCode = 429;
+            return Task.CompletedTask;
+        });
 
-        var erro = await Assert.ThrowsAsync<FonteForaDoArException>(() => _relogio.Correr(_cliente.AcharConta(Nick, Parar)));
+        await Assert.ThrowsAsync<FonteForaDoArException>(() => _relogio.Correr(_cliente.AcharConta(Nick, Parar)));
 
-        Assert.Equal(3, _api.Consultas.Count);
-        Assert.DoesNotContain("Fulano", erro.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(5, _api.Consultas.Count);
     }
 
     [Fact]
@@ -150,11 +155,10 @@ public sealed class ClienteHenrikDevTestes : IAsyncLifetime
         var erro = await Assert.ThrowsAsync<FonteForaDoArException>(() => _relogio.Correr(cliente.AcharConta(Nick, Parar)));
 
         Assert.EndsWith("o tempo esgotou.", erro.Message, StringComparison.Ordinal);
-        Assert.Equal(3, _api.Consultas.Count);
     }
 
     [Fact]
-    public async Task Chave_recusada_nao_insiste()
+    public async Task Chave_recusada_e_fonte_fora_do_ar_sem_dizer_a_chave()
     {
         using var cliente = Abrir(TimeSpan.FromDays(1), "outra-chave");
 

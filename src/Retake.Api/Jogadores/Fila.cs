@@ -13,7 +13,7 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
     /// <summary>Nulo até a fonte dizer de quem é o nick.</summary>
     public Acompanhado? Jogador { get; private set; } = jogador;
 
-    /// <summary>Acaba quando a fonte responde se a conta existe, ou quando ela falha pela primeira vez.</summary>
+    /// <summary>Acaba quando a fonte responde se a conta existe, ou quando ela é dada por fora do ar.</summary>
     public TaskCompletionSource Respondida { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Desistiram antes de a conta ser conhecida.</summary>
@@ -25,9 +25,14 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
     /// <summary>As partidas desta passada, para perceber que a fonte repetiu uma página.</summary>
     public HashSet<string> Vistas { get; } = [];
 
-    public DateTimeOffset? ForaDesde { get; set; }
-
+    /// <summary>Quantas consultas falharam seguidas.</summary>
     public int Falhas { get; set; }
+
+    /// <summary>Quando falhou a primeira delas.</summary>
+    public DateTimeOffset FalhaDesde { get; set; }
+
+    /// <summary>Preenchido quando as falhas já são muitas para ser acaso.</summary>
+    public DateTimeOffset? ForaDesde { get; set; }
 
     public DateTimeOffset NaoAntesDe { get; set; }
 

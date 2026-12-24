@@ -7,8 +7,9 @@ using Retake.Analise;
 namespace Retake.HenrikDev;
 
 /// <summary>
-/// Busca contas e partidas na API da HenrikDev. Uma consulta por vez, para que o limite valha para todos juntos. O endereço
-/// das consultas leva nick e puuid: ele nunca entra em mensagem de erro.
+/// Busca contas e partidas na API da HenrikDev. Uma consulta por vez, para que o limite valha para todos juntos. Só espera
+/// e pede de novo quando a API manda; do resto, quem usa decide. O endereço das consultas leva nick e puuid: ele nunca
+/// entra em mensagem de erro.
 /// </summary>
 /// <param name="http">Sem registro de pedidos: o do <c>IHttpClientFactory</c> escreveria o endereço no log.</param>
 /// <param name="opcoes">A chave, o limite e as esperas.</param>
@@ -96,7 +97,7 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
         await _umaPorVez.WaitAsync(cancelar);
         try
         {
-            int falhas = 0, recusas = 0;
+            var recusas = 0;
             while (true)
             {
                 await _ritmo.EsperarAVez(cancelar);
@@ -110,15 +111,10 @@ public sealed partial class ClienteHenrikDev(HttpClient http, OpcoesDaHenrikDev 
                     case 400 or 404:
                         return null;
 
-                    // Insistir não muda a resposta, e gastaria o limite
                     case 401 or 403:
                         throw new FonteForaDoArException("a chave foi recusada");
 
                     case 429 when ++recusas < MaximoDeRecusas:
-                        break;
-
-                    case not 429 when ++falhas < opcoes.Tentativas:
-                        await Task.Delay(opcoes.PausaEntreTentativas * Math.Pow(2, falhas - 1), relogio, cancelar);
                         break;
 
                     default:

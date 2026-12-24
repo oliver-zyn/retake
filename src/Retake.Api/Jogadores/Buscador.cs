@@ -17,13 +17,16 @@ internal sealed partial class Buscador(
     /// <summary>De quantas em quantas partidas o relatório parcial é refeito.</summary>
     private const int EntreParciais = 20;
 
-    /// <summary>Com a fonte fora por mais que isto, umas meia hora, só a próxima visita faz tentar de novo.</summary>
-    private const int MaximoDeFalhas = 8;
+    /// <summary>Uma falha solta não quer dizer nada. Só com estas seguidas a tela fala em fonte fora do ar.</summary>
+    private const int FalhasParaAvisar = 3;
+
+    /// <summary>Umas meia hora de tentativas. Depois disso, só a próxima visita faz tentar de novo.</summary>
+    private const int MaximoDeFalhas = 13;
 
     /// <summary>De quanto em quanto tempo confirmar que o nick ainda é da mesma conta.</summary>
     private static readonly TimeSpan ValidadeDoNick = TimeSpan.FromDays(7);
 
-    private static readonly TimeSpan PrimeiraPausa = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan PrimeiraPausa = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan MaiorPausa = TimeSpan.FromMinutes(5);
 
     /// <summary>Os nicks que a fonte disse não existir, e até quando acreditar nisso.</summary>
@@ -211,11 +214,14 @@ internal sealed partial class Buscador(
     private void Adiar(Busca busca)
     {
         var agora = relogio.GetUtcNow();
-        busca.Falhas++;
-        busca.ForaDesde ??= agora;
-        busca.Respondida.TrySetResult();
-        if (busca.Jogador is { } jogador)
-            jogador.ForaDesde ??= agora;
+        busca.FalhaDesde = busca.Falhas++ == 0 ? agora : busca.FalhaDesde;
+        if (busca.Falhas >= FalhasParaAvisar)
+        {
+            busca.ForaDesde ??= busca.FalhaDesde;
+            busca.Respondida.TrySetResult();
+            if (busca.Jogador is { } jogador)
+                jogador.ForaDesde ??= busca.FalhaDesde;
+        }
 
         if (busca.Falhas >= MaximoDeFalhas)
         {

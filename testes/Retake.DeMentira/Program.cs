@@ -1,5 +1,6 @@
 // A HenrikDev de mentira como programa, para abrir o site sem a chave nem um jogador de verdade.
-// O começo do nick diz quem ele é: Exemplo (260 partidas), Sessenta, Novato (12), Zerado (nenhuma ranked). Outro não existe.
+// O começo do nick diz quem ele é: Exemplo (260 partidas), Sessenta, Novato (12), Zerado (nenhuma ranked) e Caido, para
+// quem ela responde com erro. Outro não existe.
 using System.Globalization;
 using Retake.Analise;
 using Retake.DeMentira;
@@ -11,8 +12,9 @@ api.CriarNaHora = nick => nick.Nome.Split(' ')[0].ToUpperInvariant() switch
 {
     "EXEMPLO" => api.Criar(nick.PorExtenso, 260, new Perfil { QuedaNaPrimeira = 0.8 }),
     "SESSENTA" => api.Criar(nick.PorExtenso, 60),
-    "NOVATO" => api.Criar(nick.PorExtenso, 12),
+    "NOVATO" or "MMMMMMMMMMMMMMMM" => api.Criar(nick.PorExtenso, 12),
     "ZERADO" => api.Criar(nick.PorExtenso, 0),
+    "CAIDO" => Caido(nick),
     _ => null,
 };
 api.Controle = async contexto =>
@@ -24,7 +26,7 @@ api.Controle = async contexto =>
             api.Achar(Nick.Ler(valor["nick"])!)!.Jogar(DateTimeOffset.UtcNow);
             break;
         case "/controle/fora":
-            api.ForaDoAr = valor["sim"] == "1";
+            api.Achar(Nick.Ler(valor["nick"])!)!.ForaDoAr = valor["sim"] == "1";
             break;
         default:
             return false;
@@ -36,3 +38,10 @@ api.Controle = async contexto =>
 
 Console.WriteLine($"HenrikDev de mentira em {api.Endereco}. Chave: {HenrikDeMentira.Chave}");
 await api.Esperar();
+
+JogadorDeMentira Caido(Nick nick)
+{
+    var jogador = api.Criar(nick.PorExtenso, 12);
+    jogador.ForaDoAr = true;
+    return jogador;
+}
