@@ -15,10 +15,56 @@ agente.
 O que resiste vira um relatório: até três pontos a consertar, com treino e meta, até quatro a manter, os números
 principais, o HS% por arma e as vitórias por mapa.
 
-## Rodar
+## Rodar o site
 
-Precisa do [SDK do .NET 10](https://dotnet.microsoft.com/download) e de uma pasta com partidas em JSON, uma por arquivo,
-no formato v4 da [HenrikDev](https://docs.henrikdev.xyz).
+Precisa do [SDK do .NET 10](https://dotnet.microsoft.com/download), do [Node 24](https://nodejs.org) e de uma chave
+grátis da [HenrikDev](https://docs.henrikdev.xyz), de onde vêm as partidas.
+
+```bash
+cp .env.example .env   # e escreva a chave em HENRIK_API_KEY
+dotnet run -c Release --project src/Retake.Api
+```
+
+O comando constrói as telas quando elas mudaram e abre tudo em <http://localhost:3284>. Escreva um nick: as partidas
+chegam aos poucos, os primeiros números aparecem com 20 e os conselhos com 100. Sem a chave o site abre com a busca
+desligada, e quem já tem relatório continua a vê-lo.
+
+O `.env.example` lista o que dá para mudar: pasta dos dados, porta, proxy, fuso e limites. Variável de ambiente vale mais
+que o `.env`.
+
+Para ver o site sem chave nem jogador de verdade, suba a HenrikDev de mentira e aponte o site para ela, com
+`HENRIK_API_URL=http://localhost:13294` e `HENRIK_API_KEY=chave-de-mentira`. Os nicks que ela conhece estão no começo do
+`Program.cs` dela.
+
+```bash
+dotnet run -c Release --project testes/Retake.DeMentira
+```
+
+### O que fica guardado
+
+Tudo fica em `dados/`, sem banco: uma pasta por jogador, com nome que não diz quem ele é. Dentro dela, as partidas
+comprimidas, o último relatório e a meta de cada navegador. Nick, tag, id e IP não vão para o log, e o nick não aparece em
+endereço nenhum. "Apagar meus dados" tira as partidas, o relatório e a meta daquele navegador; a meta de outro navegador
+fica, porque é dele. Quem passa 30 dias sem voltar sai do disco.
+
+### Como a busca funciona
+
+- **Uma fila para todos.** A chave grátis dá 30 consultas por minuto, e uma página de partidas pode gastar mais de uma.
+  Quem manda é o que a API diz que ainda sobra. Na fila cada jogador faz uma página por vez, então quem voltou por uma
+  partida nova não espera as 200 de outro.
+- **Até 200 ranked.** Só ranked: trazer os outros modos dobraria as consultas. O efeito é que a primeira ranked depois de
+  um DM ou de uma unrated conta como primeira da sessão.
+- **Continua de onde parou** depois de reiniciar, e quem volta baixa só o que há de novo.
+- **A análise roda à parte**, uma por vez, sem segurar a busca nem as respostas. Com 200 partidas e um processador, leva
+  uns 9 segundos e o processo chega a 250 MB.
+- **O site é aberto, sem senha.** Os limites por IP, por jogador, da fila e do disco é que o protegem. Cada recusa diz na
+  tela o que houve e quando tentar de novo.
+
+`GET /saude` responde 200 sem depender da HenrikDev.
+
+## Rodar no terminal
+
+Precisa de uma pasta com partidas em JSON, uma por arquivo, no formato v4 da HenrikDev.
 
 ```bash
 dotnet run -c Release --project src/Retake.Terminal -- <pasta> --conta <conta.json>
@@ -63,15 +109,19 @@ dotnet test
 dotnet format --verify-no-changes
 ```
 
-Os testes usam partidas fabricadas. Dado de jogador de verdade não entra no repositório.
+Os testes usam partidas fabricadas e uma HenrikDev de mentira; nenhum chama a de verdade. Dado de jogador de verdade não
+entra no repositório. Os das telas, e os que abrem o navegador, estão no [README delas](web/README.md).
 
 ## Como funciona
 
 | Projeto | Papel |
 | --- | --- |
 | `Retake.Analise` | domínio e contas, sem rede, disco nem relógio |
-| `Retake.HenrikDev` | traduz o JSON da API para o domínio |
+| `Retake.HenrikDev` | busca as partidas, dentro do limite da API, e traduz o JSON para o domínio |
+| `Retake.Api` | o site: fila de busca, arquivos, limites, API e telas |
 | `Retake.Terminal` | lê uma pasta e imprime o relatório |
+| `Retake.DeMentira` | nos testes, inventa partidas e faz o papel da HenrikDev |
+| `web` | as telas, em React |
 
 - **Saldo** é quanto as kills e a morte do jogador mexeram na chance de o time vencer o round. A chance vem de uma tabela
   por estado (vivos de cada lado e spike plantada), tirada das próprias partidas. Saldo de 0,02 são dois rounds a cada
@@ -81,7 +131,7 @@ Os testes usam partidas fabricadas. Dado de jogador de verdade não entra no rep
 - **O HS% por arma** usa a arma da compra, porque o jogo não diz de que arma saiu cada tiro. O round em que o jogador
   matou com outra sai da conta. A média é a de quem estava no mesmo elo. Contam todos os tiros que acertaram; o Tracker,
   por arma, só conta os dados em quem o jogador matou, e por isso mostra um HS% maior.
-- **O relatório** segue um contrato com as telas, `contrato.ts`. Um teste compara o JSON com ele, campo a campo.
+- **O relatório** segue um contrato com as telas, `web/src/dados/contrato.ts`. Um teste compara o JSON com ele, campo a campo.
 - **As partidas são somadas uma vez só.** `Historico.Analisar(filtro)` refaz valores, réguas e margens com qualquer
   subconjunto delas.
 
