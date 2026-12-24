@@ -33,18 +33,26 @@ internal sealed record EloV4(int? Id, string? Name);
 /// </summary>
 internal sealed record HabilidadesV4(int? Grenade, int? Ability1, int? Ability2);
 
-internal sealed record TimeV4(string? TeamId, bool? Won);
+internal sealed record TimeV4(string? TeamId, bool? Won, PlacarV4? Rounds);
 
+/// <summary>Não conta os rounds entregues por rendição.</summary>
+internal sealed record PlacarV4(int? Won);
+
+/// <summary>O <c>winning_team_role</c> só vem preenchido nas partidas mais novas: nas de até setembro de 2026 é nulo.</summary>
 internal sealed record RoundV4(
     int Id,
     string? Result,
     string? WinningTeam,
     string? WinningTeamRole,
-    EventoV4? Plant,
+    PlantV4? Plant,
     EventoV4? Defuse,
     IReadOnlyList<AtuacaoV4?>? Stats);
 
 internal sealed record EventoV4(long? RoundTimeInMs);
+
+internal sealed record PlantV4(long? RoundTimeInMs, QuemPlantouV4? Player);
+
+internal sealed record QuemPlantouV4(string? Team);
 
 internal sealed record AtuacaoV4(
     ReferenciaV4? Player,

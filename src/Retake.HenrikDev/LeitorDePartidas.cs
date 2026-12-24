@@ -10,6 +10,8 @@ public static class LeitorDePartidas
     private const string Rendicao = "Surrendered";
     private const double UnidadesPorMetro = 100;
 
+    private const int RoundsPorTempo = 12;
+
     /// <summary>Abaixo dele, o "elo" é Unrated ou um número que o jogo não usa.</summary>
     private const int PrimeiroElo = 3;
 
@@ -18,7 +20,9 @@ public static class LeitorDePartidas
     /// </summary>
     private const int DanoDaExplosao = 999;
 
-    /// <exception cref="FormatException">O texto não é JSON ou falta algo sem o qual não há partida.</exception>
+    /// <exception cref="FormatException">
+    /// O texto não é JSON, falta algo sem o qual não há partida ou, na ranked, os rounds lidos não são os do placar.
+    /// </exception>
     public static Partida Ler(Stream json)
     {
         try
@@ -36,6 +40,10 @@ public static class LeitorDePartidas
     {
         var metadados = Exigir(partida.Metadata, "metadata");
         var kills = SemNulos(partida.Kills).ToLookup(k => k.Round);
+        var ranked = metadados.Queue?.Id == FilaRanked;
+        Round[] rounds = [.. SemNulos(partida.Rounds).Select(r => Traduzir(r, kills[r.Id])).OfType<Round>()];
+        if (ranked)
+            Conferir(rounds, partida);
 
         return new Partida
         {
@@ -43,14 +51,35 @@ public static class LeitorDePartidas
             Inicio = metadados.StartedAt ?? throw Falta("metadata.started_at"),
             Duracao = TimeSpan.FromMilliseconds(metadados.GameLengthInMs ?? throw Falta("metadata.game_length_in_ms")),
             Mapa = Exigir(metadados.Map?.Name, "metadata.map.name"),
-            Ranked = metadados.Queue?.Id == FilaRanked,
+            Ranked = ranked,
             Vencedor = TimeDe(SemNulos(partida.Teams).FirstOrDefault(t => t.Won == true)?.TeamId),
             Jogadores =
             [
                 .. SemNulos(Exigir(partida.Players, "players")).Select(Traduzir).OfType<Jogador>().DistinctBy(j => j.Id),
             ],
-            Rounds = [.. SemNulos(partida.Rounds).Select(r => Traduzir(r, kills[r.Id])).OfType<Round>()],
+            Rounds = rounds,
         };
+    }
+
+    /// <summary>
+    /// Uma partida que perdeu rounds ainda contaria vitória e derrota, e os números sairiam errados sem ninguém notar. É
+    /// melhor recusá-la. Só na ranked: outros modos não têm esses rounds e servem apenas para achar as sessões.
+    /// </summary>
+    private static void Conferir(Round[] lidos, PartidaV4 partida)
+    {
+        var jogados = SemNulos(partida.Rounds).Count(r => r.Result != Rendicao);
+        if (jogados == 0)
+            throw new FormatException("Nenhum round foi jogado.");
+
+        if (lidos.Length != jogados)
+            throw new FormatException($"Só deu para ler {lidos.Length} dos {jogados} rounds.");
+
+        foreach (var time in SemNulos(partida.Teams))
+        {
+            var ganhos = lidos.Count(r => r.Vencedor == TimeDe(time.TeamId));
+            if (time.Rounds?.Won is { } noPlacar && noPlacar != ganhos)
+                throw new FormatException($"O placar dá {noPlacar} rounds a um time, e a lista de rounds, {ganhos}.");
+        }
     }
 
     private static Jogador? Traduzir(JogadorV4 jogador)
@@ -73,24 +102,38 @@ public static class LeitorDePartidas
     /// </returns>
     private static Round? Traduzir(RoundV4 round, IEnumerable<KillV4> kills)
     {
-        if (round.Result == Rendicao
-            || TimeDe(round.WinningTeam) is not { } vencedor
-            || LadoDe(round.WinningTeamRole) is not { } ladoDoVencedor)
-        {
+        if (round.Result == Rendicao || TimeDe(round.WinningTeam) is not { } vencedor)
             return null;
-        }
 
         return new Round
         {
             Numero = round.Id,
             Vencedor = vencedor,
-            Atacante = ladoDoVencedor == Lado.Ataque ? vencedor : Adversario(vencedor),
+            Atacante = AtacanteDe(round, vencedor),
             PlantEm = InstanteDe(round.Plant?.RoundTimeInMs),
             DefuseEm = InstanteDe(round.Defuse?.RoundTimeInMs),
             Atuacoes = [.. SemNulos(round.Stats).Select(Traduzir).OfType<Atuacao>()],
             Kills = [.. kills.Select(Traduzir).OfType<Kill>()],
         };
     }
+
+    /// <summary>
+    /// O lado que a API diz. Sem ele, o time que plantou, que só pode ser o atacante; sem plant, o número do round.
+    /// </summary>
+    private static Time AtacanteDe(RoundV4 round, Time vencedor) => LadoDe(round.WinningTeamRole) switch
+    {
+        Lado.Ataque => vencedor,
+        Lado.Defesa => Adversario(vencedor),
+        _ => TimeDe(round.Plant?.Player?.Team) ?? AtacantePeloNumero(round.Id),
+    };
+
+    /// <summary>Red ataca no primeiro tempo e Blue no segundo. Na prorrogação alternam, com Red primeiro.</summary>
+    private static Time AtacantePeloNumero(int numero) => numero switch
+    {
+        < RoundsPorTempo => Time.Red,
+        < 2 * RoundsPorTempo => Time.Blue,
+        _ => numero % 2 == 0 ? Time.Red : Time.Blue,
+    };
 
     private static Atuacao? Traduzir(AtuacaoV4 atuacao)
     {
