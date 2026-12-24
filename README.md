@@ -14,8 +14,9 @@ réguas, com margem de erro:
 Uma régua só engana. Usar menos habilidades que os outros parece defeito até a comparação ser com quem joga o mesmo
 agente.
 
-O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, os números
-principais, o HS% por arma e as vitórias por mapa.
+O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, a arma com que você ganha
+mais duelos, o HS% por arma, as vitórias por mapa e os números principais. Cada número se explica ali mesmo, com um
+exemplo feito do seu.
 
 ## Rodar o site
 
@@ -45,8 +46,8 @@ dotnet run -c Release --project testes/Retake.DeMentira
 ### O que fica guardado
 
 Tudo fica em `dados/`, sem banco: uma pasta por jogador, com nome que não diz quem ele é. Dentro dela, as partidas
-comprimidas e o último relatório. Nick, tag, id e IP não vão para o log, e o nick não aparece em
-endereço nenhum. "Apagar meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco.
+comprimidas e o último relatório. Nick, tag, id e IP não vão para o log, e o nick não aparece em endereço nenhum. "Apagar
+meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco.
 
 ### Como a busca funciona
 
@@ -112,14 +113,30 @@ em 100. A partida cujos rounds não batem com o placar fica de fora, com aviso.
    outras pausas e a mesma faixa de horário. O que cai não aparece no relatório.
 4. **Certeza.** Alta só para o que resistiu a tudo. Média quando alguma tentativa não fechou, com chance de sorte de até
    10%. Acima disso, sobra no máximo um "fique de olho".
-5. **Ordem.** Rounds perdidos a cada dez partidas, pesados pela certeza. Pontos que contam a mesma história viram um só, o da
-   causa provável; se ela explica menos da metade do custo, vale o que custa mais. Também viram um os dois lados do mesmo
-   achado: quem só joga com dois agentes não ouve "escolha um" e "largue o outro".
+5. **Ordem.** Rounds perdidos a cada dez partidas, pesados pela certeza. Pontos que contam a mesma história viram um só, o
+   da causa provável; se ela explica menos da metade do custo, vale o que custa mais. Também viram um os dois lados do
+   mesmo achado: quem só joga com dois agentes não ouve "escolha um" e "largue o outro".
 
 "Nada a consertar" é uma resposta. Em partidas inventadas sem defeito nenhum, conselho de certeza alta aparece em menos
 de 5% dos históricos; com um defeito plantado, ele vai para o primeiro lugar. Os testes conferem as duas coisas.
 
 A causa é sempre um palpite: os números mostram onde se perde, não por quê.
+
+### Vandal ou Phantom?
+
+Um duelo é uma kill com a arma ou uma morte com ela na mão, contra quem estava de arma forte. A arma na mão é a que o
+jogador comprou; o round em que ele matou com outra não entra. O relatório só manda jogar de uma das duas quando a margem
+da diferença não passa pelo zero. Se passa, a resposta é "tanto faz". Nada disso entra na ordem do que consertar.
+
+A taxa de uma arma só aparece com 100 duelos. O número saiu de uma medição: sorteando pedaços de históricos com mais
+de 500 duelos, em 95% das vezes a taxa do pedaço fica a esta distância da taxa do histórico inteiro.
+
+| Duelos | 30 | 50 | 75 | **100** | 150 | 200 | 300 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Erro, em pontos | 16,0 | 12,7 | 10,6 | **9,1** | 7,6 | 6,6 | 5,4 |
+
+Com 100 o erro cai abaixo de dez pontos. Pedir 200 tiraria só mais dois pontos e meio, e esconderia a arma de quem joga
+pouco com ela.
 
 ## Testar
 
@@ -143,8 +160,8 @@ entra no repositório. Os das telas, e os que abrem o navegador, estão no [READ
 | `web` | as telas, em React |
 
 - **Saldo** é quanto as kills e a morte do jogador mexeram na chance de o time vencer o round. A chance vem de uma tabela
-  por estado (vivos de cada lado e spike plantada), tirada das próprias partidas. Nas telas ele sai em
-  rounds a cada dez partidas, com a média de rounds por partida do próprio jogador.
+  por estado (vivos de cada lado e spike plantada), tirada das próprias partidas. Nas telas ele sai em rounds a cada dez
+  partidas, com a média de rounds por partida do próprio jogador.
 - **A margem de 95%** sorteia partidas inteiras, porque os rounds da mesma partida não são independentes. A semente é
   fixa: a mesma entrada dá sempre a mesma saída.
 - **O HS% por arma** conta como o Tracker: dos tiros que acertaram quem o jogador matou com a arma, quantos foram na
