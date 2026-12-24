@@ -16,5 +16,6 @@
 **/bin
 **/obj
 **/.env*
+src/*/dados
 **/*.teste.ts
 **/*.teste.tsx

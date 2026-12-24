@@ -3,7 +3,9 @@
 // Uso, na raiz: dotnet build testes/Retake.DeMentira -c Release && docker build -t retake . && node testes/imagem.mjs retake
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
 
 const IMAGEM = process.argv[2] ?? 'retake';
@@ -15,6 +17,16 @@ const MEMORIA_MB = 384;
 const FOLGA = 0.3;
 const CONTAS = ['Exemplo Um#0001', 'Exemplo Dois#0002'];
 const CHAVE = 'chave-de-mentira';
+
+// Tudo o que pode haver ao lado do programa. O que é novo e legítimo entra aqui: a imagem é pública, e publicar não tem volta.
+const PERMITIDOS = [
+  /^app\/Retake\.(Api|Analise|HenrikDev)\.dll$/,
+  /^app\/Retake\.Api(\.(deps|runtimeconfig|staticwebassets\.endpoints)\.json)?$/,
+  /^app\/web\.config$/,
+  /^app\/wwwroot\/(index\.html|icone\.svg)$/,
+  /^app\/wwwroot\/assets\/[\w-]+\.(js|css|woff2)$/,
+  /^app\/wwwroot\/licencas\/OFL-\w+\.txt$/,
+];
 
 const docker = (...args) =>
   execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1e8 }).trim();
@@ -76,11 +88,21 @@ function lerPico() {
 }
 
 function conferirConteudo() {
-  const nome = docker('create', IMAGEM);
-  const lista = execFileSync('sh', ['-c', `docker export ${nome} | tar -t`], { encoding: 'utf8', maxBuffer: 1e8 }).split('\n');
-  docker('rm', nome);
-  const proibidos = lista.filter((a) => /(^|\/)\.env|\.(cs|pdb|map|tsx?|gz)$|DeMentira|Retake\..*\.xml$|dotnet\/sdk\/./.test(a));
-  assert.deepEqual(proibidos, [], 'há arquivo que não devia estar na imagem');
+  const pasta = mkdtempSync(join(tmpdir(), 'retake-imagem-'));
+  let lista;
+  try {
+    docker('create', '--name', SITE, IMAGEM);
+    docker('export', '-o', join(pasta, 'imagem.tar'), SITE);
+    lista = execFileSync('tar', ['-tf', 'imagem.tar'], { cwd: pasta, encoding: 'utf8', maxBuffer: 1e8 }).split(/\r?\n/);
+  } finally {
+    docker('rm', '-f', SITE);
+    rmSync(pasta, { recursive: true, force: true });
+  }
+
+  const nossos = lista.filter((a) => /^(app|data)\/./.test(a) && !a.endsWith('/'));
+  const estranhos = nossos.filter((a) => !PERMITIDOS.some((p) => p.test(a)));
+  const deFora = lista.filter((a) => /(^|\/)\.env|DeMentira|dotnet\/sdk\/./.test(a));
+  assert.deepEqual([...estranhos, ...deFora], [], 'há arquivo que não devia estar na imagem');
   assert.ok(lista.includes('app/wwwroot/index.html'), 'faltam as telas');
   assert.equal(docker('image', 'inspect', '-f', '{{.Config.User}}', IMAGEM), '1000:1000');
 }
@@ -103,6 +125,8 @@ try {
 
   await Promise.all(CONTAS.map((conta, i) => navegadores[i]('/analisar', { conta, autorizo: true })));
   const antes = await acompanhar((p) => baixadas(p) >= 60);
+  // O reinício zera a conta do Linux
+  const picoAntes = lerPico();
   docker('restart', SITE);
   await esperarSaude();
   const depois = await acompanhar(() => true);
@@ -113,7 +137,7 @@ try {
     assert.equal(consulta.relatorio.amostra.partidas, 200);
     assert.ok(consulta.relatorio.consertar.length > 0, 'relatório sem conselho');
   }
-  const pico = lerPico();
+  const pico = Math.max(picoAntes, lerPico());
   console.log(`pico de ${pico} MB, folga de ${Math.round(100 * (1 - pico / MEMORIA_MB))}%`);
   assert.ok(pico <= MEMORIA_MB * (1 - FOLGA), 'a folga de memória passou do limite');
 
