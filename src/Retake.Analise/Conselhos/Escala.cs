@@ -17,11 +17,12 @@ internal static class Escala
         _ => throw new ArgumentOutOfRangeException(nameof(unidade), unidade, "Unidade que as telas não mostram."),
     };
 
-    /// <summary>O do saldo depende de quantos rounds o jogador joga por partida: quem o sabe é <see cref="Banca.Fator"/>.</summary>
+    /// <summary>O do saldo e o por partida dependem de quantos rounds o jogador joga: quem os sabe é a <see cref="Banca"/>.</summary>
     public static double Fator(this UnidadeNaTela unidade) => unidade switch
     {
         UnidadeNaTela.Porcento => 100,
-        UnidadeNaTela.Saldo => throw new ArgumentOutOfRangeException(nameof(unidade), unidade, "O fator do saldo sai da banca."),
+        UnidadeNaTela.Saldo or UnidadeNaTela.PorPartida =>
+            throw new ArgumentOutOfRangeException(nameof(unidade), unidade, "O fator depende de quantos rounds ele joga: sai da banca."),
         _ => 1,
     };
 
@@ -32,7 +33,7 @@ internal static class Escala
     {
         UnidadeNaTela.Porcento => Numero(valor, 1) + "%",
         UnidadeNaTela.Inteiro => Numero(valor, 0),
-        UnidadeNaTela.Saldo => Numero(valor, 1),
+        UnidadeNaTela.Saldo or UnidadeNaTela.PorPartida => Numero(valor, 1),
         _ => Numero(valor, 2),
     };
 
@@ -73,7 +74,7 @@ internal static class Escala
     private static int Casas(UnidadeNaTela unidade) => unidade switch
     {
         UnidadeNaTela.Inteiro => 0,
-        UnidadeNaTela.Saldo or UnidadeNaTela.Porcento => 1,
+        UnidadeNaTela.Saldo or UnidadeNaTela.Porcento or UnidadeNaTela.PorPartida => 1,
         _ => 2,
     };
 }

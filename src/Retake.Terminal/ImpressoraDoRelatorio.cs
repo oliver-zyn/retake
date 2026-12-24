@@ -15,8 +15,13 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
     public void Imprimir(Relatorio relatorio, Corte? corte = null)
     {
         Amostra(relatorio.Amostra);
-        saida.WriteLine();
-        Paragrafo(relatorio.Resumo, "");
+
+        // Com o que consertar, o primeiro ponto já é o resumo
+        if (relatorio.Consertar.Count == 0)
+        {
+            saida.WriteLine();
+            Paragrafo(relatorio.Resumo, "");
+        }
 
         if (relatorio.Fase == Fase.Completo)
             Pontos("CONSERTE PRIMEIRO", relatorio.Consertar, "Nada a consertar.");
@@ -31,8 +36,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         }
 
         Numeros(corte?.Numeros ?? relatorio.Numeros, corte?.NumerosQueFaltam);
-        MelhorArma(corte?.MelhorArma ?? relatorio.MelhorArma);
-        Mira(corte?.Mira ?? relatorio.Mira);
+        Armas(corte?.MelhorArma ?? relatorio.MelhorArma, corte?.Mira ?? relatorio.Mira);
         Mapas(corte?.Mapas ?? relatorio.Mapas);
         Explicacoes([
             .. corte?.Explicacoes ?? [],
@@ -66,7 +70,8 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
     private void Escrever(int ordem, Ponto p)
     {
         saida.WriteLine($"{ordem}. {p.Titulo}{(p.Certeza == Certeza.Baixa ? " (fique de olho)" : "")}");
-        Paragrafo($"{p.Frase} {p.Efeito}");
+        Paragrafo(p.Frase);
+        Paragrafo(p.Efeito);
         Paragrafo(
             $"{(p.Unidade == UnidadeNaTela.Saldo ? "Rounds a cada 10 partidas: " : "")}{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
             + $"A diferença fica entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
@@ -125,45 +130,39 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             Paragrafo($"{e.Nome}: {e.OQueE} {e.Exemplo}", "", "   ");
     }
 
-    private void MelhorArma(MelhorArma escolha)
+    /// <summary>Uma linha por arma: os duelos e, embaixo, o HS% de quem tem.</summary>
+    private void Armas(MelhorArma escolha, Mira mira)
     {
-        Secao("VANDAL OU PHANTOM?");
-        saida.WriteLine(escolha.Titulo + ".");
+        Secao("ARMAS");
+        saida.WriteLine($"Vandal ou Phantom? {escolha.Titulo}.");
         Paragrafo(escolha.Frase, "");
         saida.WriteLine();
         saida.WriteLine($"{"",-16}{"você",8}{"outros",9}");
         foreach (var a in escolha.Armas)
         {
             saida.WriteLine(a.Taxa is { } taxa
-                ? string.Create(Brasil, $"{a.Arma,-16}{taxa,7:N0}%{(a.Outros is { } outros ? $"{outros:N0}%" : "-"),9}  {a.Duelos:N0} duelos")
-                : string.Create(Brasil, $"{a.Arma,-16}  poucos duelos ainda: {a.Duelos:N0}"));
+                ? string.Create(Brasil, $"{a.Arma,-16}{taxa,7:N0}%{(a.Outros is { } outros ? $"{outros:N0}%" : "-"),9}   dos duelos ganhos, em {a.Duelos:N0}")
+                : string.Create(Brasil, $"{a.Arma,-16}{"",17}   poucos duelos ainda: {a.Duelos:N0}"));
+
+            if (mira.Armas.FirstOrDefault(m => m.Arma == a.Arma) is not { } hs)
+                continue;
+
+            saida.WriteLine(
+                $"{"",-16}{Valor(UnidadeNaTela.Porcento, hs.Valor),8}{Valor(UnidadeNaTela.Porcento, hs.Media),9}   de HS%. {hs.Veredito}. "
+                + string.Create(Brasil, $"{hs.Kills:N0} kills."));
+            Paragrafo(hs.Detalhe, new string(' ', 36));
         }
+
+        if (mira.Faltam is not null)
+            Paragrafo(mira.Faltam, "");
 
         saida.WriteLine();
         Paragrafo(escolha.ComoContamos, "");
         if (escolha.Conta is { } conta)
             Paragrafo(conta, "");
-    }
 
-    private void Mira(Mira mira)
-    {
-        Secao("MIRA");
-        saida.WriteLine($"HS% de cada arma. Média de comparação: {mira.Elo}.");
-        if (mira.Armas.Count == 0)
-            saida.WriteLine("Ainda não há kills bastantes com Vandal, Phantom, Guardian ou Sheriff.");
-        else
-            Paragrafo("Dos tiros que acertaram quem você matou com a arma, quantos foram na cabeça.", "");
-
-        foreach (var a in mira.Armas)
-        {
-            saida.WriteLine(
-                $"{a.Arma,-16}{Valor(UnidadeNaTela.Porcento, a.Valor),8}{Valor(UnidadeNaTela.Porcento, a.Media),9}   {a.Veredito}. "
-                + string.Create(Brasil, $"{a.Kills:N0} kills."));
-            Paragrafo(a.Detalhe, new string(' ', 36));
-        }
-
-        if (mira.Faltam is not null)
-            Paragrafo(mira.Faltam, "");
+        if (mira.Armas.Count > 0)
+            Paragrafo(mira.ComoContamos, "");
     }
 
     private void Mapas(Mapas mapas)
@@ -225,7 +224,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         var casas = unidade switch
         {
             UnidadeNaTela.Inteiro => 0,
-            UnidadeNaTela.Saldo or UnidadeNaTela.Porcento => 1,
+            UnidadeNaTela.Saldo or UnidadeNaTela.Porcento or UnidadeNaTela.PorPartida => 1,
             _ => 2,
         };
 

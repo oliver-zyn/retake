@@ -1,14 +1,14 @@
 // Contrato entre o servidor (C#) e as telas (React). JSON em camelCase, datas ISO com fuso, números crus: quem formata
 // (vírgula, sinal, %) é a tela. Quem escreve frase é o servidor. Os testes do servidor leem este arquivo e acusam diferença.
 
-export type Unidade = 'saldo' | 'porcento' | 'porRound' | 'inteiro' | 'razao';
+export type Unidade = 'saldo' | 'porcento' | 'porRound' | 'porPartida' | 'inteiro' | 'razao';
 // saldo: rounds a cada 10 partidas (3.2 na tela vira "+3,2"). porcento: 0 a 100. razao: K/D.
 export type Certeza = 'alta' | 'media' | 'baixa';
 export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 3;
+  versao: 4;
   amostra: Amostra;
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
@@ -97,9 +97,11 @@ export interface Ponto {
   termos: string[];
   /** Palpite sobre a causa, sempre dito como palpite. Só em consertar. */
   causa: { palpite: string; ressalva: string } | null;
-  treino: { titulo: string; frase: string } | null;
+  /** A curta é o principal dele, para caber junto do conselho no celular. */
+  treino: { titulo: string; frase: string; curta: string } | null;
 }
 
+/** Cada barra é uma diferença, nunca a taxa: na tela, leva sinal e não leva "%". */
 export interface Grafico {
   titulo: string;
   legenda: string;
@@ -109,7 +111,7 @@ export interface Grafico {
 
 export interface Numero {
   id: string;
-  nome: string; // ADR, ACS, K/D, KAST, HS%, FB por round, FD por round, Trades feitos
+  nome: string; // ADR, ACS, K/D, KAST, HS%, FB por partida, FD por partida, Trades feitos
   /** O que é, em poucas palavras. */
   significado: string;
   valor: number;
@@ -117,7 +119,7 @@ export interface Numero {
   margemDaDiferenca: Margem;
   maiorEMelhor: boolean;
   sinal: Sinal;
-  /** O sinal em palavras: "Na média", "Ainda não dá para dizer". */
+  /** O sinal em palavras: "Na média", "Acima, sem certeza", "Ainda não dá para dizer". */
   veredito: string;
   /** A margem de erro em uma frase. */
   detalhe: string;
@@ -133,7 +135,7 @@ export interface MelhorArma {
   frase: string;
   /** Nula no empate e com poucos duelos. */
   recomendada: string | null;
-  /** Da mais usada para a menos. Taxas de 0 a 100, nulas com poucos duelos. */
+  /** Da mais usada para a menos, com todas as que têm HS%. Taxas de 0 a 100, nulas com poucos duelos. */
   armas: { arma: string; duelos: number; taxa: number | null; outros: number | null }[];
   /** A diferença entre as duas e a margem dela. Nula com poucos duelos. */
   conta: string | null;
@@ -142,10 +144,11 @@ export interface MelhorArma {
 
 /** HS% só de Vandal, Phantom, Guardian e Sheriff. Sem conselho aqui: quando há, ele vira um Ponto em consertar. */
 export interface Mira {
-  elo: string; // contra quem se compara: "Ascendant 3"
   armas: { arma: string; valor: number; media: number; margemDaDiferenca: Margem; kills: number; sinal: Sinal; veredito: string; detalhe: string }[];
-  /** Nos cortes, as armas que têm taxa em todas as partidas e nestas não. */
+  /** Nos cortes, as armas que têm HS% em todas as partidas e nestas não. */
   faltam: string | null;
+  /** O que o HS% de uma arma conta e com quem é comparado. */
+  comoContamos: string;
 }
 
 /** Só para ler, sem conselho. Do melhor para o pior. */

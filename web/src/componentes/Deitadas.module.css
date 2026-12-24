@@ -35,7 +35,7 @@
 }
 
 .destaque {
-  background: var(--cor-fraco);
+  background: var(--cor-destaque);
 }
 
 [data-usando] .linha:not(.ativa) .barra,

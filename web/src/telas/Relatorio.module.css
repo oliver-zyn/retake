@@ -1,18 +1,8 @@
-.resumo {
-  display: flex;
-  gap: var(--e-7);
-  align-items: end;
-  justify-content: space-between;
-  padding-top: var(--e-6);
-  padding-bottom: var(--e-6);
-}
-
 .amostra {
-  flex: none;
+  padding-top: var(--e-2);
+  padding-bottom: var(--e-4);
   color: var(--cor-texto-2);
   font-size: var(--t-menor);
-  line-height: 1.4;
-  text-align: right;
 }
 
 .ordem {
@@ -44,59 +34,41 @@
   font-weight: 500;
 }
 
-.outros {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--e-8);
+.custo {
+  margin-top: var(--e-2);
+  font-weight: 600;
 }
 
-.outros li {
-  padding: var(--e-5) 0 var(--e-6);
-  border-top: 2px solid var(--cor-contorno);
+.treino {
+  max-width: 34em;
+  margin-top: var(--e-4);
+  padding-top: var(--e-3);
+  border-top: 2px solid var(--cor-sobre-acao);
+  font-weight: 500;
 }
 
-.outros h3 {
-  margin-bottom: var(--e-3);
-}
-
-.pe {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--e-5);
-  margin-top: var(--e-3);
+.treino h3 {
+  margin-bottom: var(--e-1);
 }
 
 @media (max-width: 1000px) {
-  .ordem,
-  .outros {
+  .ordem {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .resumo {
-    flex-direction: column;
-    gap: var(--e-3);
-    align-items: start;
-  }
-
-  .amostra {
-    text-align: left;
   }
 }
 
+/* No celular, o título, o custo e o treino têm de caber juntos na primeira tela. */
 @media (max-width: 620px) {
-  .resumo {
-    gap: var(--e-2);
+  .ordem {
     padding-top: var(--e-4);
-    padding-bottom: var(--e-4);
   }
 
-  .resumo :global(.lead) {
+  .ordem :global(.lead) {
     font-size: 1.125rem;
   }
 
-  .ordem {
-    padding-top: var(--e-5);
+  .treino {
+    margin-top: var(--e-3);
   }
 
   .ordem :global(.acoes) {

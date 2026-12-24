@@ -1,5 +1,5 @@
-import type { Grafico as Dados } from '../dados';
-import { margemDoValor, partidas, valor } from '../formato';
+import type { Grafico as Dados, Sinal } from '../dados';
+import { diferenca, margemDaDiferenca, partidas } from '../formato';
 import { Colunas } from './Colunas';
 import { Deitadas } from './Deitadas';
 import { VerTabela } from './Tabela';
@@ -9,6 +9,8 @@ interface Props {
   grafico: Dados;
   /** resumo: só as barras. prova: com a margem, as partidas e a tabela. */
   modo: 'resumo' | 'prova';
+  /** O do ponto: dá a cor da barra em destaque. */
+  sinal: Sinal;
   sobreVermelho?: boolean;
 }
 
@@ -18,17 +20,17 @@ const maiorPalavra = (texto: string) => Math.max(...texto.split(/\s+/).map(p => 
 const cabeEmPe = (barras: Dados['barras']) =>
   barras.length <= 4 && barras.every(b => b.rotulo.length <= 24 && maiorPalavra(b.rotulo) <= 9);
 
-export function Grafico({ grafico, modo, sobreVermelho = false }: Props) {
+export function Grafico({ grafico, modo, sinal, sobreVermelho = false }: Props) {
   const { titulo, legenda, unidade, barras } = grafico;
 
   const Forma = cabeEmPe(barras) ? Colunas : Deitadas;
   const textos = barras.map(b => ({
-    titulo: valor(b.valor, unidade),
-    linhas: [b.rotulo, partidas(b.partidas), `margem ${margemDoValor(b.margem, unidade)}`],
+    titulo: diferenca(b.valor, unidade),
+    linhas: [b.rotulo, partidas(b.partidas), `margem ${margemDaDiferenca(b.margem, unidade)}`],
   }));
 
   return (
-    <figure className={`${estilo.grafico} ${sobreVermelho ? estilo.sobreVermelho : ''}`}>
+    <figure className={`${estilo.grafico} ${sobreVermelho ? estilo.sobreVermelho : (estilo[sinal] ?? '')}`}>
       <figcaption>
         <b>{titulo}</b>
         <span>
@@ -39,10 +41,10 @@ export function Grafico({ grafico, modo, sobreVermelho = false }: Props) {
       <Forma rotulo={titulo} barras={barras} textos={textos} unidade={unidade} prova={modo === 'prova'} />
       {modo === 'prova' && (
         <VerTabela
-          colunas={['', 'Valor', 'Margem de erro', 'Partidas']}
+          colunas={['', 'Diferença', 'Margem de erro', 'Partidas']}
           linhas={barras.map(b => ({
             id: b.rotulo,
-            celulas: [b.rotulo, valor(b.valor, unidade), margemDoValor(b.margem, unidade), String(b.partidas)],
+            celulas: [b.rotulo, diferenca(b.valor, unidade), margemDaDiferenca(b.margem, unidade), String(b.partidas)],
           }))}
         />
       )}

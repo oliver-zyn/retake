@@ -75,10 +75,10 @@ internal static class Resumos
         var elo = elos.Menor == elos.Maior ? elos.Menor : $"{elos.Menor} a {elos.Maior}";
         string[] semElo = [.. armas.Where(a => a.Avaliacao.Regua != Regua.MesmoElo).Select(a => a.Arma)];
 
+        var media = semElo.Length == armas.Length ? "os outros nove da partida"
+            : semElo.Length == 0 ? elo
+            : $"{elo} ({string.Join(" e ", semElo)}: os outros nove da partida)";
         return new Mira(
-            semElo.Length == armas.Length ? "os outros nove da partida"
-                : semElo.Length == 0 ? elo
-                : $"{elo} ({string.Join(" e ", semElo)}: os outros nove da partida)",
             [
                 .. armas.Select(a => new MiraDaArma(
                     a.Arma,
@@ -87,10 +87,14 @@ internal static class Resumos
                     a.Avaliacao.MargemNaTela,
                     (int)historico.SerieDe(Metricas.KillsComArma[a.Arma], Recorte.Geral)!.Jogador.Sum(r => r.Soma),
                     a.Avaliacao.Sinal,
-                    Vereditos.De(a.Avaliacao.Sinal),
+                    Vereditos.De(a.Avaliacao.Sinal, a.Avaliacao.Margem),
                     Vereditos.Detalhe(a.Avaliacao.Sinal, a.Avaliacao.MargemNaTela, a.Avaliacao.Unidade))),
             ],
-            null);
+            null)
+        {
+            ComoContamos = "HS% de cada arma, como no Tracker: dos tiros que acertaram quem você matou com ela, quantos foram na "
+                + $"cabeça. Média de comparação: {media}.",
+        };
     }
 
     public static Mapas DosMapas(Historico historico)

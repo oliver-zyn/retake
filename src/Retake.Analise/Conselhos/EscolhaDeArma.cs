@@ -9,13 +9,15 @@ internal static class EscolhaDeArma
     /// <summary>Com cem duelos, a taxa fica a menos de dez pontos da verdadeira em 95% das vezes. Está medido no README.</summary>
     public const int MinimoDeDuelos = 100;
 
-    public static MelhorArma Montar(Banca banca)
+    /// <param name="banca">De onde saem os duelos.</param>
+    /// <param name="mira">Quem tem HS% entra na lista também com poucos duelos: cada arma aparece uma vez só, com tudo dela.</param>
+    public static MelhorArma Montar(Banca banca, Mira mira)
     {
         ArmaNoDuelo[] armas =
         [
             .. Armas.DeDuelo
                 .Select(arma => Medir(banca, arma))
-                .Where(a => a.Taxa is not null || a.Arma is Armas.Vandal or Armas.Phantom)
+                .Where(a => a.Taxa is not null || a.Arma is Armas.Vandal or Armas.Phantom || mira.Armas.Any(m => m.Arma == a.Arma))
                 .OrderByDescending(a => a.Duelos),
         ];
 

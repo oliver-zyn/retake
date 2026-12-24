@@ -1,4 +1,4 @@
-import { partidas, valor } from '../formato';
+import { diferenca, partidas } from '../formato';
 import { escala, type PropsDaForma } from './escala';
 import { useMarcas } from './useMarcas';
 import estilo from './Colunas.module.css';
@@ -28,7 +28,7 @@ export function Colunas({ rotulo, barras, textos, unidade, prova }: PropsDaForma
                 <i className={estilo.haste} style={{ bottom: `${haste.inicio}%`, height: `${haste.tamanho}%` }} />
               )}
               <span className={estilo.valor} style={{ bottom: `calc(${topo}% + 8px)` }}>
-                {valor(b.valor, unidade)}
+                {diferenca(b.valor, unidade)}
               </span>
             </div>
           );

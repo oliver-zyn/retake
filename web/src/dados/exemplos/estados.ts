@@ -1,6 +1,6 @@
 // Só no desenvolvimento: cada estado que a tela pode ter, aberto por ?estado=nome.
 import type { Atualizacao, Consulta, Painel, Ponto, Relatorio } from '../contrato';
-import { completo, manter, parcial, poucas, primeiraDaSessao, semDefeito } from './relatorio';
+import { agenteYoru, completo, manter, parcial, poucas, primeiraDaSessao, semDefeito } from './relatorio';
 
 const haHoras = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString();
 
@@ -40,7 +40,7 @@ const CHAVES_DE_TEXTO = new Set([
   'resultado',
   'palpite',
   'ressalva',
-  'elo',
+  'curta',
   'significado',
   'veredito',
   'detalhe',
@@ -81,9 +81,24 @@ const vazio: Relatorio = {
   manter: [],
   numeros: [],
   melhorArma: poucas.melhorArma,
-  mira: { elo: 'Platinum 3', armas: [], faltam: null },
+  mira: { ...poucas.mira, armas: [] },
   mapas: { lista: [], melhor: null, pior: null, faltam: null },
   filtro: { ...completo.filtro, cortes: [] },
+};
+
+/** O conselho que mais ocupa a primeira tela, com os textos que a análise escreve. */
+export const duelosNaDefesa: Ponto = {
+  ...primeiraDaSessao,
+  id: 'fb-defesa',
+  titulo: 'Na defesa, pegue o primeiro duelo',
+  frase: 'Você faz a FB em 43,2% dos rounds de defesa. Quem joga com os mesmos agentes, em 50,6%.',
+  efeito: 'Custa cerca de 11 rounds a cada 10 partidas.',
+  treino: {
+    titulo: '15 minutos de DM procurando o duelo',
+    frase:
+      'Não segure ângulo: ande até o próximo inimigo, pare e atire primeiro. Conte só as kills em que você viu antes.',
+    curta: 'Ande até o inimigo, pare e atire primeiro.',
+  },
 };
 
 const ESTADOS: Record<string, () => Painel | Promise<never>> = {
@@ -94,6 +109,16 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   relatorio: () => pronta(completo),
   'relatorio-longo': () => pronta(comTextoLongo(completo)),
   'relatorio-vazio': () => pronta(vazio),
+  'relatorio-maior-conselho': () => pronta({ ...completo, consertar: [duelosNaDefesa] }),
+  'fortes-com-grafico': () =>
+    pronta({
+      ...completo,
+      consertar: [],
+      manter: [
+        { ...primeiraDaSessao, id: 'em-pe', sinal: 'forte' },
+        { ...agenteYoru, id: 'deitado', sinal: 'forte' },
+      ],
+    }),
   'relatorio-so-de-olho': () => pronta({ ...completo, consertar: completo.consertar.slice(2) }),
   poucas: () => pronta(poucas),
   'menos-de-20': () => ({ consulta: { situacao: 'semRelatorio', partidas: 11, atualizacao: emDia } }),

@@ -27,7 +27,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
 
       <section className={`dentro ${estilo.bloco}`} aria-label="A prova">
         <div className={grafico ? estilo.provas : ''}>
-          {grafico && <Grafico grafico={grafico} modo="prova" />}
+          {grafico && <Grafico grafico={grafico} modo="prova" sinal={ponto.sinal} />}
           <ul className={estilo.fatos}>
             {!grafico && (
               <Fato

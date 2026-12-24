@@ -22,16 +22,22 @@ internal static class Apoios
             UnidadeNaTela.Porcento);
     }
 
-    public static Apoio? KillsAMais(Banca banca, Avaliacao achado) =>
-        banca.Comparar(Metricas.Kills, achado.Candidato.Recorte, achado.Regua) is { } kills && MesmoLado(achado, kills.Diferenca)
-            ? new Apoio(
-                "Kills por round acima da média dos outros nove." + RessalvaDe(kills),
-                kills.Jogador,
-                kills.Referencia,
-                achado.RotuloDoValor,
-                achado.RotuloDaReferencia,
-                UnidadeNaTela.PorRound)
-            : null;
+    /// <summary>Por partida: por round, a diferença seria de centésimos.</summary>
+    public static Apoio? KillsAMais(Banca banca, Avaliacao achado)
+    {
+        if (banca.Comparar(Metricas.Kills, achado.Candidato.Recorte, achado.Regua) is not { } kills || !MesmoLado(achado, kills.Diferenca))
+            return null;
+
+        var (dele, resto) = (kills.Jogador * banca.Custos.RoundsPorPartida, kills.Referencia * banca.Custos.RoundsPorPartida);
+        var abaixo = Math.Min(UnidadeNaTela.PorPartida.Arredondar(dele), UnidadeNaTela.PorPartida.Arredondar(resto)) < 0;
+        return new Apoio(
+            $"Kills por partida acima da média dos outros nove{(abaixo ? "; com o sinal de menos, abaixo" : "")}." + RessalvaDe(kills),
+            dele,
+            resto,
+            achado.RotuloDoValor,
+            achado.RotuloDaReferencia,
+            UnidadeNaTela.PorPartida);
+    }
 
     /// <summary>Um candidato da mesma história, que por isso não vira outro ponto.</summary>
     public static Apoio DaMesmaHistoria(Avaliacao outro) => new(

@@ -9,14 +9,25 @@ it('os mapas somam as partidas e as vitórias da amostra', () => {
   expect(poucas.mapas.lista.reduce((s, m) => s + m.vitorias + m.derrotas, 0)).toBe(poucas.amostra.partidas);
 });
 
-it('o sinal de cada número combina com a margem dele', () => {
-  for (const { numeros, mira } of [completo, parcial, poucas]) {
-    for (const {
-      sinal,
-      margemDaDiferenca: [menor, maior],
-    } of [...numeros, ...mira.armas]) {
-      expect(sinal === 'incerto' || sinal === 'igual').toBe(menor <= 0 && maior >= 0);
+it('o sinal e o veredito de cada número combinam com a margem dele', () => {
+  const relatorios = [completo, parcial, poucas];
+  for (const { numeros, mira } of [...relatorios, ...relatorios.flatMap(r => r.filtro.cortes)]) {
+    const medidas = [...numeros, ...mira.armas.map(a => ({ ...a, outros: a.media }))];
+    for (const { sinal, veredito, outros, margemDaDiferenca } of medidas) {
+      const [menor, maior] = margemDaDiferenca;
+      const passaPeloZero = menor <= 0 && maior >= 0;
+      if (sinal === 'forte' || sinal === 'fraco') expect(passaPeloZero).toBe(false);
+      if (sinal === 'igual') expect((maior - menor) / 2).toBeLessThanOrEqual(0.15 * outros);
+      expect(['Na média', 'Ainda não dá para dizer'].includes(veredito)).toBe(passaPeloZero);
     }
+  }
+});
+
+it('toda arma com HS% está na lista das armas, uma vez', () => {
+  for (const { melhorArma, mira } of [completo, parcial, poucas, ...completo.filtro.cortes]) {
+    const nomes = melhorArma.armas.map(a => a.arma);
+    expect(new Set(nomes).size).toBe(nomes.length);
+    expect(nomes).toEqual(expect.arrayContaining(mira.armas.map(a => a.arma)));
   }
 });
 

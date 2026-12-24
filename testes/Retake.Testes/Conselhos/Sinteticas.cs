@@ -20,7 +20,7 @@ internal static class Sinteticas
         Metrica = Metricas.Adr,
         Regua = Regua.Partida,
         Peso = _ => 0.01,
-        Fraco = _ => new Conserto("Cause mais dano", "", "o dano", "", new Treino("", "")),
+        Fraco = _ => new Conserto("Cause mais dano", "", "o dano", "", new Treino("", "", "")),
         Forte = _ => new Elogio("Continue causando dano", "", "o dano"),
     };
 

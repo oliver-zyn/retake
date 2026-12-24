@@ -1,4 +1,4 @@
-import { partidas, valor } from '../formato';
+import { diferenca, partidas } from '../formato';
 import { escala, type PropsDaForma } from './escala';
 import { useMarcas } from './useMarcas';
 import estilo from './Deitadas.module.css';
@@ -30,7 +30,7 @@ export function Deitadas({ rotulo, barras, textos, unidade, prova }: PropsDaForm
                 )}
                 <i className={estilo.zero} style={{ left: `${zero}%` }} />
               </span>
-              <span className={estilo.valor}>{valor(b.valor, unidade)}</span>
+              <span className={estilo.valor}>{diferenca(b.valor, unidade)}</span>
             </div>
           );
         })}

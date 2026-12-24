@@ -178,7 +178,8 @@ public class AvaliadorTestes
     }
 
     [Theory]
-    [InlineData(-1.0, 1.0, 0.1, Sinal.Igual)] // no meio da margem
+    [InlineData(-1.0, 1.0, 0.1, Sinal.Igual)] // no meio de uma margem estreita
+    [InlineData(-2.0, 2.0, 0.1, Sinal.Incerto)] // no meio de uma margem larga
     [InlineData(-0.1, 1.9, 0.9, Sinal.Incerto)] // a margem passa do zero por pouco
     [InlineData(0.1, 1.9, 1.0, Sinal.Incerto)] // separou do acaso, mas alguma tentativa derrubou
     public void Sem_certeza_o_sinal_diz_se_e_igual_ou_se_ainda_nao_da_para_saber(double de, double ate, double diferenca, Sinal sinal)
@@ -187,7 +188,7 @@ public class AvaliadorTestes
         {
             Candidato = Adr,
             Regua = Regua.Partida,
-            Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(de, ate)),
+            Comparacao = new Comparacao(10 + diferenca, 10, 1, 1, new Margem(de, ate)),
             Margem = new Margem(de, ate),
             Fator = 1,
             Partidas = 100,
@@ -211,6 +212,24 @@ public class AvaliadorTestes
 
         static Apoio? Apoiar(Historico historico) =>
             Apoios.Vitorias(new Banca(historico, TimeZoneInfo.Utc), Avaliar(historico, NaPrimeira));
+    }
+
+    [Theory]
+    [InlineData(1, "Kills por partida acima da média dos outros nove.")]
+    [InlineData(0, "Kills por partida acima da média dos outros nove; com o sinal de menos, abaixo.")]
+    public void Kills_do_apoio_sao_por_partida(int naPrimeira, string frase)
+    {
+        // Todo inimigo mata um por partida, e ele mata mais nas que não abrem a dupla. São onze rounds.
+        var historico = EmDuplas(120, i => i % 2 == 0 ? 80 : 110, (p, i) => p
+            .Rounds(i % 2 == 0 ? naPrimeira : 5, Time.Red, r => r.Kill(10, "eu", "b1"))
+            .Rounds(i % 2 == 0 ? 10 - naPrimeira : 5, Time.Red, r => r.Kill(10, "b1", "r2")));
+
+        var apoio = Apoios.KillsAMais(new Banca(historico, TimeZoneInfo.Utc), Avaliar(historico, NaPrimeira))!;
+
+        // Os outros nove somam as kills que ele não fez
+        Assert.StartsWith(frase, apoio.Frase);
+        Assert.Equal(naPrimeira - (10 - naPrimeira) / 9.0, apoio.Valor, 1e-6);
+        Assert.Equal(5 - 5 / 9.0, apoio.Referencia, 1e-6);
     }
 
     [Fact]

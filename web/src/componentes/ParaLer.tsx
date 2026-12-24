@@ -1,11 +1,10 @@
 import { use, useState } from 'react';
 import type { Relatorio } from '../dados';
 import { lerUltimas, salvarUltimas } from '../filtro';
+import { Armas } from './Armas';
 import { Explicacoes } from './Explica';
 import { Filtro } from './Filtro';
 import { Mapas } from './Mapas';
-import { MelhorArma } from './MelhorArma';
-import { Mira } from './Mira';
 import { Numeros } from './Numeros';
 
 /** O que vem depois dos conselhos, igual em toda tela com relatório. O filtro vale só daqui para baixo. */
@@ -33,8 +32,7 @@ export function ParaLer({ relatorio, nota = '' }: { relatorio: Relatorio; nota?:
           faltam={corte?.numerosQueFaltam ?? null}
         />
       </Explicacoes>
-      <MelhorArma escolha={melhorArma} nota={quais} />
-      <Mira mira={mira} nota={quais} />
+      <Armas escolha={melhorArma} mira={mira} nota={quais} />
       <Mapas mapas={mapas} nota={quais} />
     </>
   );

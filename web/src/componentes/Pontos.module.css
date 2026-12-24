@@ -1,0 +1,36 @@
+.pontos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--e-8);
+}
+
+.pontos li {
+  padding: var(--e-4) 0 var(--e-5);
+  border-top: 2px solid var(--cor-contorno);
+}
+
+.pontos h3 {
+  margin-bottom: var(--e-2);
+}
+
+.pontos p {
+  max-width: 62ch;
+}
+
+.custo {
+  margin-top: var(--e-1);
+  font-weight: 600;
+}
+
+.pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--e-5);
+}
+
+@media (max-width: 1000px) {
+  .pontos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

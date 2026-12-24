@@ -41,7 +41,8 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
             </Titulo>
             <p className="lead respiro">
               Baixamos {baixadas} de até {limite}. Conselho com menos de {PARA_CONSELHO} partidas seria chute.{' '}
-              {faltam > 0 ? `Faltam ${tempo(faltam)}; para` : 'Para'} as {limite}, {tempo(limite - baixadas)}.
+              {faltam > 0 ? `Faltam ${tempo(faltam)}; para` : 'Para'} as {limite}, {tempo(limite - baixadas)}. Pode
+              fechar a página: a busca continua e o relatório fica salvo.
             </p>
           </div>
         </div>
@@ -55,8 +56,7 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
             </li>
           ))}
         </ul>
-        <p className="apoio respiro">Pode fechar a página: a busca continua e o relatório fica salvo.</p>
-        <p className="apoio" role="status">
+        <p className="apoio respiro" role="status">
           {semResposta && 'O Retake não respondeu agora. Tentamos de novo em alguns segundos.'}
         </p>
         {parcial?.fase === 'completo' && (

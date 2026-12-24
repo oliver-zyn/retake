@@ -61,6 +61,23 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void A_margem_escrita_esta_na_unidade_do_numero()
+    {
+        Assert.All(Frio.Numeros, n =>
+        {
+            var margem = System.Text.RegularExpressions.Regex.Match(n.Detalhe, @"entre (\S+) e ([^\s:]*\d)");
+            Assert.Equal((Escrita(n, n.MargemDaDiferenca.De), Escrita(n, n.MargemDaDiferenca.Ate)), (margem.Groups[1].Value, margem.Groups[2].Value));
+            Assert.InRange(n.Valor - n.Outros, n.MargemDaDiferenca.De, n.MargemDaDiferenca.Ate);
+        });
+
+        static string Escrita(Numero n, double ponta)
+        {
+            var texto = n.Unidade.Escrever(ponta).TrimEnd('%');
+            return n.Unidade.Arredondar(ponta) > 0 ? "+" + texto : texto;
+        }
+    }
+
+    [Fact]
     public void Nada_a_consertar_e_uma_resposta()
     {
         var relatorio = Relatar(PorDia(100, _ => 100));
@@ -80,7 +97,9 @@ public class ConselheiroTestes
         Assert.Equal(4, ponto.Grafico!.Barras.Count);
         Assert.Equal([true, false, false, false], ponto.Grafico.Barras.Select(b => b.Destaque));
         Assert.Equal(ponto.Valor, ponto.Grafico.Barras[0].Valor, 9);
-        Assert.StartsWith("É palpite", ponto.Causa!.Ressalva);
+        Assert.NotEmpty(ponto.Causa!.Palpite);
+        Assert.StartsWith("As partidas mostram a queda, não o motivo.", ponto.Causa.Ressalva);
+        Assert.DoesNotContain("palpite", ponto.Causa.Ressalva);
         Assert.NotNull(ponto.Treino);
         Assert.Null(ponto.PorQueNaoMais);
     }
@@ -470,6 +489,38 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Todo_treino_tem_o_principal_numa_frase_curta()
+    {
+        var treinos = Candidatos.Para(PorDia(40, _ => 100, (p, i) => p.Agente("eu", i % 2 == 0 ? "Jett" : "KAY/O")))
+            .Where(c => c.Fraco is not null)
+            .Select(c => c.Fraco!(AlgunsFatos).Treino)
+            .ToArray();
+
+        Assert.NotEmpty(treinos);
+        Assert.All(treinos, t => Assert.InRange(t.Curta.Length, 15, 75));
+        Assert.All(treinos, t => Assert.True(t.Curta.Length < t.Frase.Length, t.Curta));
+        Assert.All(treinos, t => Assert.EndsWith(".", t.Curta));
+    }
+
+    [Fact]
+    public void Agentes_vao_do_maior_saldo_para_o_menor()
+    {
+        // Quem mata primeiro ganha o round. Morre com a Jett, mata com a Sage e só assiste com o Omen
+        var historico = PorDia(200, _ => 100, (p, i) => ComAgentes(p, i) switch
+        {
+            var jett when i % 5 < 2 => jett.Round(Time.Blue, r => r.Kill(10, "b1", "eu")),
+            var sage when i % 5 < 4 => sage.Round(Time.Red, r => r.Kill(10, "eu", "b1")),
+            var omen => omen.Round(Time.Red, r => r.Kill(10, "r2", "b1")),
+        });
+
+        var jett = Candidatos.Para(historico).Single(c => c.Nome == "Saldo com Jett");
+        var grafico = jett.Grafico(new Banca(historico, TimeZoneInfo.Utc), jett)!;
+
+        Assert.Equal(["Sage", "Omen", "Jett"], grafico.Barras.Select(b => b.Rotulo));
+        Assert.Equal(["Jett"], grafico.Barras.Where(b => b.Destaque).Select(b => b.Rotulo));
+    }
+
+    [Fact]
     public void Conselho_de_duelo_nao_culpa_a_mira()
     {
         // Quem perde de perto pode ter HS% acima do elo: o relatório não pode dizer as duas coisas
@@ -540,8 +591,8 @@ public class ConselheiroTestes
         var semElo = Relatar(PorDia(20, _ => 100, (p, _) => ComVandal(p)));
         var comElo = Relatar(PorDia(20, _ => 100, (p, _) => ComVandal(p.Elo("eu", 20).Elo("b1", 20).Elo("b2", 21))));
 
-        Assert.Equal("os outros nove da partida", semElo.Mira.Elo);
-        Assert.Equal("Elo 20", comElo.Mira.Elo);
+        Assert.EndsWith("Média de comparação: os outros nove da partida.", semElo.Mira.ComoContamos);
+        Assert.EndsWith("Média de comparação: Elo 20.", comElo.Mira.ComoContamos);
         Assert.Equal((50, 25, 20), (comElo.Mira.Armas[0].Valor, comElo.Mira.Armas[0].Media, comElo.Mira.Armas[0].Kills));
 
         static PartidaFabricada ComVandal(PartidaFabricada p) => p.Round(Time.Red, r => r
@@ -553,9 +604,9 @@ public class ConselheiroTestes
     [Fact]
     public void Numeros_saem_todos_na_unidade_da_tela()
     {
-        Assert.Equal(["ADR", "ACS", "K/D", "KAST", "HS%", "FB por round", "FD por round", "Trades feitos"], Frio.Numeros.Select(n => n.Nome));
+        Assert.Equal(["ADR", "ACS", "K/D", "KAST", "HS%", "FB por partida", "FD por partida", "Trades feitos"], Frio.Numeros.Select(n => n.Nome));
         Assert.InRange(Frio.Numeros.Single(n => n.Id == "kast").Valor, 40, 100);
-        Assert.InRange(Frio.Numeros.Single(n => n.Id == "fb").Valor, 0.02, 0.3);
+        Assert.InRange(Frio.Numeros.Single(n => n.Id == "fb").Valor, 0.4, 6);
         Assert.False(Frio.Numeros.Single(n => n.Id == "fd").MaiorEMelhor);
     }
 
@@ -563,10 +614,11 @@ public class ConselheiroTestes
     public void Cada_numero_mede_o_que_o_nome_diz()
     {
         var resultado = Simulador.Historico(1, 200, Relatorios.FrioNaPrimeira).Analisar();
+        var porPartida = (double)Frio.Amostra.Rounds / Frio.Amostra.Partidas;
         var esperados = new (string Id, Metrica Metrica, double Fator)[]
         {
             ("adr", Metricas.Adr, 1), ("acs", Metricas.Acs, 1), ("kd", Metricas.KillsPorMorte, 1), ("kast", Metricas.Kast, 100),
-            ("hs", Metricas.Headshots, 100), ("fb", Metricas.FirstBlood, 1), ("fd", Metricas.FirstDeath, 1), ("trades", Metricas.TradeFeito, 100),
+            ("hs", Metricas.Headshots, 100), ("fb", Metricas.FirstBlood, porPartida), ("fd", Metricas.FirstDeath, porPartida), ("trades", Metricas.TradeFeito, 100),
         };
 
         Assert.Equal(esperados.Select(e => e.Id), Frio.Numeros.Select(n => n.Id));

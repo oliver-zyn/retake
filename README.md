@@ -14,8 +14,8 @@ réguas, com margem de erro:
 Uma régua só engana. Usar menos habilidades que os outros parece defeito até a comparação ser com quem joga o mesmo
 agente.
 
-O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, a arma com que você ganha
-mais duelos, o HS% por arma, as vitórias por mapa e os números principais. Cada número se explica ali mesmo, com um
+O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, os números principais,
+os duelos e o HS% de cada arma e as vitórias por mapa. Cada número se explica ali mesmo, com um
 exemplo feito do seu. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e diz o
 que melhorou ou piorou.
 
@@ -97,7 +97,7 @@ O id nunca é argumento nem aparece na saída.
 | Opção | O que faz |
 | --- | --- |
 | `--json <arquivo>` | grava também o relatório em JSON |
-| `--ultimas 20` | troca os números, a mira e os mapas pelos das últimas 20 partidas (ou 50, ou 100) |
+| `--ultimas 20` | troca os números, as armas e os mapas pelos das últimas 20 partidas (ou 50, ou 100) |
 | `--tabelas` | no lugar do relatório, todas as métricas nas três réguas |
 | `--recortes ADR` | as tabelas, com essa métrica aberta por recorte (`todas` abre todas) |
 
@@ -124,14 +124,29 @@ de 5% dos históricos; com um defeito plantado, ele vai para o primeiro lugar. O
 
 A causa é sempre um palpite: os números mostram onde se perde, não por quê.
 
+### O veredito de cada número
+
+Os números e o HS% de cada arma passam pelas mesmas tentativas dos conselhos, e o veredito nunca contradiz a margem:
+
+| Margem de 95% da diferença | O que o relatório diz |
+| --- | --- |
+| fora do zero, e resistiu às tentativas | acima ou abaixo da média |
+| fora do zero, mas alguma tentativa derrubou | acima ou abaixo, sem certeza |
+| passa pelo zero e é estreita | na média |
+| passa pelo zero e é larga, ou quase sai dele | ainda não dá para dizer |
+
+Estreita é a margem em que cada lado vale até 15% da média. Com mais que isso, uma diferença que se sente jogando ainda
+caberia nela, e "na média" seria chute. Na FD, em que menos é melhor, as palavras são melhor e pior.
+
 ### Vandal ou Phantom?
 
 Um duelo é uma kill com a arma ou uma morte com ela na mão, contra quem estava de arma forte. A arma na mão é a que o
 jogador comprou; o round em que ele matou com outra não entra. O relatório só manda jogar de uma das duas quando a margem
 da diferença não passa pelo zero. Se passa, a resposta é "tanto faz". Nada disso entra na ordem do que consertar.
 
-A taxa de uma arma só aparece com 100 duelos. O número saiu de uma medição: sorteando pedaços de históricos com mais
-de 500 duelos, em 95% das vezes a taxa do pedaço fica, em média, a esta distância da taxa do histórico inteiro.
+A taxa de uma arma só aparece com 100 duelos. Quem tem HS% e menos duelos que isso entra na lista sem a taxa. O número
+saiu de uma medição: sorteando pedaços de históricos com mais de 500 duelos, em 95% das vezes a taxa do pedaço fica, em
+média, a esta distância da taxa do histórico inteiro.
 
 | Duelos | 30 | 50 | 75 | **100** | 150 | 200 | 300 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -149,7 +164,8 @@ se confundem.
   O resultado é o de analisar só aquelas partidas, menos no que depende do histórico inteiro: a tabela de chances de vencer
   o round e a posição da partida na sessão.
 - **"Melhorou" e "piorou"** só aparecem quando a margem de 95% da diferença para todas as partidas não passa pelo zero e
-  há pelo menos dez partidas fora do corte, e se a diferença aparece no número escrito. No resto, "igual ao de sempre". As
+  há pelo menos dez partidas fora do corte, e se a diferença aparece no número escrito, do mesmo lado. A FB e a FD são
+  escritas por partida, mas comparadas por round: partida mais longa não vira piora. No resto, "igual ao de sempre". As
   últimas também estão no total, então as duas contas usam o mesmo sorteio.
 - **Cada número é julgado sozinho.** Em históricos inventados sem mudança nenhuma, uns 6% dos números saem como mudança, por
   acaso. Quando só um muda, o relatório avisa que ainda pode ser acaso.

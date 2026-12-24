@@ -13,6 +13,8 @@ public enum UnidadeNaTela
 
     PorRound,
 
+    PorPartida,
+
     Inteiro,
 
     /// <summary>K/D.</summary>
@@ -54,7 +56,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 3;
+    public int Versao { get; } = 4;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -185,7 +187,10 @@ public sealed record TentativaDeDerrubar(string Teste, string Resultado, bool Re
 
 public sealed record Causa(string Palpite, string Ressalva);
 
-public sealed record Treino(string Titulo, string Frase);
+/// <param name="Titulo">Quanto tempo e o quê.</param>
+/// <param name="Frase">O treino inteiro, para a prova.</param>
+/// <param name="Curta">O principal dele, para caber junto do conselho no celular.</param>
+public sealed record Treino(string Titulo, string Frase, string Curta);
 
 /// <param name="Id">Também o da explicação dele.</param>
 /// <param name="Nome">Como o jogo e os sites de stats o chamam.</param>
@@ -195,7 +200,7 @@ public sealed record Treino(string Titulo, string Frase);
 /// <param name="MargemDaDiferenca">Onde a diferença entre os dois pode estar.</param>
 /// <param name="MaiorEMelhor">Falso para a FD.</param>
 /// <param name="Sinal">O lado, para o desenho.</param>
-/// <param name="Veredito">O lado em palavras: "Na média", "Ainda não dá para dizer".</param>
+/// <param name="Veredito">O lado em palavras: "Na média", "Acima, sem certeza", "Ainda não dá para dizer".</param>
 /// <param name="Detalhe">A margem de erro em uma frase.</param>
 /// <param name="Unidade">Como escrever os números.</param>
 /// <param name="Sempre">O mesmo número em todas as partidas. Só nos cortes.</param>
@@ -228,7 +233,7 @@ public sealed record Explicacao(string Id, string Nome, string OQueE, string Exe
 /// <param name="Titulo">A resposta: "Jogue de Vandal" ou "Tanto faz: escolha a que você gosta".</param>
 /// <param name="Frase">As duas taxas, ou quanto falta para compará-las.</param>
 /// <param name="Recomendada">Nula no empate e com poucos duelos.</param>
-/// <param name="Armas">Da mais usada para a menos. Vandal e Phantom sempre estão.</param>
+/// <param name="Armas">Da mais usada para a menos. Vandal, Phantom e as que têm HS% em <see cref="Mira"/> sempre estão.</param>
 /// <param name="Conta">A diferença entre as duas e a margem dela. Nula com poucos duelos.</param>
 public sealed record MelhorArma(
     string Titulo, string Frase, string? Recomendada, IReadOnlyList<ArmaNoDuelo> Armas, string? Conta)
@@ -244,10 +249,13 @@ public sealed record MelhorArma(
 /// <param name="Outros">O mesmo, dos outros nove com a mesma arma. Nula com poucos duelos.</param>
 public sealed record ArmaNoDuelo(string Arma, int Duelos, double? Taxa, double? Outros);
 
-/// <param name="Elo">Contra quem as armas são comparadas.</param>
 /// <param name="Armas">Só as que ele usou em partidas bastantes para ter margem de erro.</param>
-/// <param name="Faltam">Nos cortes, as armas que têm taxa em todas as partidas e nestas não.</param>
-public sealed record Mira(string Elo, IReadOnlyList<MiraDaArma> Armas, string? Faltam);
+/// <param name="Faltam">Nos cortes, as armas que têm HS% em todas as partidas e nestas não.</param>
+public sealed record Mira(IReadOnlyList<MiraDaArma> Armas, string? Faltam)
+{
+    /// <summary>O que o HS% de uma arma conta e com quem é comparado.</summary>
+    public required string ComoContamos { get; init; }
+}
 
 public sealed record MiraDaArma(
     string Arma,

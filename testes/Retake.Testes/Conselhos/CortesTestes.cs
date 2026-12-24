@@ -33,7 +33,7 @@ public class CortesTestes
         Assert.Equal(
             (soAquelas.MelhorArma.Titulo, soAquelas.MelhorArma.Frase, soAquelas.MelhorArma.Conta),
             (corte.MelhorArma.Titulo, corte.MelhorArma.Frase, corte.MelhorArma.Conta));
-        Assert.Equal(soAquelas.Mira.Elo, corte.Mira.Elo);
+        Assert.Equal(soAquelas.Mira.ComoContamos, corte.Mira.ComoContamos);
         Assert.Equal(soAquelas.Mira.Armas.Select(SemOLado), corte.Mira.Armas.Select(SemOLado));
 
         // O lado da mira desconta quantos pontos foram testados, e os da sessão dependem do histórico inteiro
@@ -54,7 +54,7 @@ public class CortesTestes
             var deTodas = Frio.Numeros.Single(t => t.Id == n.Id).Valor;
             Assert.Equal(deTodas, n.Sempre!.Valor, 1e-9);
             var margem = Regex.Match(n.Sempre.Detalhe, @"entre (\S+) e ([^\s:]*\d)");
-            var folga = n.Unidade is UnidadeNaTela.PorRound or UnidadeNaTela.Razao ? 0.006 : 0.6;
+            var folga = n.Unidade is UnidadeNaTela.PorRound or UnidadeNaTela.Razao ? 0.006 : n.Unidade is UnidadeNaTela.PorPartida ? 0.06 : 0.6;
             Assert.InRange(n.Valor - deTodas, Ler(margem.Groups[1]) - folga, Ler(margem.Groups[2]) + folga);
             Assert.True(Ler(margem.Groups[2]) - Ler(margem.Groups[1]) >= folga, n.Sempre.Detalhe);
             Assert.Equal(n.Unidade == UnidadeNaTela.Porcento, n.Sempre.Detalhe.Contains(" pontos", StringComparison.Ordinal));
@@ -63,10 +63,22 @@ public class CortesTestes
         static double Ler(Group numero) => double.Parse(numero.Value, CultureInfo.GetCultureInfo("pt-BR"));
     }
 
+    [Fact]
+    public void Arma_que_so_tem_hs_em_todas_nao_entra_nas_armas_do_corte()
+    {
+        // Só nas partidas antigas ele mata de Guardian
+        var relatorio = Relatar(PorDia(60, _ => 100, (p, i) => i >= 40 ? p : p
+            .Round(Time.Red, r => r.Arma("eu", "Guardian").Kill(10, "eu", "b1", arma: "Guardian", tiros: (1, 4)))
+            .Round(Time.Red, r => r.Kill(10, "b1", "r2", arma: "Guardian", tiros: (1, 4)))));
+
+        Assert.Contains(relatorio.MelhorArma.Armas, a => a.Arma == "Guardian");
+        Assert.DoesNotContain(CorteDe(relatorio, 20).MelhorArma.Armas, a => a.Arma == "Guardian");
+    }
+
     [Theory]
-    [InlineData(3, 110)]
-    [InlineData(72, 130)]
-    [InlineData(14, 200)]
+    [InlineData(119, 110)]
+    [InlineData(38, 130)]
+    [InlineData(58, 110)]
     public void Mudanca_que_some_no_arredondamento_nao_e_dita(int semente, int partidas)
     {
         var corte = CorteDe(Relatorios.De(semente, partidas), 100);
@@ -75,7 +87,39 @@ public class CortesTestes
         Assert.Equal(fd.Unidade.Escrever(fd.Valor), fd.Unidade.Escrever(fd.Sempre!.Valor));
         Assert.Equal((Sinal.Igual, "Igual ao de sempre"), (fd.Sempre.Sinal, fd.Sempre.Veredito));
         Assert.Equal("A diferença para o de sempre é pequena demais para aparecer no número.", fd.Sempre.Detalhe);
-        Assert.DoesNotContain("FD por round", corte.Resumo);
+        Assert.DoesNotContain("FD por partida", corte.Resumo);
+    }
+
+    [Fact]
+    public void Partida_mais_longa_nao_vira_piora_na_fd()
+    {
+        // Morre primeiro em um de cada dois rounds, e depois em dois de cada dez: por partida, o número sobe
+        var corte = CorteDe(
+            Relatar(PorDia(120, _ => 100, (p, i) => i < 100
+                ? p.Round(Time.Red, r => r.Kill(5, "b1", "eu"))
+                : p.Rounds(2, Time.Red, r => r.Kill(5, "b1", "eu")).Rounds(7, Time.Red, r => r.Kill(5, "b1", "r2")))),
+            20);
+
+        var fd = corte.Numeros.Single(n => n.Id == "fd");
+        Assert.True(fd.Valor > fd.Sempre!.Valor);
+        Assert.Equal((Sinal.Igual, "Igual ao de sempre"), (fd.Sempre.Sinal, fd.Sempre.Veredito));
+        Assert.Equal("O número mudou porque as partidas tiveram outro tamanho. Por round, você não piorou.", fd.Sempre.Detalhe);
+        Assert.DoesNotContain("FD por partida", corte.Resumo);
+    }
+
+    [Fact]
+    public void Partida_mais_longa_nao_vira_melhora_na_fb()
+    {
+        var corte = CorteDe(
+            Relatar(PorDia(120, _ => 100, (p, i) => i < 100
+                ? p.Round(Time.Red, r => r.Kill(5, "eu", "b1"))
+                : p.Rounds(2, Time.Red, r => r.Kill(5, "eu", "b1")).Rounds(7, Time.Red, r => r.Kill(5, "b1", "r2")))),
+            20);
+
+        var fb = corte.Numeros.Single(n => n.Id == "fb");
+        Assert.True(fb.Valor > fb.Sempre!.Valor);
+        Assert.Equal("Igual ao de sempre", fb.Sempre.Veredito);
+        Assert.Equal("O número mudou porque as partidas tiveram outro tamanho. Por round, você não melhorou.", fb.Sempre.Detalhe);
     }
 
     /// <summary>Nestes três históricos, descontar só as armas mudaria o veredito de uma delas.</summary>
@@ -218,7 +262,7 @@ public class CortesTestes
         var fd = corte.Numeros.Single(n => n.Id == "fd");
         Assert.True(fd.Valor < fd.Sempre!.Valor);
         Assert.Equal("Melhorou", fd.Sempre.Veredito);
-        Assert.Contains("FD por round", corte.Resumo);
+        Assert.Contains("FD por partida", corte.Resumo);
     }
 
     [Fact]
@@ -266,7 +310,7 @@ public class CortesTestes
 
         Assert.Contains(relatorio.Mira.Armas, a => a.Arma == "Phantom");
         Assert.Equal(["Vandal"], corte.Mira.Armas.Select(a => a.Arma));
-        Assert.Equal("Sem taxa de Phantom: faltam partidas. São precisas 10 com kill de cada arma.", corte.Mira.Faltam);
+        Assert.Equal("Sem HS% de Phantom: faltam partidas. São precisas 10 com kill de cada arma.", corte.Mira.Faltam);
 
         Assert.All(corte.MelhorArma.Armas, a => Assert.Null(a.Taxa));
         Assert.StartsWith("Com menos de 100 duelos", corte.MelhorArma.Frase);
@@ -319,7 +363,7 @@ public class CortesTestes
         Assert.Null(corte.NumerosQueFaltam);
         Assert.Null(Numeros.QueFaltam(corte.Numeros, relatorio.Numeros));
         Assert.Equal(
-            "Faltam partidas para dizer: FB por round, FD por round e Trades feitos.",
+            "Faltam partidas para dizer: FB por partida, FD por partida e Trades feitos.",
             Numeros.QueFaltam([.. corte.Numeros.Take(5)], relatorio.Numeros));
     }
 
@@ -330,7 +374,7 @@ public class CortesTestes
         Assert.NotEmpty(Frio.Consertar);
         Assert.DoesNotContain(typeof(Corte).GetProperties(), p => p.PropertyType == typeof(IReadOnlyList<Ponto>));
         Assert.Equal(
-            "Vale daqui para baixo: números, armas, mira e mapas. Os conselhos usam sempre todas as suas partidas.", Frio.Filtro.Nota);
+            "Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.", Frio.Filtro.Nota);
         Assert.All(Frio.Numeros, n => Assert.Null(n.Sempre));
     }
 
