@@ -11,7 +11,7 @@ internal static class Sinteticas
 {
     public static readonly DateTimeOffset Inicio = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
-    /// <summary>Um ponto de ADR vale um round a cada cem.</summary>
+    /// <summary>Um ponto de ADR vale 0,01 round em cada round.</summary>
     public static readonly Candidato Adr = new()
     {
         Id = "adr",

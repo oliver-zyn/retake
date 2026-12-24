@@ -31,7 +31,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
 
         saida.WriteLine();
         saida.WriteLine("* diferença que resistiu às tentativas de derrubar. ? parece diferença, mas ainda pode ser acaso.");
-        Paragrafo("Saldo é quanto suas kills e mortes mexeram na chance de o time vencer, em rounds a cada 100.", "");
+        Paragrafo("Saldo é quanto suas kills e mortes mexeram na chance de o time vencer, em rounds a cada 10 partidas.", "");
     }
 
     private void Pontos(string titulo, IReadOnlyList<Ponto> pontos, string seNaoHouver)
@@ -52,12 +52,11 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
     private void Escrever(int ordem, Ponto p)
     {
         saida.WriteLine($"{ordem}. {p.Titulo}{(p.Certeza == Certeza.Baixa ? " (fique de olho)" : "")}");
-        Paragrafo(p.Frase);
+        Paragrafo($"{p.Frase} {p.Efeito}");
         Paragrafo(
             $"{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
             + $"Diferença entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
-            + $"{(p.Unidade == UnidadeNaTela.Porcento ? " pontos" : "")}. "
-            + $"{(p.Sinal == Sinal.Forte ? "Ganho" : "Custo")}: {Valor(UnidadeNaTela.Saldo, p.Custo)} a cada 100 rounds jogados.");
+            + $"{(p.Unidade == UnidadeNaTela.Porcento ? " pontos" : "")}.");
         Paragrafo($"Certeza {Nome(p.Certeza)}. {p.PorQueNaoMais}".TrimEnd());
 
         if (p.Grafico is { } grafico)

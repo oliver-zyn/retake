@@ -18,7 +18,7 @@ public enum Unidade
 
     Metros,
 
-    /// <summary>Chance de vencer o round: 0,02 são dois rounds a cada cem.</summary>
+    /// <summary>Chance de vencer o round, de 0 a 1.</summary>
     ChanceDeRound,
 }
 

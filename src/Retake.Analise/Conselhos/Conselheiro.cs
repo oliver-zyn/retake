@@ -180,6 +180,7 @@ public static class Conselheiro
             Unidade = a.Unidade,
             MargemDaDiferenca = a.MargemNaTela,
             Custo = a.Custo,
+            Efeito = a.Efeito,
             Grafico = a.Candidato.Grafico(banca, a.Candidato),
             Apoio =
             [

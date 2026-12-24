@@ -33,6 +33,14 @@ internal sealed class Banca
             ? Regua.Partida
             : candidato.Regua;
 
+    /// <summary>
+    /// O que leva a métrica para a unidade da tela. O saldo de uma situação, como o pós-plant, já conta quanto ela aparece: um
+    /// round perdido lá é um round perdido.
+    /// </summary>
+    public double Fator(Metrica metrica) => metrica.Unidade.NaTela() is var unidade and not UnidadeNaTela.Saldo
+        ? unidade.Fator()
+        : Custos.RoundsEmDezPartidas * Custos.CasosPorRound(metrica, Recorte.Geral);
+
     /// <summary>Com margem de erro. Nula sem amostra.</summary>
     public Comparacao? Comparar(Metrica metrica, Recorte recorte, Regua regua) =>
         Comparar(_reguas, metrica, recorte, regua);

@@ -58,7 +58,9 @@ function Ordem({ ponto }: { ponto: Ponto }) {
           <Titulo id={id} className={estilo.titulo}>
             {ponto.titulo}
           </Titulo>
-          <p className="lead">{ponto.frase}</p>
+          <p className="lead">
+            {ponto.frase} {ponto.efeito}
+          </p>
           <div className="acoes">
             <LinkBotao tipo="sobreVermelho" href={caminhoDoPonto(ponto.id)}>
               {ponto.treino ? 'Ver a prova e o treino' : 'Ver a prova'}
@@ -78,7 +80,9 @@ function Outro({ ponto }: { ponto: Ponto }) {
       <h3>
         <Marca sinal={ponto.sinal} /> {ponto.titulo}
       </h3>
-      <p>{ponto.frase}</p>
+      <p>
+        {ponto.frase} {ponto.efeito}
+      </p>
       <div className={estilo.pe}>
         <Selo certeza={ponto.certeza} />
         <LinkDaProva ponto={ponto} />

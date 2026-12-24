@@ -15,7 +15,9 @@ export function Ponto({ ponto }: { ponto: Dados }) {
         <VoltarAoRelatorio />
         <Titulo>{ponto.titulo}</Titulo>
         <div className={estilo.frase}>
-          <p className="lead">{ponto.frase}</p>
+          <p className="lead">
+            {ponto.frase} {ponto.efeito}
+          </p>
           <Selo certeza={ponto.certeza} />
         </div>
         {ponto.porQueNaoMais && <p className="apoio respiro">{ponto.porQueNaoMais}</p>}

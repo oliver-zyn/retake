@@ -86,17 +86,50 @@ public class ConselheiroTestes
     }
 
     [Fact]
-    public void Saldo_sai_em_rounds_a_cada_cem_e_o_custo_conta_quanto_a_situacao_aparece()
+    public void Saldo_sai_em_rounds_a_cada_dez_partidas_e_o_custo_conta_quanto_a_situacao_aparece()
     {
         var historico = Simulador.Historico(1, 200, Relatorios.FrioNaPrimeira);
         var saldo = historico.Analisar().Medicao(Metricas.Saldo, Recorte.NaSessao(1))!;
         var ponto = Frio.Consertar[0];
 
-        Assert.Equal(100 * saldo.ContraSiMesmo!.Jogador, ponto.Valor, 9);
-        Assert.Equal(100 * saldo.ContraSiMesmo.Margem!.Value.De, ponto.MargemDaDiferenca.De, 9);
+        var emDezPartidas = 10.0 * Frio.Amostra.Rounds / Frio.Amostra.Partidas;
+        Assert.InRange(emDezPartidas, 130, 260);
+        Assert.Equal(emDezPartidas * saldo.ContraSiMesmo!.Jogador, ponto.Valor, 9);
+        Assert.Equal(emDezPartidas * saldo.ContraSiMesmo.Margem!.Value.De, ponto.MargemDaDiferenca.De, 9);
         Assert.Equal(
             (ponto.Referencia - ponto.Valor) * saldo.Amostra / Frio.Amostra.Rounds, ponto.Custo, 9);
+        Assert.Equal($"Somando todas as suas partidas, custa {Escala.Rounds(ponto.Custo)} a cada 10.", ponto.Efeito);
     }
+
+    [Fact]
+    public void Saldo_de_uma_situacao_conta_quanto_ela_aparece()
+    {
+        var banca = new Banca(Simulador.Historico(1, 200, Relatorios.FrioNaPrimeira), TimeZoneInfo.Utc);
+        var posPlant = Avaliar(banca.Historico, Candidatos.Para(banca.Historico).Single(c => c.Id == "pos-plant"));
+
+        // Perder um round no pós-plant é perder um round: a diferença mostrada é a que ele custa em dez partidas
+        Assert.Equal(
+            Math.Abs(posPlant.Diferenca) * banca.Custos.RoundsEmDezPartidas
+                * banca.Custos.CasosPorRound(Metricas.SaldoNoPosPlant, Recorte.Geral),
+            Math.Abs(posPlant.Valor - posPlant.Referencia),
+            9);
+    }
+
+    [Theory]
+    [InlineData(0.4, "menos de 1 round")]
+    [InlineData(-0.5, "cerca de 1 round")]
+    [InlineData(1.4, "cerca de 1 round")]
+    [InlineData(1.9, "cerca de 2 rounds")]
+    [InlineData(-6.7, "cerca de 7 rounds")]
+    public void Rounds_na_frase_saem_sem_casa_decimal(double quantos, string esperado) =>
+        Assert.Equal(esperado, Escala.Rounds(quantos));
+
+    [Theory]
+    [InlineData(Certeza.Alta, -1, "Custa cerca de 2 rounds a cada 10 partidas.")]
+    [InlineData(Certeza.Media, 1, "Rende cerca de 2 rounds a cada 10 partidas.")]
+    [InlineData(Certeza.Baixa, -1, "Se não for acaso, custa cerca de 2 rounds a cada 10 partidas.")]
+    public void Efeito_diz_quantos_rounds_por_partida_e_se_ainda_pode_ser_acaso(Certeza certeza, double diferenca, string esperado) =>
+        Assert.Equal(esperado, Achado("dano", certeza, custo: 1.9, diferenca).Efeito);
 
     [Fact]
     public void Pontos_da_mesma_historia_nao_aparecem_duas_vezes_e_viram_apoio()
@@ -182,12 +215,12 @@ public class ConselheiroTestes
     public void Resumo_so_fala_em_maior_custo_quando_e_o_maior()
     {
         var barato = Achado("mira", Certeza.Alta, custo: 0.5);
-        var caro = Achado("retake", Certeza.Media, custo: 0.7);
+        var caro = Achado("retake", Certeza.Media, custo: 2.7);
 
-        Assert.StartsWith("O que mais custa rounds a você é o dano: 0,5 round", Resumir([barato]));
-        Assert.StartsWith("O que mais custa rounds a você é o dano: 0,7 round", Resumir([caro, barato]));
+        Assert.StartsWith("O que mais custa rounds a você é o dano: cerca de 1 round a cada 10 partidas.", Resumir([barato]));
+        Assert.StartsWith("O que mais custa rounds a você é o dano: cerca de 3 rounds a cada 10 partidas.", Resumir([caro, barato]));
         Assert.StartsWith(
-            "O primeiro ponto a consertar é o dano: custa 0,5 round a cada 100 jogados e é mais certo que os que custam mais.",
+            "O primeiro ponto a consertar é o dano: custa cerca de 1 round a cada 10 partidas e é mais certo que os que custam mais.",
             Resumir([barato, caro]));
     }
 
@@ -201,10 +234,10 @@ public class ConselheiroTestes
 
         // Mesma certeza: não dá para dizer nem que custa mais, nem que é mais certo
         Assert.Equal(
-            "O primeiro ponto a consertar é o dano: custa 0,5 round a cada 100 jogados. O seu primeiro ponto forte é o dano.",
+            "O primeiro ponto a consertar é o dano: custa cerca de 1 round a cada 10 partidas. O seu primeiro ponto forte é o dano.",
             Resumos.EmDuasFrases([mira], [forte], [mira, duelo, forte, maisForte], faltam: 0, testados: 25));
         Assert.Equal(
-            "O que mais custa rounds a você é o dano: 0,5 round a cada 100 jogados. O que você faz de melhor é o dano.",
+            "O que mais custa rounds a você é o dano: cerca de 1 round a cada 10 partidas. O que você faz de melhor é o dano.",
             Resumos.EmDuasFrases([mira], [forte], [mira, forte], faltam: 0, testados: 25));
     }
 
@@ -224,10 +257,10 @@ public class ConselheiroTestes
     }
 
     [Theory]
-    [InlineData(-1.7, -3.6, 84, "Entre os seus agentes, prefira Sova", ", mas ainda fica 1,7 abaixo dos outros da partida.")]
-    [InlineData(1.7, -0.6, 84, "Escolha Sova sempre que der", "com os seus outros agentes.")]
-    [InlineData(1.7, -0.6, 100, "Continue escolhendo Sova", "com os seus outros agentes.")]
-    [InlineData(-0.04, -3.6, 84, "Escolha Sova sempre que der", "com os seus outros agentes.")]
+    [InlineData(-1.7, -3.6, 84, "Entre os seus agentes, prefira Sova", ", mas ainda abaixo dos outros da partida.")]
+    [InlineData(1.7, -0.6, 84, "Escolha Sova sempre que der", "a mais a cada 10 dessas partidas.")]
+    [InlineData(1.7, -0.6, 100, "Continue escolhendo Sova", "a mais a cada 10 dessas partidas.")]
+    [InlineData(-0.04, -3.6, 84, "Escolha Sova sempre que der", "a mais a cada 10 dessas partidas.")]
     public void Forte_so_contra_si_mesmo_diz_que_ainda_fica_abaixo_da_partida(
         double valor, double referencia, int partidas, string titulo, string fimDaFrase)
     {
@@ -253,7 +286,7 @@ public class ConselheiroTestes
         Assert.Equal(titulo, conserto.Titulo);
         Assert.StartsWith(comecoDoPalpite, conserto.Palpite);
         Assert.Equal(partidas >= 30, conserto.Treino.Titulo.Contains("revendo"));
-        Assert.Equal(valor > 0, conserto.Frase.EndsWith(", mas ainda fica 0,5 acima dos outros da partida.", StringComparison.Ordinal));
+        Assert.Equal(valor > 0, conserto.Frase.EndsWith(", mas ainda acima dos outros da partida.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -571,13 +604,13 @@ public class ConselheiroTestes
     private static Avaliacao DoAgente(Historico historico, string agente) =>
         Avaliar(historico, Adr with { Id = agente, Historia = agente, Recorte = Recorte.ComAgente(agente), Regua = Regua.SiMesmo });
 
-    /// <summary>O candidato de verdade, com os textos da lista e os números dados, em rounds a cada cem.</summary>
+    /// <summary>O candidato de verdade, com os textos da lista e os números dados, em rounds a cada dez partidas.</summary>
     private static Avaliacao NoAgente(string agente, double valor, double referencia, int partidas = 84) =>
         Achado("", Certeza.Media, custo: 1) with
         {
             Candidato = Candidatos.Para(PorDia(20, _ => 100, (p, _) => p.Agente("eu", agente))).Single(c => c.Nome == $"Saldo com {agente}"),
             Regua = Regua.SiMesmo,
-            Comparacao = new Comparacao(valor / 100, referencia / 100, 1, 1, null),
+            Comparacao = new Comparacao(valor, referencia, 1, 1, null),
             Partidas = partidas,
         };
 
@@ -588,6 +621,7 @@ public class ConselheiroTestes
             Regua = Regua.Partida,
             Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(diferenca, diferenca)),
             Margem = new Margem(diferenca, diferenca),
+            Fator = 1,
             Partidas = 100,
             PartidasDoHistorico = 200,
             Testados = 1,

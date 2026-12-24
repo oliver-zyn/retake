@@ -18,7 +18,9 @@ export function Fortes({ titulo, pontos }: { titulo: string; pontos: Ponto[] }) 
                 <Marca sinal={ponto.sinal} />
                 {ponto.titulo}
               </h3>
-              <p>{ponto.frase}</p>
+              <p>
+                {ponto.frase} {ponto.efeito}
+              </p>
               <div className={estilo.pe}>
                 <Selo certeza={ponto.certeza} />
                 <LinkDaProva ponto={ponto} />

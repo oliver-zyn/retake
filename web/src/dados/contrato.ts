@@ -2,7 +2,7 @@
 // (vírgula, sinal, %) é a tela. Quem escreve frase é o servidor. Os testes do servidor leem este arquivo e acusam diferença.
 
 export type Unidade = 'saldo' | 'porcento' | 'porRound' | 'inteiro' | 'razao';
-// saldo: rounds a cada 100, já multiplicado (3.2 na tela vira "+3,2"). porcento: 0 a 100. razao: K/D.
+// saldo: rounds a cada 10 partidas (3.2 na tela vira "+3,2"). porcento: 0 a 100. razao: K/D.
 export type Certeza = 'alta' | 'media' | 'baixa';
 export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
@@ -39,8 +39,10 @@ export interface Ponto {
   rotuloReferencia: string; // "nas outras", "mesma função"
   unidade: Unidade;
   margemDaDiferenca: Margem;
-  /** Rounds perdidos (ou ganhos, nos fortes) a cada 100 jogados, contando quanto a situação aparece. */
+  /** Rounds perdidos (ou ganhos, nos fortes) a cada 10 partidas, contando quanto a situação aparece. */
   custo: number;
+  /** O custo em uma frase: "Custa cerca de 2 rounds a cada 10 partidas." */
+  efeito: string;
   grafico: Grafico | null;
   /** Outros números que apontam para o mesmo lado, com a ressalva quando a diferença pode ser acaso. */
   apoio: { frase: string; valor: number; referencia: number; rotuloValor: string; rotuloReferencia: string; unidade: Unidade }[];

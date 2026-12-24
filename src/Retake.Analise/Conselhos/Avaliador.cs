@@ -22,6 +22,7 @@ internal sealed class Avaliador(Banca banca)
             Regua = regua,
             Comparacao = comparacao,
             Margem = margem,
+            Fator = banca.Fator(candidato.Metrica),
             Partidas = banca.PartidasCom(candidato.Metrica, candidato.Recorte).Length,
             PartidasDoHistorico = banca.Historico.Partidas.Count,
             Testados = 0,
@@ -54,7 +55,7 @@ internal sealed class Avaliador(Banca banca)
         {
             Tentativas = tentativas,
             Certeza = CertezaDe(tentativas),
-            Custo = 100 * Math.Abs(avaliacao.Diferenca) * avaliacao.Candidato.Peso(banca.Custos),
+            Custo = banca.Custos.RoundsEmDezPartidas * Math.Abs(avaliacao.Diferenca) * avaliacao.Candidato.Peso(banca.Custos),
         };
     }
 

@@ -41,10 +41,10 @@ internal static class Resumos
             (_, [{ Certeza: Certeza.Baixa } deOlho, ..]) =>
                 $"Nada a consertar com certeza, mas fique de olho: {NoConserto(deOlho)}.",
             (_, [var primeiro, ..]) when TemOMaiorCusto(primeiro, fracos) =>
-                $"O que mais custa rounds a você é {NoConserto(primeiro)}: {CustoDe(primeiro)} a cada 100 jogados.",
+                $"O que mais custa rounds a você é {NoConserto(primeiro)}: {Escala.Rounds(primeiro.Custo)} a cada 10 partidas.",
 
-            (_, [var primeiro, ..]) => $"O primeiro ponto a consertar é {NoConserto(primeiro)}: custa {CustoDe(primeiro)} a cada 100 "
-                + $"jogados{(EMaisCertoQueOsMaisCaros(primeiro, fracos) ? " e é mais certo que os que custam mais" : "")}.",
+            (_, [var primeiro, ..]) => $"O primeiro ponto a consertar é {NoConserto(primeiro)}: custa {Escala.Rounds(primeiro.Custo)} a cada "
+                + $"10 partidas{(EMaisCertoQueOsMaisCaros(primeiro, fracos) ? " e é mais certo que os que custam mais" : "")}.",
         };
 
         var contraOsOutros = manter.Where(a => !a.SoContraSiMesmo).ToArray();
@@ -130,15 +130,4 @@ internal static class Resumos
     private static string NoElogio(Avaliacao a) => a.Candidato.Forte!(a.Fatos).NoResumo;
 
     private static string NoConserto(Avaliacao a) => a.Candidato.Fraco!(a.Fatos).NoResumo;
-
-    private static string CustoDe(Avaliacao a)
-    {
-        var custo = Escala.Numero(a.Custo, 1);
-        return custo switch
-        {
-            "0,0" => "menos de 0,1 round",
-            _ when a.Custo < 1.95 => $"{custo} round",
-            _ => $"{custo} rounds",
-        };
-    }
 }

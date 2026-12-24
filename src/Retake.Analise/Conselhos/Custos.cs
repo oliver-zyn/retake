@@ -8,6 +8,12 @@ internal sealed class Custos(Historico historico)
 {
     private readonly double _rounds = Somar(historico.SerieDe(Metricas.Saldo, Recorte.Geral)?.Jogador).Amostra;
 
+    /// <summary>
+    /// Leva uma conta por round para a medida das telas: 0,009 round a menos em cada um, com 21,5 por partida, são uns 2 a
+    /// cada 10 partidas.
+    /// </summary>
+    public double RoundsEmDezPartidas => 10 * _rounds / historico.Partidas.Count;
+
     /// <summary>Quantas vezes por round jogado a situação aparece para ele: 0,5 é um round sim, um não.</summary>
     public double CasosPorRound(Metrica metrica, Recorte recorte) =>
         Somar(historico.SerieDe(metrica, recorte)?.Jogador).Amostra / _rounds;

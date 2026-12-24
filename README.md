@@ -112,7 +112,7 @@ em 100. A partida cujos rounds não batem com o placar fica de fora, com aviso.
    outras pausas e a mesma faixa de horário. O que cai não aparece no relatório.
 4. **Certeza.** Alta só para o que resistiu a tudo. Média quando alguma tentativa não fechou, com chance de sorte de até
    10%. Acima disso, sobra no máximo um "fique de olho".
-5. **Ordem.** Rounds perdidos a cada cem, pesados pela certeza. Pontos que contam a mesma história viram um só, o da
+5. **Ordem.** Rounds perdidos a cada dez partidas, pesados pela certeza. Pontos que contam a mesma história viram um só, o da
    causa provável; se ela explica menos da metade do custo, vale o que custa mais. Também viram um os dois lados do mesmo
    achado: quem só joga com dois agentes não ouve "escolha um" e "largue o outro".
 
@@ -143,8 +143,8 @@ entra no repositório. Os das telas, e os que abrem o navegador, estão no [READ
 | `web` | as telas, em React |
 
 - **Saldo** é quanto as kills e a morte do jogador mexeram na chance de o time vencer o round. A chance vem de uma tabela
-  por estado (vivos de cada lado e spike plantada), tirada das próprias partidas. Saldo de 0,02 são dois rounds a cada
-  cem.
+  por estado (vivos de cada lado e spike plantada), tirada das próprias partidas. Nas telas ele sai em
+  rounds a cada dez partidas, com a média de rounds por partida do próprio jogador.
 - **A margem de 95%** sorteia partidas inteiras, porque os rounds da mesma partida não são independentes. A semente é
   fixa: a mesma entrada dá sempre a mesma saída.
 - **O HS% por arma** conta como o Tracker: dos tiros que acertaram quem o jogador matou com a arma, quantos foram na

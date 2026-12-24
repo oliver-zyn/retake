@@ -29,6 +29,7 @@ export function alongar(texto: string): string {
 const CHAVES_DE_TEXTO = new Set([
   'titulo',
   'frase',
+  'efeito',
   'resumo',
   'porQueNaoMais',
   'rotuloReferencia',

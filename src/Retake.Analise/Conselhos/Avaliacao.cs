@@ -18,6 +18,9 @@ internal sealed record Avaliacao
 
     public required Margem Margem { get; init; }
 
+    /// <summary>Leva o valor da métrica para a unidade da tela.</summary>
+    public required double Fator { get; init; }
+
     public required int Partidas { get; init; }
 
     public required int PartidasDoHistorico { get; init; }
@@ -30,7 +33,7 @@ internal sealed record Avaliacao
     /// <summary>Nula quando não há o que dizer: a diferença não se separa do acaso ou alguma tentativa a derrubou.</summary>
     public Certeza? Certeza { get; init; }
 
-    /// <summary>Rounds a cada cem.</summary>
+    /// <summary>Rounds a cada dez partidas, contando também as em que a situação não aparece.</summary>
     public double Custo { get; init; }
 
     public double Diferenca => Comparacao.Diferenca;
@@ -51,11 +54,11 @@ internal sealed record Avaliacao
     public UnidadeNaTela Unidade => Candidato.Metrica.Unidade.NaTela();
 
     /// <summary>Na unidade da tela, como os próximos.</summary>
-    public double Valor => Comparacao.Jogador * Unidade.Fator();
+    public double Valor => Comparacao.Jogador * Fator;
 
-    public double Referencia => Comparacao.Referencia * Unidade.Fator();
+    public double Referencia => Comparacao.Referencia * Fator;
 
-    public Margem MargemNaTela => Margem.Vezes(Unidade.Fator());
+    public Margem MargemNaTela => Margem.Vezes(Fator);
 
     public string RotuloDoValor => Candidato.RotuloDoValor;
 
@@ -77,12 +80,26 @@ internal sealed record Avaliacao
     public Fatos Fatos => new(
         Unidade.Escrever(Valor),
         Unidade.Escrever(Referencia),
-        Unidade.Escrever(Math.Abs(Valor - Referencia)),
+        Unidade == UnidadeNaTela.Saldo ? Escala.Rounds(Valor - Referencia) : Unidade.Escrever(Math.Abs(Valor - Referencia)),
         Partidas,
         (double)Partidas / PartidasDoHistorico,
         Regua == Regua.MesmoElo,
         SoContraSiMesmo,
-        !SoContraSiMesmo ? "" : $", mas ainda fica {Unidade.Escrever(Math.Abs(Valor))} {(Valor > 0 ? "acima" : "abaixo")} dos outros da partida");
+        !SoContraSiMesmo ? "" : $", mas ainda {(Valor > 0 ? "acima" : "abaixo")} dos outros da partida");
+
+    /// <summary>O custo, ou o ganho, dito em uma frase.</summary>
+    public string Efeito
+    {
+        get
+        {
+            var ressalva = Certeza == Conselhos.Certeza.Baixa ? "se não for acaso, " : "";
+            var verbo = Forte ? "rende" : "custa";
+            var frase = Regua == Regua.SiMesmo
+                ? $"{ressalva}somando todas as suas partidas, {verbo} {Escala.Rounds(Custo)} a cada 10."
+                : $"{ressalva}{verbo} {Escala.Rounds(Custo)} a cada 10 partidas.";
+            return char.ToUpperInvariant(frase[0]) + frase[1..];
+        }
+    }
 
     public double CustoPesado => Custo * Certeza switch
     {

@@ -1,12 +1,14 @@
 // Tudo aqui é inventado: não vem de nenhum jogador nem de nenhuma partida.
 import type { Margem, Mapas, Mira, Numero, Ponto, Relatorio } from '../contrato';
 
-const SALDO = 'Saldo: quantos rounds suas kills e mortes valem a mais que as dos outros nove da partida, a cada 100.';
+const SALDO =
+  'Rounds a mais ou a menos que os outros nove da partida, a cada 10 partidas de cada tipo. A faixa é a margem de erro.';
 
 export const primeiraDaSessao: Ponto = {
   id: 'primeira-da-sessao',
   titulo: 'Aqueça antes da primeira',
-  frase: 'Na primeira partida da sessão seu saldo é +0,4. Nas outras, +3,0.',
+  frase:
+    'Na primeira partida da sessão você rende menos que nas outras: cerca de 3 rounds a menos a cada 10 primeiras partidas.',
   sinal: 'fraco',
   certeza: 'alta',
   porQueNaoMais: null,
@@ -16,6 +18,7 @@ export const primeiraDaSessao: Ponto = {
   unidade: 'saldo',
   margemDaDiferenca: [-4.4, -0.9],
   custo: 0.8,
+  efeito: 'Somando todas as suas partidas, custa cerca de 1 round a cada 10.',
   grafico: {
     titulo: 'Saldo por partida da sessão',
     legenda: SALDO,
@@ -64,7 +67,8 @@ export const primeiraDaSessao: Ponto = {
 const agenteYoru: Ponto = {
   id: 'agente-yoru',
   titulo: 'Deixe o Yoru fora da ranked',
-  frase: 'Com ele seu saldo é −3,1, abaixo dos outros jogadores e 5,7 abaixo dos seus outros agentes.',
+  frase:
+    'Em 16 partidas com Yoru, você rendeu menos que com os seus outros agentes: cerca de 6 rounds a menos a cada 10 dessas partidas.',
   sinal: 'fraco',
   certeza: 'media',
   porQueNaoMais:
@@ -75,6 +79,7 @@ const agenteYoru: Ponto = {
   unidade: 'saldo',
   margemDaDiferenca: [-9.6, -1.8],
   custo: 0.5,
+  efeito: 'Somando todas as suas partidas, custa cerca de 1 round a cada 10.',
   grafico: {
     titulo: 'Saldo por agente',
     legenda: SALDO,
@@ -124,6 +129,7 @@ const posPlant: Ponto = {
   unidade: 'porcento',
   margemDaDiferenca: [-6.1, 0.8],
   custo: 0.3,
+  efeito: 'Se não for acaso, custa menos de 1 round a cada 10 partidas.',
   grafico: null,
   apoio: [],
   tentativas: [
@@ -161,13 +167,18 @@ export const manter: Ponto[] = [
       certeza: 'alta',
     },
   ),
-  forte('agente-killjoy', 'Killjoy', 'Seu melhor saldo entre os agentes com mais de 10 partidas. São 34 partidas.', {
-    valor: 4.2,
-    referencia: 1.6,
-    unidade: 'saldo',
-    margemDaDiferenca: [0.1, 5.3],
-    certeza: 'media',
-  }),
+  forte(
+    'agente-killjoy',
+    'Killjoy',
+    'Em 34 partidas com Killjoy, você rendeu mais que com os seus outros agentes: cerca de 3 rounds a mais a cada 10 dessas partidas.',
+    {
+      valor: 4.2,
+      referencia: 1.6,
+      unidade: 'saldo',
+      margemDaDiferenca: [0.1, 5.3],
+      certeza: 'media',
+    },
+  ),
 ];
 
 function forte(
@@ -185,6 +196,7 @@ function forte(
       medida.certeza === 'alta' ? null : 'Foi o melhor entre 7 agentes, e o melhor de 7 sempre parece bom.',
     rotuloReferencia: medida.unidade === 'saldo' ? 'com os outros agentes' : 'os outros nove',
     custo: 0.6,
+    efeito: 'Rende cerca de 1 round a cada 10 partidas.',
     grafico: null,
     apoio: [],
     tentativas: [

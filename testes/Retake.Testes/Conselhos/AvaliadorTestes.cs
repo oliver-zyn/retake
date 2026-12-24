@@ -189,6 +189,7 @@ public class AvaliadorTestes
             Regua = Regua.Partida,
             Comparacao = new Comparacao(diferenca, 0, 1, 1, new Margem(de, ate)),
             Margem = new Margem(de, ate),
+            Fator = 1,
             Partidas = 100,
             PartidasDoHistorico = 200,
             Testados = 1,
@@ -335,11 +336,21 @@ public class AvaliadorTestes
     }
 
     [Fact]
-    public void Custo_e_a_diferenca_vezes_o_peso_do_candidato()
+    public void Custo_leva_a_diferenca_de_cada_round_para_dez_partidas()
     {
-        var avaliacao = Avaliar(PorDia(40, _ => 80), Adr);
+        // Com o round que PorDia já põe, são 21 por partida
+        var historico = PorDia(40, _ => 80, (p, _) => p.Rounds(20, Time.Red, r =>
+        {
+            foreach (var j in (string[])["r2", "r3", "r4", "r5", "b1", "b2", "b3", "b4", "b5"])
+                r.Dano(j, 100);
+            r.Dano("eu", 80);
+        }));
 
-        Assert.Equal(-avaliacao.Diferenca, avaliacao.Custo, 9);
+        var avaliacao = Avaliar(historico, Adr);
+
+        // O peso diz que um ponto de ADR vale 0,01 round em cada round: em dez partidas de 21, são 2,1 por ponto
+        Assert.InRange(avaliacao.Diferenca, -22, -18);
+        Assert.Equal(-avaliacao.Diferenca * 0.01 * 21 * 10, avaliacao.Custo, 9);
     }
 
     /// <summary>Duas partidas coladas por dia, sempre no mesmo horário.</summary>

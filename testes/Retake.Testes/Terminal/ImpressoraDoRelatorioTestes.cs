@@ -19,15 +19,20 @@ public class ImpressoraDoRelatorioTestes
         Assert.Contains(linha, Imprimir(Frio with { Consertar = [ponto], Manter = [] }));
     }
 
-    [Theory]
-    [InlineData(Sinal.Fraco, "Custo: ", "Ganho: ")]
-    [InlineData(Sinal.Forte, "Ganho: ", "Custo: ")]
-    public void Fraco_custa_e_forte_ganha(Sinal sinal, string tem, string naoTem)
+    [Fact]
+    public void Custo_vai_junto_da_frase_e_por_partida()
     {
-        var texto = Imprimir(Frio with { Consertar = [Frio.Consertar[0] with { Sinal = sinal }], Manter = [] });
+        var texto = Imprimir(Frio with { Consertar = [Frio.Consertar[0] with { Frase = "A frase.", Efeito = "Custa 2 rounds." }], Manter = [] });
 
-        Assert.Contains(tem, texto);
-        Assert.DoesNotContain(naoTem, texto);
+        Assert.Contains("A frase. Custa 2 rounds.", texto);
+    }
+
+    [Fact]
+    public void Nada_sai_a_cada_cem_rounds()
+    {
+        Relatorio[] todos = [Frio, Relatorios.ComCertezaMedia, Relatorios.De(semente: 1, partidas: 200, new Perfil { IsoladoAMais = 0.25 })];
+
+        Assert.All(todos, r => Assert.DoesNotMatch("cada (100|cem)|100 jogados", Imprimir(r) + RelatorioEmJson.Escrever(r)));
     }
 
     [Fact]

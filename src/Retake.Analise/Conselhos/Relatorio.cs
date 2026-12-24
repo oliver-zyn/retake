@@ -2,10 +2,10 @@ namespace Retake.Analise.Conselhos;
 
 // O formato que as telas leem. Mudar um nome ou tipo aqui muda o JSON: o teste do contrato acusa.
 
-/// <summary>Como a tela escreve o número. Saldo e porcento já vêm multiplicados por cem.</summary>
+/// <summary>Como a tela escreve o número. Saldo e porcento já vêm multiplicados.</summary>
 public enum UnidadeNaTela
 {
-    /// <summary>Rounds a cada cem.</summary>
+    /// <summary>Rounds a cada dez partidas.</summary>
     Saldo,
 
     /// <summary>De 0 a 100.</summary>
@@ -113,8 +113,11 @@ public sealed record Ponto
 
     public required Margem MargemDaDiferenca { get; init; }
 
-    /// <summary>Rounds perdidos, ou ganhos nos pontos fortes, a cada cem jogados.</summary>
+    /// <summary>Rounds perdidos, ou ganhos nos pontos fortes, a cada dez partidas.</summary>
     public required double Custo { get; init; }
+
+    /// <summary>O custo em uma frase: "Custa cerca de 2 rounds a cada 10 partidas."</summary>
+    public required string Efeito { get; init; }
 
     public required Grafico? Grafico { get; init; }
 
