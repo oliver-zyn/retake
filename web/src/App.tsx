@@ -149,7 +149,7 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
       conteudo: meta ? (
         <>
           {buscarNovas}
-          <Evolucao evolucao={meta} relatorio={relatorio} />
+          <Evolucao evolucao={meta} relatorio={relatorio} aoRecomecar={() => retake.assumirMeta(meta.pontoId)} />
         </>
       ) : (
         <SemMeta relatorio={relatorio} />

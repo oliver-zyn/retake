@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { Recusada, type Consulta, type Evolucao, type Fonte, type Painel, type Relatorio } from './dados';
 import { abrir, emDia } from './dados/exemplos/estados';
-import { evolucao } from './dados/exemplos/evolucao';
+import { bateu, evolucao, naoBateu, recemAssumida } from './dados/exemplos/evolucao';
 import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
 
 const pronta = (relatorio: Relatorio): Consulta => ({ situacao: 'pronta', relatorio, atualizacao: emDia });
@@ -397,6 +397,64 @@ describe('evolução', () => {
     expect(screen.getByText('8/20')).toBeVisible();
     expect(screen.getByText(/^primeiras partidas da sessão; faltam 12/)).toBeVisible();
     expect(screen.getByText('Saldo da primeira da sessão')).toBeVisible();
+  });
+});
+
+describe('recomeçar a contagem', () => {
+  const botao = () => screen.queryByRole('button', { name: 'Recomeçar a contagem' });
+  const clicar = () => userEvent.click(screen.getByRole('button', { name: 'Recomeçar a contagem' }));
+  const fechada = (meta: Evolucao) => {
+    const fonte = fonteCom(pronta(completo), { meta });
+    fonte.assumirMeta.mockResolvedValue(recemAssumida(primeiraDaSessao));
+    return fonte;
+  };
+
+  it.each([
+    ['batida', bateu],
+    ['não batida', naoBateu],
+  ])('na evolução, com a meta %s, começa outra e diz que a anterior é substituída', async (_, meta) => {
+    const fonte = fechada(meta);
+    await abrirEm('/evolucao', fonte);
+    expect(screen.getByText(/substitui a contagem anterior/)).toBeVisible();
+    await clicar();
+    expect(fonte.assumirMeta).toHaveBeenCalledExactlyOnceWith('primeira-da-sessao');
+    expect(screen.getByText('0/20')).toBeVisible();
+    expect(screen.getByText(/^Meta assumida/)).toHaveFocus();
+    expect(botao()).toBeNull();
+  });
+
+  it('na página do ponto, mostra o veredito e recomeça sem perder o foco', async () => {
+    const fonte = fechada(naoBateu);
+    await abrirEm('/ponto/primeira-da-sessao', fonte);
+    expect(screen.getByText('Meta não batida.')).toBeVisible();
+    expect(screen.getByText(/substitui a contagem anterior/)).toBeVisible();
+    await clicar();
+    expect(fonte.assumirMeta).toHaveBeenCalledExactlyOnceWith('primeira-da-sessao');
+    expect(screen.getByText('Meta assumida.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Acompanhar em Evolução' })).toHaveFocus();
+    expect(botao()).toBeNull();
+  });
+
+  it.each(['/evolucao', '/ponto/primeira-da-sessao'])('em %s, se falhar, diz e deixa tentar', async caminho => {
+    const fonte = fechada(bateu);
+    fonte.assumirMeta.mockRejectedValueOnce(new Error('rede'));
+    await abrirEm(caminho, fonte);
+    await clicar();
+    expect(screen.getByText('Não deu para recomeçar. Tente de novo.')).toBeVisible();
+    await clicar();
+    expect(botao()).toBeNull();
+  });
+
+  it.each(['/evolucao', '/ponto/primeira-da-sessao'])('em %s, com a janela aberta, não aparece', async caminho => {
+    await abrirEm(caminho, fechada(evolucao));
+    expect(screen.getAllByRole('heading').length).toBeGreaterThan(0);
+    expect(botao()).toBeNull();
+  });
+
+  it('com o ponto fora do relatório, fica só o veredito', async () => {
+    await abrirEm('/evolucao', fonteCom(pronta(semDefeito), { meta: bateu }));
+    expect(screen.getByText('Meta batida')).toBeVisible();
+    expect(botao()).toBeNull();
   });
 });
 

@@ -34,6 +34,8 @@ export const exemplos: Fonte = {
   },
 
   async assumirMeta(pontoId) {
+    const ponto = completo.consertar.find(p => p.id === pontoId);
+    if (estado && ponto) return recemAssumida(ponto);
     localStorage.setItem(META, pontoId);
     const meta = metaAssumida();
     if (!meta) throw new Error(`Não há meta para ${pontoId}.`);

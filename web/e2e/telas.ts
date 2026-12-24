@@ -12,6 +12,7 @@ export const TELAS = {
   'ponto-longo': '/ponto/primeira-da-sessao?estado=relatorio-longo',
   'ponto-agente': '/ponto/agente-yoru?estado=relatorio',
   'ponto-agente-longo': '/ponto/agente-yoru?estado=relatorio-longo',
+  'ponto-bateu': '/ponto/primeira-da-sessao?estado=meta-bateu',
   'ponto-sem-grafico': '/ponto/pos-plant?estado=relatorio',
   evolucao: '/evolucao?estado=meta',
   'evolucao-longa': '/evolucao?estado=relatorio-longo',

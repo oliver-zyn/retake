@@ -3,6 +3,7 @@ import type { Evolucao, Ponto } from '../dados';
 import { Link } from '../rota';
 import { Botao, LinkBotao } from './Botao';
 import { Plano } from './Plano';
+import { RecomecarContagem } from './RecomecarContagem';
 import estilo from './BlocoDoTreino.module.css';
 
 interface PropsDoTreino {
@@ -78,6 +79,12 @@ function AssumirMeta({ ponto, meta, aoAssumir, aoDesfazer }: PropsDoTreino) {
     }
   }
 
+  /** O botão sai da tela com a contagem antiga: o foco vai para o link, que fica. */
+  async function recomecar() {
+    await aoAssumir();
+    area.current?.querySelector('a')?.focus();
+  }
+
   return (
     <div ref={area} className={`acoes ${estilo.linhaInteira}`}>
       {!assumida && (
@@ -88,7 +95,14 @@ function AssumirMeta({ ponto, meta, aoAssumir, aoDesfazer }: PropsDoTreino) {
       <div role="status">
         {assumida && (
           <p className={estilo.meta}>
-            <b>Meta assumida.</b> Vale a partir da próxima sessão. <Link href="/evolucao">Acompanhar em Evolução</Link>
+            {meta.situacao === 'poucas' ? (
+              <>
+                <b>Meta assumida.</b> Vale a partir da próxima sessão.
+              </>
+            ) : (
+              <b>{meta.situacao === 'bateu' ? 'Meta batida.' : 'Meta não batida.'}</b>
+            )}{' '}
+            <Link href="/evolucao">Acompanhar em Evolução</Link>
             <button type="button" onClick={() => void enviar(aoDesfazer)}>
               Desfazer
             </button>
@@ -97,6 +111,7 @@ function AssumirMeta({ ponto, meta, aoAssumir, aoDesfazer }: PropsDoTreino) {
         {!assumida && meta && <p>Troca a meta atual, “{meta.titulo}”. É uma por vez.</p>}
         {envio === 'falhou' && <p>Não deu para salvar. Tente de novo.</p>}
       </div>
+      {assumida && meta.situacao !== 'poucas' && <RecomecarContagem tipo="sobreVermelho" aoRecomecar={recomecar} />}
     </div>
   );
 }
