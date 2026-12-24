@@ -112,7 +112,12 @@ internal sealed partial class Buscador(
             var jogador = conta is null ? null : registro.Registrar(conta, busca.Nick, autorizacoes);
 
             // A mesma conta, escrita de outro jeito, pode já estar na fila
-            return jogador is null || fila.De(jogador) is not null ? null : jogador;
+            if (jogador is not null && fila.De(jogador) is null)
+                return jogador;
+
+            // Antes de avisar quem espera: a pergunta seguinte ainda a acharia na fila e ouviria "buscando"
+            fila.Tirar(busca);
+            return null;
         });
         return busca.Jogador is null;
     }

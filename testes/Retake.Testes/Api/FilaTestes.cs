@@ -1,3 +1,4 @@
+using Retake.Analise;
 using Retake.Api.Jogadores;
 
 namespace Retake.Testes.Api;
@@ -93,6 +94,40 @@ public class FilaTestes
         Assert.Single(servidor.Henrik.Consultas, c => c.Tipo == "conta");
         Assert.Equal([0, 10, 20, 30], servidor.Paginas());
         Assert.Single(servidor.Pastas);
+    }
+
+    /// <summary>Senão, quem pergunta logo depois da resposta ainda acha a busca na fila e lê "buscando".</summary>
+    [Fact]
+    public async Task Quem_pediu_um_nick_que_nao_existe_so_e_avisado_quando_a_busca_ja_saiu_da_fila()
+    {
+        await using var servidor = await Servidor.Abrir();
+        var solta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        servidor.Henrik.Interferir = async (_, _) =>
+        {
+            await solta.Task;
+            return false;
+        };
+        var pedido = servidor.Navegador().Analisar(Fulano);
+        await Espera.Ate(() => servidor.Henrik.Consultas.Count == 1, "a consulta da conta");
+
+        // A fila chama esta conta com a trava dela na mão: enquanto a conta não volta, nenhuma busca sai
+        var avisadoAntes = false;
+        var fila = servidor.Servico<Fila>();
+        fila.ConsultasAteAcabar(new Busca(Nick.Ler(Beltrano)!, null), busca =>
+        {
+            if (busca.Nick.PorExtenso == Fulano)
+            {
+                solta.SetResult();
+                avisadoAntes = SpinWait.SpinUntil(() => busca.Respondida.Task.IsCompleted, TimeSpan.FromSeconds(1));
+            }
+
+            return 1;
+        }, servidor.Relogio.GetUtcNow());
+
+        Assert.True(solta.Task.IsCompleted);
+        Assert.False(avisadoAntes);
+        Assert.Equal("naoEncontrado", (await pedido).Situacao);
+        Assert.Equal(0, fila.Quantas);
     }
 
     [Fact]
