@@ -297,6 +297,14 @@ const mira = (
   detalhe: detalhe(sinal, margemDaDiferenca),
 });
 
+/** A regra do servidor para uma margem que passa pelo zero, na unidade da tela. */
+export function cabeNaMedia(id: string, [menor, maior]: Margem, outros: number): boolean {
+  const pontaMaisLonge = Math.max(-menor, maior);
+  if (id === 'kast') return pontaMaisLonge <= 4;
+  if (id === 'adr' || id === 'acs') return pontaMaisLonge <= 0.1 * outros;
+  return (maior - menor) / 2 <= 0.15 * outros;
+}
+
 const numeros: Numero[] = [
   numero('adr', 'ADR', 149, 138, [5, 17], 'forte', 'inteiro'),
   numero('acs', 'ACS', 226, 203, [12, 34], 'forte', 'inteiro'),
@@ -476,7 +484,7 @@ const NAS_ULTIMAS_20: Numero[] = [
   recente('adr', { valor: 168, outros: 139, margem: [11, 47], sinal: 'forte' }, 'forte'),
   recente('acs', { valor: 251, outros: 204, margem: [18, 76], sinal: 'forte' }, 'forte'),
   recente('kd', { valor: 1.16, outros: 0.98, margem: [-0.03, 0.39], sinal: 'incerto' }),
-  recente('kast', { valor: 71.1, outros: 71.6, margem: [-5.9, 4.8], sinal: 'igual' }),
+  recente('kast', { valor: 71.1, outros: 71.6, margem: [-3.9, 2.9], sinal: 'igual' }),
   recente('hs', { valor: 18.2, outros: 24.9, margem: [-10.4, -3.1], sinal: 'fraco' }, 'fraco'),
   recente('fb', { valor: 2.6, outros: 2.15, margem: [-0.34, 1.29], sinal: 'incerto' }),
   recente('fd', { valor: 2.11, outros: 2.28, margem: [-0.88, 0.58], sinal: 'incerto' }),
@@ -595,8 +603,7 @@ export const parcial: Relatorio = {
   numeros: numeros.map(n => {
     const margem = maisLarga(n);
     const passaPeloZero = margem[0] <= 0 && margem[1] >= 0;
-    const estreita = (margem[1] - margem[0]) / 2 <= 0.15 * n.outros;
-    const sinal = !passaPeloZero ? n.sinal : estreita ? 'igual' : 'incerto';
+    const sinal = !passaPeloZero ? n.sinal : cabeNaMedia(n.id, margem, n.outros) ? 'igual' : 'incerto';
     return numero(n.id, n.nome, n.valor, n.outros, margem, sinal, n.unidade);
   }),
   melhorArma: poucosDuelos,
@@ -642,7 +649,7 @@ export const poucas: Relatorio = {
     numero('adr', 'ADR', 152, 139, [-1, 27], 'incerto', 'inteiro'),
     numero('acs', 'ACS', 231, 204, [3, 52], 'forte', 'inteiro'),
     numero('kd', 'K/D', 1.09, 1.0, [-0.11, 0.3], 'incerto', 'razao'),
-    numero('kast', 'KAST', 70.6, 71.2, [-5.2, 4.1], 'igual', 'porcento'),
+    numero('kast', 'KAST', 70.6, 71.2, [-5.2, 4.1], 'incerto', 'porcento'),
     numero('hs', 'HS%', 25.2, 25.6, [-3.7, 2.9], 'igual', 'porcento'),
     numero('fb', 'FB por partida', 2.26, 2.15, [-0.59, 0.8], 'incerto', 'porPartida'),
     numero('fd', 'FD por partida', 2.41, 2.13, [-0.46, 1.03], 'incerto', 'porPartida'),
