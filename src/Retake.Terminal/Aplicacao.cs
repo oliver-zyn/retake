@@ -18,7 +18,12 @@ public static class Aplicacao
         """;
 
     /// <returns>O código de saída do processo: zero se deu certo.</returns>
-    public static int Executar(string[] args, Func<string, string?> variavel, TextWriter saida, TextWriter erros)
+    public static int Executar(
+        string[] args,
+        Func<string, string?> variavel,
+        TimeZoneInfo fuso,
+        TextWriter saida,
+        TextWriter erros)
     {
         try
         {
@@ -28,7 +33,7 @@ public static class Aplicacao
             if (historico.Partidas.Count == 0)
                 throw new ErroDeUso("Nenhuma partida ranked desse jogador na pasta.");
 
-            new Impressora(saida).Imprimir(historico, historico.Analisar(), opcoes.MetricasPorRecorte);
+            new Impressora(saida, fuso).Imprimir(historico, historico.Analisar(), opcoes.MetricasPorRecorte);
             return 0;
         }
         catch (ErroDeUso erro)
@@ -52,7 +57,8 @@ public static class Aplicacao
     {
         try
         {
-            using var json = JsonDocument.Parse(File.ReadAllBytes(conta));
+            // Lido como texto porque o PowerShell grava o arquivo com BOM, que o leitor de JSON recusa em bytes
+            using var json = JsonDocument.Parse(File.ReadAllText(conta));
             return json.RootElement.TryGetProperty("puuid", out var puuid) ? puuid.GetString() : null;
         }
         catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
@@ -92,7 +98,16 @@ public static class Aplicacao
         }
         catch (FormatException erro)
         {
-            recusados.Add($"{Path.GetFileName(arquivo)} ficou de fora. {erro.Message}");
+            return Recusar(erro.Message);
+        }
+        catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
+        {
+            return Recusar("Não deu para abrir.");
+        }
+
+        Partida? Recusar(string motivo)
+        {
+            recusados.Add($"{Path.GetFileName(arquivo)} ficou de fora. {motivo}");
             return null;
         }
     }

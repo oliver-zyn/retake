@@ -4,7 +4,7 @@ using Retake.Analise;
 namespace Retake.Terminal;
 
 /// <summary>Escreve as tabelas. Só saem números, mapas e agentes: nunca quem é o jogador nem quem jogou com ele.</summary>
-internal sealed class Impressora(TextWriter saida)
+internal sealed class Impressora(TextWriter saida, TimeZoneInfo fuso)
 {
     private const int LarguraDoNome = 40;
     private const int LarguraDaRegua = 40;
@@ -26,14 +26,14 @@ internal sealed class Impressora(TextWriter saida)
 
     private void ImprimirResumo(Historico historico, Resultado resultado)
     {
-        var primeira = historico.Partidas[0].Inicio.UtcDateTime;
-        var ultima = historico.Partidas[^1].Inicio.UtcDateTime;
+        var primeira = TimeZoneInfo.ConvertTime(historico.Partidas[0].Inicio, fuso);
+        var ultima = TimeZoneInfo.ConvertTime(historico.Partidas[^1].Inicio, fuso);
         var vitorias = historico.Partidas.Count(p => p.Venceu);
 
         saida.WriteLine(string.Create(
             Brasil,
-            $"{resultado.Partidas} partidas, {resultado.Rounds:N0} rounds, de {primeira:d} a {ultima:d}. {vitorias} vitórias."));
-        saida.WriteLine("Cada régua mostra o valor de comparação, a diferença e a margem de 95% da diferença.");
+            $"{resultado.Partidas} partidas, {resultado.Rounds:N0} rounds, de {primeira:dd/MM/yyyy} a {ultima:dd/MM/yyyy}. {vitorias} vitórias."));
+        saida.WriteLine("Partida e agente mostram o valor de comparação, a diferença e a margem de 95% dela; resto, só a diferença e a margem.");
         saida.WriteLine("  partida: os outros nove das mesmas partidas");
         saida.WriteLine("  agente:  quem jogou com o mesmo agente ou, sem amostra, na mesma função");
         saida.WriteLine("  resto:   o recorte contra o resto do jogo dele, os dois descontados do que os outros nove fizeram");
@@ -76,15 +76,18 @@ internal sealed class Impressora(TextWriter saida)
             medicao.Amostra.ToString("N0", Brasil).PadLeft(8),
             Descrever(medicao.ContraAPartida, formato),
             Descrever(medicao.ContraOAgente, formato),
-            Descrever(medicao.ContraSiMesmo, formato));
+            Descrever(medicao.ContraSiMesmo, formato, comReferencia: false));
     }
 
-    private static string Descrever(Comparacao? comparacao, string formato)
+    private static string Descrever(Comparacao? comparacao, string formato, bool comReferencia = true)
     {
         if (comparacao is null)
             return "-".PadLeft(8).PadRight(LarguraDaRegua);
 
-        var valores = Numero(comparacao.Referencia).PadLeft(8) + Numero(comparacao.Diferenca, sinal: true).PadLeft(8);
+        var valores = Numero(comparacao.Diferenca, sinal: true).PadLeft(8);
+        if (comReferencia)
+            valores = Numero(comparacao.Referencia).PadLeft(8) + valores;
+
         var margem = comparacao.Margem is { } m
             ? $" [{Numero(m.De, sinal: true)}; {Numero(m.Ate, sinal: true)}]{(m.SeparaDoAcaso ? "*" : "")}"
             : " (poucas partidas)";

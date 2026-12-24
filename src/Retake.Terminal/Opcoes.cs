@@ -33,7 +33,9 @@ internal sealed record Opcoes(string Pasta, string? Conta, IReadOnlyList<Metrica
     }
 
     private static string ValorDe(string[] args, ref int i) =>
-        ++i < args.Length ? args[i] : throw new ErroDeUso($"Falta o valor de {args[i - 1]}.");
+        ++i < args.Length && !string.IsNullOrWhiteSpace(args[i])
+            ? args[i]
+            : throw new ErroDeUso($"Falta o valor de {args[i - 1]}.");
 
     private static IReadOnlyList<Metrica> MetricasDe(string nome)
     {
