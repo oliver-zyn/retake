@@ -1,5 +1,6 @@
 using Retake.Analise;
 using Retake.Analise.Conselhos;
+using static Retake.Testes.Conselhos.Sinteticas;
 
 namespace Retake.Testes.Conselhos;
 
@@ -42,6 +43,18 @@ public class ExplicacoesTestes
         var numero = Frio.Numeros.Single(n => n.Id == "adr") with { Valor = adr };
 
         Assert.Contains(esperado, Explicacoes.Montar([numero], null, banca)[0].Exemplo);
+    }
+
+    [Theory]
+    [InlineData(0.04, 20, "Com 0,0 por partida, quase nunca a primeira kill é sua.")]
+    [InlineData(2.4, 24, "Com 2,4 por partida, a primeira kill é sua em cerca de 1 a cada 10 rounds.")]
+    [InlineData(20, 21, "Com 20,0 por partida, em quase todo round a primeira kill é sua.")]
+    public void Fb_por_partida_vira_um_a_cada_tantos_rounds(double porPartida, int rounds, string esperado)
+    {
+        var banca = new Banca(PorDia(20, _ => 100, (p, _) => p.Rounds(rounds - 1, Time.Red, r => r.Kill(5, "eu", "b1"))), TimeZoneInfo.Utc);
+        var numero = Frio.Numeros.Single(n => n.Id == "fb") with { Valor = porPartida };
+
+        Assert.Equal(esperado, Explicacoes.DosNumeros([numero], banca).Single().Exemplo);
     }
 
     [Fact]
@@ -146,7 +159,7 @@ public class ExplicacoesTestes
             "A diferença para a média fica entre +1,0 e +3,5 pontos.",
             Vereditos.Detalhe(Sinal.Forte, new Margem(1, 3.5), UnidadeNaTela.Porcento));
         Assert.Equal(
-            "A diferença para a média fica entre -4 e 0: se houver diferença, é pequena.",
+            "A diferença para a média fica entre -4 e 0: pode não haver diferença nenhuma.",
             Vereditos.Detalhe(Sinal.Igual, new Margem(-4, 0.2), UnidadeNaTela.Inteiro));
         Assert.Equal(
             "A diferença para a média fica entre -9 e +4: ainda pode ser para um lado ou para o outro.",

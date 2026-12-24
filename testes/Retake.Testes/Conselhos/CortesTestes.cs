@@ -63,6 +63,18 @@ public class CortesTestes
         static double Ler(Group numero) => double.Parse(numero.Value, CultureInfo.GetCultureInfo("pt-BR"));
     }
 
+    [Fact]
+    public void Arma_que_so_tem_hs_em_todas_nao_entra_nas_armas_do_corte()
+    {
+        // Só nas partidas antigas ele mata de Guardian
+        var relatorio = Relatar(PorDia(60, _ => 100, (p, i) => i >= 40 ? p : p
+            .Round(Time.Red, r => r.Arma("eu", "Guardian").Kill(10, "eu", "b1", arma: "Guardian", tiros: (1, 4)))
+            .Round(Time.Red, r => r.Kill(10, "b1", "r2", arma: "Guardian", tiros: (1, 4)))));
+
+        Assert.Contains(relatorio.MelhorArma.Armas, a => a.Arma == "Guardian");
+        Assert.DoesNotContain(CorteDe(relatorio, 20).MelhorArma.Armas, a => a.Arma == "Guardian");
+    }
+
     [Theory]
     [InlineData(119, 110)]
     [InlineData(38, 130)]
@@ -91,7 +103,23 @@ public class CortesTestes
         var fd = corte.Numeros.Single(n => n.Id == "fd");
         Assert.True(fd.Valor > fd.Sempre!.Valor);
         Assert.Equal((Sinal.Igual, "Igual ao de sempre"), (fd.Sempre.Sinal, fd.Sempre.Veredito));
+        Assert.Equal("O número mudou porque as partidas tiveram outro tamanho. Por round, você não piorou.", fd.Sempre.Detalhe);
         Assert.DoesNotContain("FD por partida", corte.Resumo);
+    }
+
+    [Fact]
+    public void Partida_mais_longa_nao_vira_melhora_na_fb()
+    {
+        var corte = CorteDe(
+            Relatar(PorDia(120, _ => 100, (p, i) => i < 100
+                ? p.Round(Time.Red, r => r.Kill(5, "eu", "b1"))
+                : p.Rounds(2, Time.Red, r => r.Kill(5, "eu", "b1")).Rounds(7, Time.Red, r => r.Kill(5, "b1", "r2")))),
+            20);
+
+        var fb = corte.Numeros.Single(n => n.Id == "fb");
+        Assert.True(fb.Valor > fb.Sempre!.Valor);
+        Assert.Equal("Igual ao de sempre", fb.Sempre.Veredito);
+        Assert.Equal("O número mudou porque as partidas tiveram outro tamanho. Por round, você não melhorou.", fb.Sempre.Detalhe);
     }
 
     /// <summary>Nestes três históricos, descontar só as armas mudaria o veredito de uma delas.</summary>

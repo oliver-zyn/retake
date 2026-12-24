@@ -68,7 +68,7 @@ export const primeiraDaSessao: Ponto = {
   },
 };
 
-const agenteYoru: Ponto = {
+export const agenteYoru: Ponto = {
   id: 'agente-yoru',
   titulo: 'Deixe o Yoru fora da ranked',
   frase:
@@ -235,7 +235,7 @@ function detalhe(sinal: Sinal, [menor, maior]: Margem): string {
     v.toLocaleString('pt-BR', { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
   );
   const faixa = `A diferença para a média fica entre ${de} e ${ate}`;
-  if (sinal === 'igual') return `${faixa}: se houver diferença, é pequena.`;
+  if (sinal === 'igual') return `${faixa}: pode não haver diferença nenhuma.`;
   if (sinal !== 'incerto') return `${faixa}.`;
   return menor <= 0 && maior >= 0
     ? `${faixa}: ainda pode ser para um lado ou para o outro.`

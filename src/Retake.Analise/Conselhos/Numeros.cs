@@ -64,7 +64,8 @@ internal static class Numeros
 
         // Por partida, o tamanho das partidas também mexe no número: quem mudou só por isso não melhorou nem piorou
         var escrita = numero.Unidade.Arredondar(numero.Valor) - numero.Unidade.Arredondar(deTodas);
-        var aparece = escrita != 0 && escrita > 0 == comparacao.Diferenca > 0;
+        var aoContrario = escrita != 0 && escrita > 0 != comparacao.Diferenca > 0;
+        var aparece = escrita != 0 && !aoContrario;
         var mudou = antigas >= Banca.MinimoDePartidas && margem.SeparaDoAcaso && aparece;
         var sinal = !mudou ? Sinal.Igual : margem.De > 0 == numero.MaiorEMelhor ? Sinal.Forte : Sinal.Fraco;
         return new Sempre(
@@ -73,9 +74,13 @@ internal static class Numeros
             Vereditos.DeSempre(sinal),
             antigas < Banca.MinimoDePartidas
                 ? $"Só {(antigas == 1 ? "1 partida fica" : $"{antigas} partidas ficam")} de fora destas {quantas}: é pouco para ver mudança."
-                : margem.SeparaDoAcaso && !aparece
-                    ? "A diferença para o de sempre é pequena demais para aparecer no número."
-                    : Vereditos.DetalheDeSempre(sinal, margem, numero.Unidade));
+                : (margem.SeparaDoAcaso, aoContrario, aparece) switch
+                {
+                    (true, true, _) =>
+                        $"O número mudou porque as partidas tiveram outro tamanho. Por round, você não {(escrita > 0 == numero.MaiorEMelhor ? "melhorou" : "piorou")}.",
+                    (true, _, false) => "A diferença para o de sempre é pequena demais para aparecer no número.",
+                    _ => Vereditos.DetalheDeSempre(sinal, margem, numero.Unidade),
+                });
     }
 
     private static double Fator(UnidadeNaTela unidade, Banca banca) =>

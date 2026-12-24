@@ -4,8 +4,8 @@ namespace Retake.Analise.Conselhos;
 internal static class Vereditos
 {
     /// <summary>
-    /// Até que parte da média vale meia margem para dizer "Na média". Com mais que isto, uma diferença que se sente jogando ainda
-    /// caberia nela.
+    /// Até que parte da média vale meia margem para dizer "Na média". O limite é um só para todos os números, e no ADR e no KAST
+    /// ainda deixa passar diferença que se sente jogando: por isso a frase da margem não diz que a diferença é pequena.
     /// </summary>
     private const double MeiaMargemDeQuemEstaNaMedia = 0.15;
 
@@ -38,7 +38,7 @@ internal static class Vereditos
             Sinal.Forte or Sinal.Fraco => $"{faixa}.",
             Sinal.Incerto when margem.SeparaDoAcaso => $"{faixa}. Parece real, mas não passou em todos os testes.",
             Sinal.Incerto => $"{faixa}: ainda pode ser para um lado ou para o outro.",
-            _ => $"{faixa}: se houver diferença, é pequena.",
+            _ => $"{faixa}: pode não haver diferença nenhuma.",
         };
     }
 
