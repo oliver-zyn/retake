@@ -56,7 +56,7 @@ e erro no console. `npm run peso` falha se a primeira abertura do relatório pas
 | `src/dados`                    | única porta dos dados; as telas só conhecem a interface `Fonte` |
 | `src/dados/contrato.ts`        | formato do relatório, o mesmo que a análise escreve             |
 | `src/dados/exemplos`           | os exemplos e os estados do desenvolvimento                     |
-| `src/estilo/tema.css`          | cores, tamanhos e espaços; nenhum componente usa valor solto    |
+| `src/estilo/tema.css`          | cores, tamanhos e espaços; nenhuma cor aparece solta fora daqui |
 | `src/componentes`, `src/telas` | as peças e as páginas, cada uma com o seu CSS                   |
 
 Número chega cru e sai formatado por `src/formato.ts`. Frase vem pronta da análise: a tela não escreve conselho.

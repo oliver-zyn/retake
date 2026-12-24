@@ -1,4 +1,4 @@
-/* Tokens da Call. Nenhuma cor ou medida de texto aparece solta nos componentes. */
+/* Tokens da Call. Nenhuma cor aparece solta nos componentes; medida de texto só quando é de uma peça só. */
 :root {
   /* superfícies */
   --cor-fundo: #0a0a0b;
