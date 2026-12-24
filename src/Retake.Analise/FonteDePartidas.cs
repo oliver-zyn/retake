@@ -7,14 +7,14 @@ public interface IFonteDePartidas
     int PartidasPorPagina { get; }
 
     /// <returns>Nulo quando não existe conta com esse nick.</returns>
-    /// <exception cref="FonteForaDoArException">A fonte não respondeu, mesmo depois de insistir.</exception>
+    /// <exception cref="FonteForaDoArException">A fonte não respondeu, ou respondeu com erro.</exception>
     Task<Conta?> AcharConta(Nick nick, CancellationToken cancelar);
 
     /// <param name="conta">De quem são as partidas.</param>
     /// <param name="inicio">Quantas partidas pular, da mais nova para a mais velha.</param>
     /// <param name="cancelar">Interrompe também a espera pelo limite de consultas.</param>
     /// <returns>Só ranked, da mais nova para a mais velha. Vazia quando o histórico acabou.</returns>
-    /// <exception cref="FonteForaDoArException">A fonte não respondeu, mesmo depois de insistir.</exception>
+    /// <exception cref="FonteForaDoArException">A fonte não respondeu, ou respondeu com erro.</exception>
     Task<IReadOnlyList<PartidaBaixada>> BaixarPagina(Conta conta, int inicio, CancellationToken cancelar);
 
     /// <summary>Lê o que <see cref="BaixarPagina"/> trouxe.</summary>
