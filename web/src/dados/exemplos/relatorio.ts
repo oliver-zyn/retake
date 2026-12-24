@@ -31,12 +31,12 @@ export const primeiraDaSessao: Ponto = {
   },
   apoio: [
     {
-      frase: 'Kills acima da média da partida.',
-      valor: 0.7,
-      referencia: 2.6,
+      frase: 'Kills por partida acima da média dos outros nove.',
+      valor: 0.3,
+      referencia: 1.2,
       rotuloValor: 'na primeira',
       rotuloReferencia: 'nas outras',
-      unidade: 'saldo',
+      unidade: 'porPartida',
     },
     {
       frase: 'Vitórias: 27 de 58 na primeira, 66 de 122 nas outras. Só essa diferença ainda pode ser acaso.',
@@ -61,7 +61,11 @@ export const primeiraDaSessao: Ponto = {
     ressalva:
       'Os dados mostram que a primeira é pior, não por que ela é pior. Se você já aquece e o saldo não sobe, a causa é outra.',
   },
-  treino: { titulo: '15 min de DM', frase: 'Antes da primeira ranked de cada sessão.' },
+  treino: {
+    titulo: '15 minutos antes da ranked',
+    frase: 'Antes da primeira ranked de cada sessão, faça 5 minutos de bots no range e 10 minutos de DM.',
+    curta: '5 minutos de bots no range e 10 minutos de DM.',
+  },
 };
 
 const agenteYoru: Ponto = {
@@ -114,7 +118,11 @@ const agenteYoru: Ponto = {
     palpite: 'entrar sozinho depois do teleporte.',
     ressalva: 'O FD sobe junto, mas os dados não dizem como você morreu.',
   },
-  treino: { titulo: '20 min no custom', frase: 'Combine com alguém do time a volta do teleporte, um site por dia.' },
+  treino: {
+    titulo: '20 minutos no custom',
+    frase: 'Combine com alguém do time a volta do teleporte, um site por dia, e só depois volte para a ranked.',
+    curta: 'Combine a volta do teleporte, um site por dia.',
+  },
 };
 
 const posPlant: Ponto = {
@@ -143,7 +151,7 @@ const posPlant: Ponto = {
 };
 
 export const manter: Ponto[] = [
-  forte('dano', 'Dano acima da partida', 'ADR contra 138 dos outros nove. Em kills, 0,78 por round contra 0,70.', {
+  forte('dano', 'Dano acima da partida', 'Você causa 149 de dano por round. Os outros da partida, 138.', {
     valor: 149,
     referencia: 138,
     unidade: 'inteiro',
@@ -212,15 +220,27 @@ function forte(
   };
 }
 
-const VEREDITO: Record<Sinal, string> = {
-  forte: 'Acima da média',
-  fraco: 'Abaixo da média',
-  igual: 'Na média',
-  incerto: 'Ainda não dá para dizer',
-};
+/** As mesmas palavras do servidor: com a margem fora do zero, o lado é sempre dito. */
+function veredito(sinal: Sinal, [menor, maior]: Margem, maiorEMelhor = true): string {
+  if (sinal === 'igual') return 'Na média';
+  if (sinal === 'forte') return maiorEMelhor ? 'Acima da média' : 'Melhor que a média';
+  if (sinal === 'fraco') return maiorEMelhor ? 'Abaixo da média' : 'Pior que a média';
+  if (menor <= 0 && maior >= 0) return 'Ainda não dá para dizer';
+  if (maiorEMelhor) return menor > 0 ? 'Acima, sem certeza' : 'Abaixo, sem certeza';
+  return menor > 0 ? 'Pior, sem certeza' : 'Melhor, sem certeza';
+}
 
-const detalhe = ([menor, maior]: Margem) =>
-  `A diferença para a média fica entre ${menor.toLocaleString('pt-BR')} e ${maior.toLocaleString('pt-BR')}.`;
+function detalhe(sinal: Sinal, [menor, maior]: Margem): string {
+  const [de, ate] = [menor, maior].map(v =>
+    v.toLocaleString('pt-BR', { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
+  );
+  const faixa = `A diferença para a média fica entre ${de} e ${ate}`;
+  if (sinal === 'igual') return `${faixa}: se houver diferença, é pequena.`;
+  if (sinal !== 'incerto') return `${faixa}.`;
+  return menor <= 0 && maior >= 0
+    ? `${faixa}: ainda pode ser para um lado ou para o outro.`
+    : `${faixa}. Parece real, mas não passou em todos os testes.`;
+}
 
 const SIGNIFICADO: Record<string, string> = {
   adr: 'Dano que você causa por round.',
@@ -252,8 +272,8 @@ function numero(
     margemDaDiferenca,
     maiorEMelhor,
     sinal,
-    veredito: sinal === 'forte' && !maiorEMelhor ? 'Melhor que a média' : VEREDITO[sinal],
-    detalhe: detalhe(margemDaDiferenca),
+    veredito: veredito(sinal, margemDaDiferenca, maiorEMelhor),
+    detalhe: detalhe(sinal, margemDaDiferenca),
     unidade,
     sempre: null,
   };
@@ -273,25 +293,28 @@ const mira = (
   margemDaDiferenca,
   kills,
   sinal,
-  veredito: VEREDITO[sinal],
-  detalhe: detalhe(margemDaDiferenca),
+  veredito: veredito(sinal, margemDaDiferenca),
+  detalhe: detalhe(sinal, margemDaDiferenca),
 });
 
 const numeros: Numero[] = [
   numero('adr', 'ADR', 149, 138, [5, 17], 'forte', 'inteiro'),
   numero('acs', 'ACS', 226, 203, [12, 34], 'forte', 'inteiro'),
   numero('kd', 'K/D', 1.07, 0.99, [0.01, 0.15], 'forte', 'razao'),
-  numero('kast', 'KAST', 72.4, 71.4, [-0.4, 2.3], 'incerto', 'porcento'),
+  numero('kast', 'KAST', 72.4, 71.4, [0.1, 1.9], 'incerto', 'porcento'),
   numero('hs', 'HS%', 24.3, 24.6, [-1.7, 1.1], 'igual', 'porcento'),
-  numero('fb', 'FB por round', 0.112, 0.101, [-0.002, 0.024], 'incerto', 'porRound'),
-  numero('fd', 'FD por round', 0.092, 0.107, [-0.024, -0.006], 'forte', 'porRound'),
+  numero('fb', 'FB por partida', 2.41, 2.17, [-0.04, 0.52], 'incerto', 'porPartida'),
+  numero('fd', 'FD por partida', 1.98, 2.3, [-0.52, -0.13], 'forte', 'porPartida'),
   numero('trades', 'Trades feitos', 19.6, 17.2, [0.7, 4.2], 'forte', 'porcento'),
 ];
 
+const COMO_CONTAMOS_O_HS =
+  'HS% de cada arma, como no Tracker: dos tiros que acertaram quem você matou com ela, quantos foram na cabeça. Média de comparação: Platinum 3.';
+
 const miraDele: Mira = {
-  elo: 'Platinum 3',
+  comoContamos: COMO_CONTAMOS_O_HS,
   armas: [
-    mira('Vandal', 25.7, 26.9, [-3.0, 0.6], 1204, 'incerto'),
+    mira('Vandal', 25.7, 26.9, [-3.0, 0.6], 1204, 'igual'),
     mira('Phantom', 20.1, 23.8, [-6.0, -1.3], 655, 'fraco'),
     mira('Guardian', 36.4, 31.7, [-3.9, 13.1], 46, 'incerto'),
     mira('Sheriff', 41.9, 35.2, [1.1, 12.5], 148, 'forte'),
@@ -306,10 +329,10 @@ const mapas: Mapas = {
   lista: [
     { mapa: 'Ascent', vitorias: 17, derrotas: 9, empates: 0 },
     { mapa: 'Haven', vitorias: 14, derrotas: 10, empates: 0 },
-    { mapa: 'Lotus', vitorias: 12, derrotas: 10, empates: 1 },
+    { mapa: 'Lotus', vitorias: 12, derrotas: 10, empates: 2 },
     { mapa: 'Split', vitorias: 14, derrotas: 13, empates: 0 },
     { mapa: 'Bind', vitorias: 13, derrotas: 13, empates: 0 },
-    { mapa: 'Abyss', vitorias: 4, derrotas: 4, empates: 0 },
+    { mapa: 'Abyss', vitorias: 4, derrotas: 3, empates: 0 },
     { mapa: 'Pearl', vitorias: 10, derrotas: 12, empates: 0 },
     { mapa: 'Sunset', vitorias: 9, derrotas: 15, empates: 0 },
   ],
@@ -324,6 +347,7 @@ const melhorArma: MelhorArma = {
     { arma: 'Phantom', duelos: 902, taxa: 45.1, outros: 47.2 },
     { arma: 'Operator', duelos: 171, taxa: 53.8, outros: 50.4 },
     { arma: 'Sheriff', duelos: 128, taxa: 28.9, outros: 27.5 },
+    { arma: 'Guardian', duelos: 58, taxa: null, outros: null },
   ],
   conta: 'A Vandal menos a Phantom fica entre +2,4 e +10,9 pontos. O zero fica de fora, e por isso dá para escolher.',
   comoContamos:
@@ -379,16 +403,16 @@ const explicacoes: Explicacao[] = [
   },
   {
     id: 'fb',
-    nome: 'FB por round',
+    nome: 'FB por partida',
     oQueE: 'FB, de first blood, é a primeira kill do round. Quem faz deixa o time com um a mais.',
-    exemplo: 'Com 0,11 por round, são cerca de 2,4 por partida.',
+    exemplo: 'Com 2,4 por partida, a primeira kill é sua em cerca de 1 a cada 9 rounds.',
   },
   {
     id: 'fd',
-    nome: 'FD por round',
+    nome: 'FD por partida',
     oQueE:
       'FD, de first death, é a primeira morte do round. Quem toma deixa o time com um a menos. Aqui, quanto menos, melhor.',
-    exemplo: 'Com 0,09 por round, são cerca de 2,0 por partida.',
+    exemplo: 'Com 2,0 por partida, o primeiro a morrer é você em cerca de 1 a cada 11 rounds.',
   },
   {
     id: 'trades',
@@ -454,8 +478,8 @@ const NAS_ULTIMAS_20: Numero[] = [
   recente('kd', { valor: 1.16, outros: 0.98, margem: [-0.03, 0.39], sinal: 'incerto' }),
   recente('kast', { valor: 71.1, outros: 71.6, margem: [-5.9, 4.8], sinal: 'igual' }),
   recente('hs', { valor: 18.2, outros: 24.9, margem: [-10.4, -3.1], sinal: 'fraco' }, 'fraco'),
-  recente('fb', { valor: 0.121, outros: 0.1, margem: [-0.016, 0.06], sinal: 'incerto' }),
-  recente('fd', { valor: 0.098, outros: 0.106, margem: [-0.041, 0.027], sinal: 'igual' }),
+  recente('fb', { valor: 2.6, outros: 2.15, margem: [-0.34, 1.29], sinal: 'incerto' }),
+  recente('fd', { valor: 2.11, outros: 2.28, margem: [-0.88, 0.58], sinal: 'incerto' }),
   recente('trades', { valor: 21.4, outros: 17.1, margem: [-2.6, 11.5], sinal: 'incerto' }),
 ];
 
@@ -492,12 +516,12 @@ const ultimas20 = (): Corte =>
     ),
     melhorArma: poucosDuelos,
     mira: {
-      elo: 'Platinum 3',
+      comoContamos: COMO_CONTAMOS_O_HS,
       armas: [
         mira('Vandal', 19.4, 27.2, [-13.1, -2.6], 171, 'fraco'),
         mira('Phantom', 18.8, 23.5, [-11.9, 2.7], 52, 'incerto'),
       ],
-      faltam: 'Sem taxa de Guardian e Sheriff: faltam partidas. São precisas 10 com kill de cada arma.',
+      faltam: 'Sem HS% de Guardian e Sheriff: faltam partidas. São precisas 10 com kill de cada arma.',
     },
     mapas: {
       melhor: null,
@@ -513,10 +537,10 @@ const ultimas20 = (): Corte =>
   });
 
 const NOTA_DO_FILTRO =
-  'Vale daqui para baixo: números, armas, mira e mapas. Os conselhos usam sempre todas as suas partidas.';
+  'Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.';
 
 export const completo: Relatorio = {
-  versao: 3,
+  versao: 4,
   amostra: {
     partidas: 180,
     rounds: 3874,
@@ -570,7 +594,9 @@ export const parcial: Relatorio = {
     .map(ponto => ({ ...ponto, certeza: 'media' as const, porQueNaoMais: 'São só 60 partidas.' })),
   numeros: numeros.map(n => {
     const margem = maisLarga(n);
-    const sinal = n.sinal !== 'igual' && margem[0] <= 0 && margem[1] >= 0 ? 'incerto' : n.sinal;
+    const passaPeloZero = margem[0] <= 0 && margem[1] >= 0;
+    const estreita = (margem[1] - margem[0]) / 2 <= 0.15 * n.outros;
+    const sinal = !passaPeloZero ? n.sinal : estreita ? 'igual' : 'incerto';
     return numero(n.id, n.nome, n.valor, n.outros, margem, sinal, n.unidade);
   }),
   melhorArma: poucosDuelos,
@@ -592,7 +618,7 @@ export const poucas: Relatorio = {
   consertar: [],
   manter: [
     {
-      ...forte('acs', 'ACS acima da partida', 'Contra 204 dos outros nove.', {
+      ...forte('acs', 'ACS acima da partida', 'Você faz 231 de ACS. Os outros da partida, 204.', {
         valor: 231,
         referencia: 204,
         unidade: 'inteiro',
@@ -613,18 +639,18 @@ export const poucas: Relatorio = {
     },
   ],
   numeros: [
-    numero('adr', 'ADR', 152, 139, [-4, 31], 'incerto', 'inteiro'),
+    numero('adr', 'ADR', 152, 139, [-1, 27], 'incerto', 'inteiro'),
     numero('acs', 'ACS', 231, 204, [3, 52], 'forte', 'inteiro'),
     numero('kd', 'K/D', 1.09, 1.0, [-0.11, 0.3], 'incerto', 'razao'),
     numero('kast', 'KAST', 70.6, 71.2, [-5.2, 4.1], 'igual', 'porcento'),
     numero('hs', 'HS%', 25.2, 25.6, [-3.7, 2.9], 'igual', 'porcento'),
-    numero('fb', 'FB por round', 0.107, 0.102, [-0.028, 0.038], 'incerto', 'porRound'),
-    numero('fd', 'FD por round', 0.114, 0.101, [-0.022, 0.049], 'incerto', 'porRound'),
+    numero('fb', 'FB por partida', 2.26, 2.15, [-0.59, 0.8], 'incerto', 'porPartida'),
+    numero('fd', 'FD por partida', 2.41, 2.13, [-0.46, 1.03], 'incerto', 'porPartida'),
     numero('trades', 'Trades feitos', 22.8, 16.9, [0.4, 11.6], 'forte', 'porcento'),
   ],
   melhorArma: poucosDuelos,
   mira: {
-    elo: 'Platinum 3',
+    comoContamos: COMO_CONTAMOS_O_HS,
     armas: [
       mira('Vandal', 27.3, 26.8, [-4.4, 5.6], 162, 'incerto'),
       mira('Phantom', 22.6, 23.9, [-7.8, 5.1], 81, 'incerto'),

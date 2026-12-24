@@ -45,6 +45,7 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await expect(page.getByText(/200 ranked, /).first()).toBeVisible();
   await expect(page.getByText(/A busca continua/)).toBeHidden();
   await expect(page.getByText(/^Partidas buscadas hoje/)).toBeVisible();
+  await page.getByText('Como contamos').click();
   await expect(
     page.getByText(/dos tiros que acertaram quem você matou com ela, quantos foram na cabeça/),
   ).toBeVisible();

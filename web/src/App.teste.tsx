@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { Recusada, type Consulta, type Corte, type Fonte, type Painel, type Relatorio } from './dados';
+import { Recusada, type Consulta, type Corte, type Fonte, type Painel, type Ponto, type Relatorio } from './dados';
 import { abrir, emDia } from './dados/exemplos/estados';
 import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
 
@@ -153,10 +153,53 @@ describe('relatório', () => {
       'Continue fazendo',
       'Escolha as partidas',
       'Números principais',
-      'Vandal ou Phantom?',
-      'Mira por arma',
+      'Armas',
       'Mapas',
     ]);
+  });
+
+  it.each([
+    ['nada a consertar', semDefeito],
+    ['poucas partidas', poucas],
+  ])('com %s, o que se lê vem na mesma ordem, e o filtro depois dos pontos', async (_, relatorio) => {
+    await abrirEm('/relatorio', fonteCom(pronta(relatorio)));
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map(h => h.textContent)
+        .slice(1),
+    ).toEqual(['Escolha as partidas', 'Números principais', 'Armas', 'Mapas']);
+    expect(screen.getByText(relatorio.resumo)).toBeVisible();
+  });
+
+  it('o primeiro ponto já diz o custo e o treino curto, sem repetir o resumo', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    const ordem = within(screen.getByRole('region', { name: 'Aqueça antes da primeira' }));
+    expect(ordem.getByText(primeiraDaSessao.efeito)).toBeVisible();
+    expect(ordem.getByRole('heading', { name: 'Treino: 15 minutos antes da ranked' })).toBeVisible();
+    expect(ordem.getByText(primeiraDaSessao.treino?.curta ?? '?')).toBeVisible();
+    expect(screen.queryByText(completo.resumo)).not.toBeInTheDocument();
+  });
+
+  it('sem treino, o primeiro ponto não deixa o lugar dele', async () => {
+    const { consulta } = await abrir('relatorio-so-de-olho');
+    await abrirEm('/relatorio', fonteCom(consulta));
+    expect(screen.queryByText(/^Treino/)).not.toBeInTheDocument();
+    expect(document.querySelector('.treino')).toBeNull();
+  });
+
+  it('os outros pontos têm todos a mesma forma, com o treino inteiro para abrir', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    const pontos = ['Depois disso', 'Continue fazendo'].flatMap(nome =>
+      within(screen.getByRole('region', { name: nome })).getAllByRole('heading', { level: 3 }),
+    );
+    expect(pontos).toHaveLength(6);
+    expect(new Set(pontos.map(h => h.closest('ul')?.className)).size).toBe(1);
+    const treino = screen.getByText('Treino: 20 minutos no custom').closest('details') as HTMLDetailsElement;
+    expect(treino.open).toBe(false);
+    await userEvent.click(treino.querySelector('summary') as HTMLElement);
+    expect(treino.open).toBe(true);
+    expect(treino).toHaveTextContent(completo.consertar[1]?.treino?.frase ?? '?');
   });
 
   it('não diz o que foi descartado', async () => {
@@ -167,7 +210,7 @@ describe('relatório', () => {
   it('listas vazias não deixam bloco nem título solto', async () => {
     const { consulta } = await abrir('relatorio-vazio');
     await abrirEm('/relatorio', fonteCom(consulta));
-    expect(titulos()).toEqual(['Aqueça antes da primeira', 'Vandal ou Phantom?', 'Ainda não dá para dizer']);
+    expect(titulos()).toEqual(['Aqueça antes da primeira', 'Armas', 'Vandal ou Phantom? Ainda não dá para dizer']);
     expect(document.querySelector('figure, table, ul:empty')).toBeNull();
   });
 
@@ -178,29 +221,17 @@ describe('relatório', () => {
     expect(screen.queryByText('Conserte primeiro')).not.toBeInTheDocument();
   });
 
-  it('sem nada a consertar, mostra os fortes, os mapas e a mira', async () => {
+  it('sem nada a consertar, mostra os fortes, os mapas e as armas', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(semDefeito)));
     expect(titulos()[0]).toBe('Nada a consertar');
-    expect(titulos()).toEqual(
-      expect.arrayContaining(['Continue fazendo', 'Mapas', 'Mira por arma', 'Números principais']),
-    );
+    expect(titulos()).toEqual(expect.arrayContaining(['Continue fazendo', 'Mapas', 'Armas', 'Números principais']));
     expect(screen.queryByText('Conserte primeiro')).not.toBeInTheDocument();
   });
 
-  it('o número grande do saldo é a diferença de que a frase fala', async () => {
+  it('marca só a arma recomendada', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
-    const killjoy = manter.find(p => p.unidade === 'saldo');
-    const item = screen.getByRole('heading', { name: /Killjoy/ }).closest('li');
-    expect(item).toHaveTextContent(/^\+2,6/);
-    expect((killjoy?.valor ?? 0) - (killjoy?.referencia ?? 0)).toBeCloseTo(2.6);
-    expect(killjoy?.valor).not.toBeCloseTo(2.6);
-  });
-
-  it('destaca só a arma recomendada', async () => {
-    await abrirEm('/relatorio', fonteCom(pronta(completo)));
-    const armas = within(screen.getByRole('region', { name: 'Vandal ou Phantom?' })).getAllByRole('listitem');
-    const destacadas = armas.filter(a => a.className !== '');
-    expect(destacadas.map(a => a.querySelector('b')?.textContent)).toEqual(['Vandal']);
+    const marcas = within(screen.getByRole('region', { name: 'Armas' })).getAllByText('recomendada');
+    expect(marcas.map(m => m.closest('li')?.querySelector('b')?.textContent)).toEqual(['Vandal']);
   });
 
   it('com poucas partidas, mostra quanto falta e nenhum conselho', async () => {
@@ -223,25 +254,30 @@ describe('relatório', () => {
   });
 });
 
-describe('mapas e mira', () => {
+describe('mapas', () => {
   const secao = (nome: string) => within(screen.getByRole('region', { name: nome }));
 
-  it('destaca o melhor e o pior com o número de partidas', async () => {
+  it('cada mapa aparece uma vez, com o placar por extenso para quem ouve', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
-    const mapas = secao('Mapas');
-    expect(mapas.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Ascent', 'Sunset']);
-    expect(mapas.getByText('em 26 partidas')).toBeVisible();
-    expect(mapas.getByText('12 vitórias, 10 derrotas, 1 empate')).toBeInTheDocument();
+    const linhas = secao('Mapas').getAllByRole('listitem');
+    expect(linhas.map(li => li.querySelector('b')?.textContent)).toEqual(completo.mapas.lista.map(m => m.mapa));
+    expect(secao('Mapas').getAllByText('Ascent')).toHaveLength(1);
+    expect(secao('Mapas').getByText('melhor').closest('li')).toHaveTextContent('Ascent');
+    expect(secao('Mapas').getByText('pior').closest('li')).toHaveTextContent('Sunset');
+    expect(secao('Mapas').getByText('12 vitórias, 10 derrotas, 2 empates')).toHaveClass('so-leitor');
+    const lotus = secao('Mapas').getByText('Lotus').closest('li');
+    expect(lotus?.querySelector('.placar')).toHaveAttribute('aria-hidden', 'true');
+    expect(lotus?.querySelector('.placar')).toHaveTextContent('12V 10D 2E');
   });
 
   it('sem melhor nem pior, fica só a lista e o motivo', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(poucas)));
     const mapas = secao('Mapas');
-    expect(mapas.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    expect(mapas.queryByText('melhor')).not.toBeInTheDocument();
     expect(mapas.getByText(/Ainda não dá para dizer/)).toBeVisible();
   });
 
-  it('a barra de cada mapa é proporcional às partidas e ao placar', async () => {
+  it('a barra de cada mapa divide o placar, com o empate no meio, e afina com poucas partidas', async () => {
     const lista = [
       { mapa: 'Ascent', vitorias: 6, derrotas: 3, empates: 1 },
       { mapa: 'Sunset', vitorias: 1, derrotas: 4, empates: 0 },
@@ -253,30 +289,20 @@ describe('mapas e mira', () => {
     const barras = secao('Mapas')
       .getAllByRole('listitem')
       .map(li => li.querySelector<HTMLElement>('.barra'));
-    expect(barras.map(b => b?.style.width)).toEqual(['100%', '50%']);
+    expect(barras.map(b => b?.closest('li')?.className)).toEqual(['', 'poucas']);
     expect(
       barras.map(b => [...(b?.children ?? [])].map(i => [i.className, (i as HTMLElement).style.flexGrow])),
     ).toEqual([
       [
         ['vitorias', '6'],
-        ['derrotas', '3'],
         ['empates', '1'],
+        ['derrotas', '3'],
       ],
       [
         ['vitorias', '1'],
         ['derrotas', '4'],
       ],
     ]);
-  });
-
-  it('compara cada arma com a média e diz a amostra', async () => {
-    await abrirEm('/relatorio', fonteCom(pronta(completo)));
-    const phantom = within(
-      secao('Mira por arma').getByText('655 kills', { selector: 'small' }).closest('li') as HTMLElement,
-    );
-    expect(phantom.getByText('20,1%')).toBeVisible();
-    expect(phantom.getByText('23,8%')).toBeVisible();
-    expect(phantom.getByText('Abaixo da média')).toBeVisible();
   });
 });
 
@@ -315,7 +341,7 @@ describe('filtro das últimas partidas', () => {
     await userEvent.click(opcao('Últimas 20'));
 
     expect(estadoDoFiltro()).toHaveTextContent(ultimas20.resumo);
-    for (const nome of ['Números principais', 'Vandal ou Phantom?', 'Mira por arma', 'Mapas'])
+    for (const nome of ['Números principais', 'Armas', 'Mapas'])
       expect(secao(nome)).toHaveTextContent('Últimas 20 partidas.');
     expect(conselhos()).toEqual(antes);
     expect(fonte.consultar).toHaveBeenCalledTimes(pedidos);
@@ -349,10 +375,10 @@ describe('filtro das últimas partidas', () => {
   it('com amostra pequena, diz que faltam partidas e não mostra taxa', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
     await userEvent.click(opcao('Últimas 20'));
-    expect(secao('Mira por arma')).toHaveTextContent(ultimas20.mira.faltam ?? '?');
-    expect(within(secao('Mira por arma')).queryByText('Sheriff')).not.toBeInTheDocument();
+    expect(secao('Armas')).toHaveTextContent(ultimas20.mira.faltam ?? '?');
+    expect(within(secao('Armas')).queryByText('Sheriff')).not.toBeInTheDocument();
     expect(secao('Mapas')).toHaveTextContent(ultimas20.mapas.faltam ?? '?');
-    expect(secao('Vandal ou Phantom?')).toHaveTextContent('poucos duelos ainda');
+    expect(secao('Armas')).toHaveTextContent('poucos duelos ainda');
   });
 
   it('sem nenhuma arma nem número com amostra, o bloco fica e diz o que falta', async () => {
@@ -367,8 +393,8 @@ describe('filtro das últimas partidas', () => {
     await abrirEm('/relatorio', fonteCom(pronta({ ...completo, filtro: { ...completo.filtro, cortes } })));
     await userEvent.click(opcao('Últimas 20'));
     expect(secao('Números principais')).toHaveTextContent('Faltam partidas para dizer: ADR.');
-    expect(secao('Mira por arma')).toHaveTextContent('Sem taxa de Guardian e Sheriff');
-    expect(secao('Mira por arma')).not.toHaveTextContent('Média de comparação');
+    expect(secao('Armas')).toHaveTextContent('Sem HS% de Guardian e Sheriff');
+    expect(secao('Armas')).not.toHaveTextContent('Média de comparação');
     expect(document.querySelector('ul:empty')).toBeNull();
   });
 
@@ -408,24 +434,52 @@ describe('filtro das últimas partidas', () => {
   });
 });
 
-describe('melhor arma', () => {
-  const secao = () => within(screen.getByRole('region', { name: 'Vandal ou Phantom?' }));
+describe('armas', () => {
+  const secao = () => within(screen.getByRole('region', { name: 'Armas' }));
+  const linha = (arma: string) => secao().getByText(arma, { selector: 'b' }).closest('li') as HTMLElement;
 
   it('diz a resposta, as taxas dele e a dos outros com a mesma arma, e como contou', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
-    expect(secao().getByRole('heading', { level: 3 })).toHaveTextContent('Jogue de Vandal');
-    const vandal = within(secao().getByText('1.846 duelos').closest('li') as HTMLElement);
-    expect(vandal.getByText('52%')).toBeVisible();
-    expect(vandal.getByText('os outros nove, 48%')).toBeVisible();
-    expect(secao().getByText(/A arma na mão é a que você comprou/)).toBeVisible();
+    expect(secao().getByRole('heading', { level: 3 })).toHaveTextContent('Vandal ou Phantom? Jogue de Vandal');
+    expect(linha('Vandal')).toHaveTextContent('1.846 duelos');
+    expect(within(linha('Vandal')).getByText('52%')).toBeVisible();
+    expect(within(linha('Vandal')).getByText('outros 48%')).toBeVisible();
+    const como = secao().getByText('Como contamos').parentElement;
+    expect(como).toHaveTextContent(completo.melhorArma.comoContamos);
+    expect(como).toHaveTextContent(completo.melhorArma.conta ?? '?');
+    expect(como).toHaveTextContent(completo.mira.comoContamos);
+  });
+
+  it('cada arma tem uma linha só, e o HS% vem com o veredito e abre a margem', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    const nomes = secao()
+      .getAllByRole('listitem')
+      .map(li => li.querySelector('b')?.textContent);
+    expect(nomes).toEqual(['Vandal', 'Phantom', 'Operator', 'Sheriff', 'Guardian']);
+    const phantom = completo.mira.armas.find(a => a.arma === 'Phantom');
+    expect(linha('Phantom')).toHaveTextContent('20,1%de HS%média 23,8%');
+    expect(linha('Phantom')).toHaveTextContent('HS% Abaixo da média');
+    const detalhe = within(linha('Phantom')).getByText(/655 kills/);
+    expect(detalhe).not.toBeVisible();
+    await userEvent.click(linha('Phantom').querySelector('summary') as HTMLElement);
+    expect(detalhe).toBeVisible();
+    expect(detalhe).toHaveTextContent(phantom?.detalhe ?? '?');
+  });
+
+  it('arma sem HS% não abre, e a que tem poucos duelos ainda mostra o dela', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    expect(linha('Operator').querySelector('details')).toBeNull();
+    expect(linha('Operator')).not.toHaveTextContent('HS%');
+    expect(linha('Guardian')).toHaveTextContent('poucos duelos ainda');
+    expect(linha('Guardian')).toHaveTextContent('36,4%de HS%');
   });
 
   it('com poucos duelos, não mostra taxa nenhuma da arma', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(poucas)));
     expect(secao().getByRole('heading', { level: 3 })).toHaveTextContent('Ainda não dá para dizer');
-    const phantom = secao().getByText('64 duelos').closest('li') as HTMLElement;
-    expect(phantom).toHaveTextContent('poucos duelos ainda');
-    expect(phantom).not.toHaveTextContent('%');
+    expect(linha('Phantom')).toHaveTextContent('64 duelos');
+    expect(linha('Phantom')).toHaveTextContent('poucos duelos ainda');
+    expect(linha('Phantom')).not.toHaveTextContent('dos duelos');
   });
 });
 
@@ -450,10 +504,11 @@ describe('explicações', () => {
     },
   );
 
-  it('nenhum número nem arma fala em certeza', async () => {
+  it('número na média não fala em certeza, e com a margem fora do zero diz o lado', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
-    for (const nome of ['Números principais', 'Mira por arma'])
-      expect(screen.getByRole('region', { name: nome })).not.toHaveTextContent(/certeza/i);
+    const numeros = within(screen.getByRole('region', { name: 'Números principais' }));
+    expect(numeros.getByText('HS%').closest('li')).not.toHaveTextContent(/certeza/i);
+    expect(numeros.getByText('KAST').closest('li')).toHaveTextContent('Acima, sem certeza');
   });
 
   it('a certeza abre com o motivo dela e o que a palavra quer dizer', async () => {
@@ -484,8 +539,43 @@ describe('explicações', () => {
 describe('prova de um ponto', () => {
   it('mostra gráfico com tabela, tentativas, causa e treino', async () => {
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
-    expect(titulos()).toEqual(['Aqueça antes da primeira', 'Testamos se é verdade', 'Causa provável', '15 min de DM']);
+    expect(titulos()).toEqual([
+      'Aqueça antes da primeira',
+      'Testamos se é verdade',
+      'Causa provável',
+      '15 minutos antes da ranked',
+    ]);
     expect(screen.getByRole('row', { name: '1ª +0,4 de −1,2 a +1,9 58', hidden: true })).toBeInTheDocument();
+  });
+
+  it('no gráfico, diferença de taxa leva sinal e nunca "%", também na dica e na tabela', async () => {
+    const grafico = {
+      titulo: 'HS% por arma',
+      legenda: 'Pontos acima ou abaixo de quem estava no mesmo elo.',
+      unidade: 'porcento' as const,
+      barras: [
+        { rotulo: 'Vandal', valor: 4.4, margem: [1.2, 7.6] as [number, number], partidas: 80, destaque: true },
+        { rotulo: 'Phantom', valor: -2, margem: [-6.1, 2.1] as [number, number], partidas: 40, destaque: false },
+      ],
+    };
+    const ponto = { ...(manter[0] as Ponto), grafico };
+    await abrirEm('/ponto/dano', fonteCom(pronta({ ...completo, manter: [ponto] })));
+    const figura = screen.getByRole('figure');
+    expect(figura).toHaveClass('forte');
+    act(() =>
+      within(figura)
+        .getByRole('group', { name: /^HS% por arma/ })
+        .focus(),
+    );
+    await userEvent.keyboard('{Home}');
+    expect(within(figura).getByRole('status')).toHaveTextContent('+4,4Vandal80 partidasmargem de +1,2 a +7,6');
+    expect(
+      within(figura).getByRole('row', { name: 'Vandal +4,4 de +1,2 a +7,6 80', hidden: true }),
+    ).toBeInTheDocument();
+    expect(
+      within(figura).getByRole('row', { name: 'Phantom −2,0 de −6,1 a +2,1 40', hidden: true }),
+    ).toBeInTheDocument();
+    expect(figura.textContent?.replace('HS% por arma', '')).not.toContain('%');
   });
 
   it('as setas leem o gráfico coluna por coluna e Esc fecha', async () => {
@@ -580,6 +670,7 @@ describe('busca e falhas', () => {
     const fonte = fonteCom(buscando(64));
     await abrirEm('/relatorio', fonte);
     expect(titulos()[0]).toBe('Faltam 36 partidas para os conselhos');
+    expect(screen.getByText(/Pode fechar a página/)).toHaveClass('lead');
     fonte.responder(buscando(99));
     await passar(3000);
     expect(titulos()[0]).toBe('Falta 1 partida para os conselhos');

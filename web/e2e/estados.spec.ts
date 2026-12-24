@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import type { Ponto } from '../src/dados';
 import { completo } from '../src/dados/exemplos/relatorio';
 import { TELAS } from './telas';
 import { expect, test } from './teste';
@@ -197,6 +198,24 @@ for (const width of [360, 1280]) {
   }
 }
 
+for (const [modo, acionar] of Object.entries(MODOS)) {
+  test.describe(`360 px, ${modo}`, () => {
+    test.use({ viewport: { width: 360, height: 800 }, hasTouch: modo === 'toque' });
+
+    test('o treino dos outros pontos abre e fecha', async ({ page }) => {
+      await abrir(page, TELAS.relatorio);
+      const { treino } = completo.consertar[1] ?? {};
+      const resumo = page.locator('summary', { hasText: `Treino: ${treino?.titulo}` });
+      const frase = page.getByText(treino?.frase ?? '?');
+      await expect(frase).toBeHidden();
+      await acionar(resumo);
+      await expect(frase).toBeVisible();
+      await acionar(resumo);
+      await expect(frase).toBeHidden();
+    });
+  });
+}
+
 for (const tela of ['relatorio', 'relatorio-longo', 'poucas'] as const) {
   test(`${tela}: só com as últimas 20, também cabe e se lê`, async ({ page }) => {
     await abrir(page, TELAS[tela]);
@@ -238,12 +257,81 @@ test('as barras dos mapas começam todas no mesmo ponto', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const inicios = await page
       .getByRole('region', { name: 'Mapas' })
-      .locator('li > [aria-hidden]')
+      .locator('li [class*="barra"]')
       .evaluateAll(barras => barras.map(b => Math.round(b.getBoundingClientRect().left)));
     expect(inicios.length).toBeGreaterThan(1);
-    expect(new Set(inicios).size, `${width} px`).toBe(1);
+    // No computador a lista tem duas colunas.
+    expect(new Set(inicios).size, `${width} px`).toBe(width < 1000 ? 1 : 2);
   }
 });
+
+test('em 360 px, o primeiro ponto mostra título, custo e treino sem rolar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await abrir(page, TELAS.relatorio);
+  const [{ titulo, efeito, treino }] = completo.consertar as [Ponto];
+  const ordem = page.getByRole('region', { name: titulo });
+  for (const texto of [titulo, efeito, treino?.curta ?? '?']) {
+    await expect(ordem.getByText(texto, { exact: true })).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('nas armas, cada medida fica na mesma coluna, abra a linha ou não', async ({ page }) => {
+  await abrir(page, TELAS.relatorio);
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const duelos = await page
+      .getByRole('region', { name: 'Armas' })
+      .getByRole('listitem')
+      .evaluateAll(linhas =>
+        linhas.map(li => {
+          const { left, width: largura } = (li.querySelector('[class*="medida"]') as Element).getBoundingClientRect();
+          return `${Math.round(left)} ${Math.round(largura)}`;
+        }),
+      );
+    expect(duelos.length, `${width} px`).toBe(completo.melhorArma.armas.length);
+    expect(new Set(duelos).size, `${width} px`).toBe(1);
+  }
+});
+
+test('o nome do mapa não quebra no meio em 360 px, nem com empate no placar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await abrir(page, TELAS.relatorio);
+  const mapas = page.getByRole('region', { name: 'Mapas' });
+  await expect(mapas.getByText('12 vitórias, 10 derrotas, 2 empates')).toBeAttached();
+  const nomes = mapas.locator('li b').filter({ hasNotText: /\dV/ });
+  await expect(nomes).toHaveCount(completo.mapas.lista.length);
+  const linhas = await nomes.evaluateAll(bs => bs.map(b => b.getClientRects().length));
+  expect(new Set(linhas)).toEqual(new Set([1]));
+});
+
+for (const width of [360, 1280]) {
+  test(`${width} px: o veredito de cada número começa sempre no mesmo lugar`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await abrir(page, TELAS.relatorio);
+    await page.getByRole('radio', { name: 'Últimas 20' }).check();
+    const linhas = page.getByRole('region', { name: 'Números principais' }).locator('summary');
+    await expect(linhas).toHaveCount(8);
+    const lugares = await linhas.evaluateAll(resumos =>
+      resumos.map(resumo => {
+        const { left, right } = resumo.getBoundingClientRect();
+        const marcas = [...resumo.querySelectorAll('svg')].map(m => Math.round(m.getBoundingClientRect().left - left));
+        const mais = document.createRange();
+        mais.selectNodeContents(resumo);
+        return {
+          coluna: Math.round(left),
+          marcas: marcas.join(),
+          cabe: mais.getBoundingClientRect().right <= right + 9,
+        };
+      }),
+    );
+    // Contra a média e contra o de sempre, as duas marcas ficam uma embaixo da outra.
+    expect(new Set(lugares.map(l => l.marcas)).size).toBe(1);
+    const [media, sempre] = (lugares[0]?.marcas ?? '').split(',');
+    expect(sempre).toBe(media);
+    expect(lugares.every(l => l.cabe)).toBe(true);
+    expect(new Set(lugares.map(l => l.coluna)).size).toBe(width < 1000 ? 1 : 2);
+  });
+}
 
 test('sem redução de movimento o plano vermelho abre; com ela, aparece na hora', async ({ page }) => {
   const animacoes = () => page.evaluate(() => document.getAnimations().length);

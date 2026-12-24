@@ -40,7 +40,7 @@ const CHAVES_DE_TEXTO = new Set([
   'resultado',
   'palpite',
   'ressalva',
-  'elo',
+  'curta',
   'significado',
   'veredito',
   'detalhe',
@@ -81,7 +81,7 @@ const vazio: Relatorio = {
   manter: [],
   numeros: [],
   melhorArma: poucas.melhorArma,
-  mira: { elo: 'Platinum 3', armas: [], faltam: null },
+  mira: { ...poucas.mira, armas: [] },
   mapas: { lista: [], melhor: null, pior: null, faltam: null },
   filtro: { ...completo.filtro, cortes: [] },
 };
