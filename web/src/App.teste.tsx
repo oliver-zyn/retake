@@ -496,11 +496,14 @@ describe('busca e falhas', () => {
     const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const botao = screen.getByRole('button', { name: 'Buscar partidas novas' });
     await clicar.click(botao);
+    await passar(0);
     expect(fonte.atualizar).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Buscando partidas novas…')).toBeVisible();
     expect(botao).toBeDisabled();
 
     fonte.responder({ ...andando, atualizacao: { ...emDia, em: new Date().toISOString() } });
+    // A espera de 2 s só começa a contar depois que a tela termina de se atualizar.
+    await passar(0);
     await passar(2000);
     expect(screen.getByText(`Busca feita: ${quantas} no histórico.`)).toBeVisible();
     expect(botao).toBeEnabled();
@@ -512,6 +515,7 @@ describe('busca e falhas', () => {
     await abrirEm('/relatorio', fonte);
     const clicar = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await clicar.click(screen.getByRole('button', { name: 'Buscar partidas novas' }));
+    await passar(0);
     expect(screen.getByText('Dá para buscar de novo daqui a 3 minutos.')).toBeVisible();
     expect(titulos()[0]).toBe('Aqueça antes da primeira');
   });
