@@ -52,6 +52,23 @@ internal sealed class Relogio : TimeProvider
         return await tarefa;
     }
 
+    /// <summary>
+    /// Só adianta a hora quando há uma espera marcada, e direto até ela. O que a rede e o processador levam conta em tempo de
+    /// verdade: a duração que se mede não muda com a máquina ocupada. Prazo maior que <paramref name="maiorEspera"/> é limite,
+    /// e não espera.
+    /// </summary>
+    public async Task<T> CorrerSoAsEsperas<T>(Task<T> tarefa, TimeSpan maiorEspera)
+    {
+        while (await Task.WhenAny(tarefa, Task.Delay(1)) != tarefa)
+        {
+            var falta = Proximo(TimeSpan.MaxValue);
+            if (falta <= maiorEspera)
+                Pular(falta);
+        }
+
+        return await tarefa;
+    }
+
     private TimeSpan Proximo(TimeSpan maximo)
     {
         Alarme[] alarmes;
