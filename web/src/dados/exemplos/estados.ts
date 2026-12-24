@@ -1,25 +1,21 @@
 // Só no desenvolvimento: cada estado que a tela pode ter, aberto por ?estado=nome.
-import type { Atualizacao, Consulta, Evolucao, Painel, Ponto, Relatorio } from '../contrato';
-import { bateu, evolucao, naoBateu, recemAssumida } from './evolucao';
+import type { Atualizacao, Consulta, Painel, Ponto, Relatorio } from '../contrato';
 import { completo, manter, parcial, poucas, primeiraDaSessao, semDefeito } from './relatorio';
 
 const haHoras = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString();
 
 export const emDia: Atualizacao = { em: haHoras(1), emAndamento: false, foraDesde: null };
 
-const pronta = (relatorio: Relatorio, meta: Evolucao | null = null, atualizacao = emDia): Painel => ({
+const pronta = (relatorio: Relatorio, atualizacao = emDia): Painel => ({
   consulta: { situacao: 'pronta', relatorio, atualizacao },
-  meta,
 });
 
 const buscando = (baixadas: number, ate: Relatorio | null): Painel => ({
   consulta: { situacao: 'buscando', progresso: { baixadas, limite: 200, segundosPorPartida: 3, parcial: ate } },
-  meta: null,
 });
 
 const foraDoAr = (salvo: Extract<Consulta, { situacao: 'foraDoAr' }>['salvo']): Painel => ({
   consulta: { situacao: 'foraDoAr', desde: haHoras(2), salvo },
-  meta: null,
 });
 
 /** Repete palavras do próprio texto até ele ficar 50% mais longo. */
@@ -37,8 +33,6 @@ const CHAVES_DE_TEXTO = new Set([
   'porQueNaoMais',
   'rotuloReferencia',
   'rotuloValor',
-  'rotuloJanela',
-  'tituloGrafico',
   'legenda',
   'rotulo',
   'teste',
@@ -68,7 +62,6 @@ const pelado = (ponto: Ponto): Ponto => ({
   tentativas: [],
   causa: null,
   treino: null,
-  meta: null,
 });
 
 const vazio: Relatorio = {
@@ -86,23 +79,19 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   'carregando-100': () =>
     buscando(120, { ...completo, amostra: { ...completo.amostra, partidas: 120, vitorias: 61, rounds: 2583 } }),
   relatorio: () => pronta(completo),
-  'relatorio-longo': () => pronta(comTextoLongo(completo), comTextoLongo(evolucao)),
+  'relatorio-longo': () => pronta(comTextoLongo(completo)),
   'relatorio-vazio': () => pronta(vazio),
   'relatorio-so-de-olho': () => pronta({ ...completo, consertar: completo.consertar.slice(2) }),
   poucas: () => pronta(poucas),
-  'menos-de-20': () => ({ consulta: { situacao: 'semRelatorio', partidas: 11, atualizacao: emDia }, meta: null }),
-  atualizando: () => pronta(completo, null, { ...emDia, emAndamento: true }),
-  'relatorio-api-fora': () => pronta(completo, evolucao, { em: haHoras(24), emAndamento: true, foraDesde: haHoras(2) }),
+  'menos-de-20': () => ({ consulta: { situacao: 'semRelatorio', partidas: 11, atualizacao: emDia } }),
+  atualizando: () => pronta(completo, { ...emDia, emAndamento: true }),
+  'relatorio-api-fora': () => pronta(completo, { em: haHoras(24), emAndamento: true, foraDesde: haHoras(2) }),
   nada: () => pronta(semDefeito),
   'nada-vazio': () => pronta({ ...vazio, consertar: [], manter: manter.slice(0, 0) }),
-  'nao-encontrado': () => ({ consulta: { situacao: 'naoEncontrado' }, meta: null }),
+  'nao-encontrado': () => ({ consulta: { situacao: 'naoEncontrado' } }),
   'api-fora': () => foraDoAr({ em: haHoras(24), relatorio: completo }),
   'api-fora-sem-salvo': () => foraDoAr(null),
   falha: () => Promise.reject(new Error('Falha de exemplo')),
-  'meta-nova': () => pronta(completo, recemAssumida(primeiraDaSessao)),
-  meta: () => pronta(completo, evolucao),
-  'meta-bateu': () => pronta(completo, bateu),
-  'meta-nao-bateu': () => pronta(completo, naoBateu),
 };
 
 export async function abrir(nome: string): Promise<Painel> {

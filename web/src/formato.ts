@@ -34,13 +34,6 @@ export function margemDoValor([menor, maior]: Margem, unidade: Unidade): string 
   return `de ${valor(menor, unidade)} a ${valor(maior, unidade)}`;
 }
 
-/** Meta redonda fica sem casas: "+2", e não "+2,0". */
-export function alvo(v: number, unidade: Unidade): string {
-  const casas = Number.isInteger(v) ? 0 : CASAS[unidade];
-  const texto = numero(v, casas, unidade === 'saldo' ? 'exceptZero' : 'auto');
-  return unidade === 'porcento' ? `${texto}%` : texto;
-}
-
 export function inteiro(v: number): string {
   return numero(v, 0, 'auto');
 }

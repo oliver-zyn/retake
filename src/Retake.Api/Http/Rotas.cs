@@ -18,6 +18,9 @@ internal static partial class Rotas
         app.MapGet("/saude", () => new { ok = true });
         app.MapGet("/robots.txt", () => "User-agent: *\nDisallow: /\n");
 
+        // Endereço de uma tela que não existe mais, guardado nos favoritos de alguém
+        app.MapGet("/evolucao", () => Results.Redirect("/relatorio", permanent: true));
+
         var api = app.MapGroup("/api");
         api.MapGet("/situacao", () => new { buscaLigada = configuracao.Chave is not null });
 
@@ -39,15 +42,6 @@ internal static partial class Rotas
 
         api.MapPost("/atualizar", (PedidoDaConta pedido, HttpContext contexto, Atendimento atendimento) =>
             atendimento.Atualizar(LerNick(pedido.Conta), Navegador(contexto)));
-
-        api.MapPost("/meta", (PedidoDeMeta pedido, HttpContext contexto, Atendimento atendimento) =>
-            atendimento.AssumirMeta(LerNick(pedido.Conta), Navegador(contexto), pedido.PontoId));
-
-        api.MapPost("/meta/desfazer", (PedidoDaConta pedido, HttpContext contexto, Atendimento atendimento) =>
-        {
-            atendimento.DesfazerMeta(LerNick(pedido.Conta), Navegador(contexto));
-            return Results.NoContent();
-        });
 
         api.MapPost("/apagar", (PedidoDaConta pedido, HttpContext contexto, Atendimento atendimento) =>
         {
@@ -151,11 +145,4 @@ internal sealed class PedidoDeAnalise
     public string? Conta { get; init; }
 
     public bool Autorizo { get; init; }
-}
-
-internal sealed class PedidoDeMeta
-{
-    public string? Conta { get; init; }
-
-    public string? PontoId { get; init; }
 }

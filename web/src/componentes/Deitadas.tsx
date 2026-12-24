@@ -4,8 +4,8 @@ import { useMarcas } from './useMarcas';
 import estilo from './Deitadas.module.css';
 
 /** As mesmas barras em linhas: cabe qualquer quantidade delas e nome comprido, também no celular. */
-export function Deitadas({ rotulo, barras, textos, unidade, prova, meta }: PropsDaForma) {
-  const { posicao, zero, trecho } = escala({ barras, prova, meta }, 0.04);
+export function Deitadas({ rotulo, barras, textos, unidade, prova }: PropsDaForma) {
+  const { zero, trecho } = escala({ barras, prova }, 0.04);
   const { ativa, props, dica } = useMarcas(textos, 'y');
 
   return (
@@ -29,14 +29,12 @@ export function Deitadas({ rotulo, barras, textos, unidade, prova, meta }: Props
                   <i className={estilo.haste} style={{ left: `${haste.inicio}%`, width: `${haste.tamanho}%` }} />
                 )}
                 <i className={estilo.zero} style={{ left: `${zero}%` }} />
-                {meta && <i className={estilo.meta} style={{ left: `${posicao(meta.valor)}%` }} />}
               </span>
               <span className={estilo.valor}>{valor(b.valor, unidade)}</span>
             </div>
           );
         })}
       </div>
-      {meta && <p className={estilo.notaDaMeta}>Tracejado: {meta.texto}</p>}
       {dica}
     </div>
   );

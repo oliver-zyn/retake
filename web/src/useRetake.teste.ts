@@ -2,11 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Recusada, type Consulta, type Fonte, type Painel } from './dados';
 import { emDia } from './dados/exemplos/estados';
-import { evolucao } from './dados/exemplos/evolucao';
 import { completo } from './dados/exemplos/relatorio';
 import { useRetake } from './useRetake';
 
-const painel = (consulta: Consulta): Painel => ({ consulta, meta: null });
+const painel = (consulta: Consulta): Painel => ({ consulta });
 const pronta = painel({ situacao: 'pronta', relatorio: completo, atualizacao: emDia });
 const atualizando = painel({ situacao: 'pronta', relatorio: completo, atualizacao: { ...emDia, emAndamento: true } });
 const prontaForaDoAr = painel({
@@ -28,8 +27,6 @@ async function montar(inicial: Painel) {
     analisar: vi.fn<Fonte['analisar']>(async () => pronta),
     consultar: vi.fn<Fonte['consultar']>(async () => inicial),
     atualizar: vi.fn<Fonte['atualizar']>(async () => atualizando),
-    assumirMeta: vi.fn<Fonte['assumirMeta']>(async () => evolucao),
-    desfazerMeta: vi.fn<Fonte['desfazerMeta']>(async () => {}),
     apagarTudo: vi.fn<Fonte['apagarTudo']>(async () => {}),
   };
   const { result } = renderHook(() => useRetake(fonte));
@@ -58,8 +55,6 @@ it('análise que falha não perde a primeira consulta, ainda a caminho', async (
     analisar: () => Promise.reject(new Error('rede')),
     consultar: () => depoisDe(5000, pronta),
     atualizar: async () => pronta,
-    assumirMeta: async () => evolucao,
-    desfazerMeta: async () => {},
     apagarTudo: async () => {},
   };
   const { result } = renderHook(() => useRetake(fonte));
@@ -81,27 +76,14 @@ it('de duas consultas, vale a última pedida, não a última a chegar', async ()
   expect(retake.current.painel).toBe(pronta);
 });
 
-it.each([
-  ['assumir a meta', 'assumirMeta', evolucao, 'Antiga#0001'],
-  ['apagar tudo', 'apagarTudo', undefined, null],
-] as const)('consulta pedida antes de %s não desfaz a ação', async (_, acao, meta, conta) => {
+it('consulta pedida antes de apagar tudo não traz a conta de volta', async () => {
   const { fonte, retake } = await montar(pronta);
   fonte.consultar.mockImplementation(() => depoisDe(1000, pronta));
   act(() => void retake.current.consultar());
-  await act(() => retake.current[acao]('primeira-da-sessao'));
+  await act(() => retake.current.apagarTudo());
   await passar(1000);
-  expect(retake.current.painel?.meta).toBe(meta);
-  expect(retake.current.conta).toBe(conta);
-});
-
-it('consulta pedida antes de desfazer a meta não a traz de volta', async () => {
-  const comMeta = { ...pronta, meta: evolucao };
-  const { fonte, retake } = await montar(comMeta);
-  fonte.consultar.mockImplementation(() => depoisDe(1000, comMeta));
-  act(() => void retake.current.consultar());
-  await act(() => retake.current.desfazerMeta());
-  await passar(1000);
-  expect(retake.current.painel?.meta).toBeNull();
+  expect(retake.current.painel).toBeNull();
+  expect(retake.current.conta).toBeNull();
 });
 
 it.each([

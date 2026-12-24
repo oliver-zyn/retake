@@ -59,15 +59,6 @@ export const primeiraDaSessao: Ponto = {
       'Os dados mostram que a primeira é pior, não por que ela é pior. Se você já aquece e o saldo não sobe, a causa é outra.',
   },
   treino: { titulo: '15 min de DM', frase: 'Antes da primeira ranked de cada sessão.' },
-  meta: {
-    titulo: 'Saldo acima de +2',
-    frase: 'Na primeira partida, em média, nas próximas 20 sessões. Hoje é +0,4.',
-    alvo: 2,
-    atual: 0.4,
-    unidade: 'saldo',
-    janela: 20,
-    rotuloJanela: 'sessões',
-  },
 };
 
 const agenteYoru: Ponto = {
@@ -118,15 +109,6 @@ const agenteYoru: Ponto = {
     ressalva: 'O FD sobe junto, mas os dados não dizem como você morreu.',
   },
   treino: { titulo: '20 min no custom', frase: 'Combine com alguém do time a volta do teleporte, um site por dia.' },
-  meta: {
-    titulo: 'Saldo acima de 0',
-    frase: 'Com o Yoru, em média, nas próximas 15 partidas com ele. Hoje é −3,1.',
-    alvo: 0,
-    atual: -3.1,
-    unidade: 'saldo',
-    janela: 15,
-    rotuloJanela: 'partidas',
-  },
 };
 
 const posPlant: Ponto = {
@@ -150,7 +132,6 @@ const posPlant: Ponto = {
   ],
   causa: null,
   treino: null,
-  meta: null,
 };
 
 export const manter: Ponto[] = [
@@ -212,7 +193,6 @@ function forte(
     ],
     causa: null,
     treino: null,
-    meta: null,
     ...medida,
   };
 }

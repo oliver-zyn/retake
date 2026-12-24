@@ -2,26 +2,23 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { Recusada, type Consulta, type Evolucao, type Fonte, type Painel, type Relatorio } from './dados';
+import { Recusada, type Consulta, type Fonte, type Painel, type Relatorio } from './dados';
 import { abrir, emDia } from './dados/exemplos/estados';
-import { bateu, evolucao, naoBateu, recemAssumida } from './dados/exemplos/evolucao';
 import { completo, manter, poucas, primeiraDaSessao, semDefeito } from './dados/exemplos/relatorio';
 
 const pronta = (relatorio: Relatorio): Consulta => ({ situacao: 'pronta', relatorio, atualizacao: emDia });
 
-function fonteCom(inicial: Consulta, { conta = 'Exemplo#0000' as string | null, meta = null as Evolucao | null } = {}) {
-  let painel: Painel = { consulta: inicial, meta };
+function fonteCom(inicial: Consulta, { conta = 'Exemplo#0000' as string | null } = {}) {
+  let painel: Painel = { consulta: inicial };
   return {
     responder(consulta: Consulta) {
-      painel = { ...painel, consulta };
+      painel = { consulta };
     },
     contaSalva: vi.fn<Fonte['contaSalva']>(() => conta),
     buscaLigada: vi.fn<Fonte['buscaLigada']>(async () => true),
     analisar: vi.fn<Fonte['analisar']>(async () => painel),
     consultar: vi.fn<Fonte['consultar']>(async () => painel),
     atualizar: vi.fn<Fonte['atualizar']>(async () => painel),
-    assumirMeta: vi.fn<Fonte['assumirMeta']>(async () => evolucao),
-    desfazerMeta: vi.fn<Fonte['desfazerMeta']>(async () => {}),
     apagarTudo: vi.fn<Fonte['apagarTudo']>(async () => {}),
   };
 }
@@ -85,7 +82,7 @@ describe('entrada', () => {
     await userEvent.type(campo(), '{Enter}{Enter}');
     expect(screen.getByRole('button', { name: 'Procurando…' })).toBeDisabled();
     expect(fonte.analisar).toHaveBeenCalledTimes(1);
-    await act(async () => soltar({ consulta: pronta(completo), meta: null }));
+    await act(async () => soltar({ consulta: pronta(completo) }));
     expect(location.pathname).toBe('/relatorio');
   });
 
@@ -261,15 +258,9 @@ describe('mapas e mira', () => {
 });
 
 describe('prova de um ponto', () => {
-  it('mostra gráfico com tabela, tentativas, causa, treino e meta', async () => {
+  it('mostra gráfico com tabela, tentativas, causa e treino', async () => {
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
-    expect(titulos()).toEqual([
-      'Aqueça antes da primeira',
-      'Tentamos derrubar',
-      'Causa provável',
-      '15 min de DM',
-      'Saldo acima de +2',
-    ]);
+    expect(titulos()).toEqual(['Aqueça antes da primeira', 'Tentamos derrubar', 'Causa provável', '15 min de DM']);
     expect(screen.getByRole('row', { name: '1ª +0,4 de −1,2 a +1,9 58', hidden: true })).toBeInTheDocument();
   });
 
@@ -283,7 +274,7 @@ describe('prova de um ponto', () => {
     expect(screen.queryByText('margem de +1,8 a +5,3')).not.toBeInTheDocument();
   });
 
-  it('sem gráfico, mostra a comparação em número; sem causa, treino e meta, nada sobra', async () => {
+  it('sem gráfico, mostra a comparação em número; sem causa e treino, nada sobra', async () => {
     await abrirEm('/ponto/pos-plant', fonteCom(pronta(completo)));
     expect(screen.getByText('61,5%')).toBeVisible();
     expect(screen.getByText(/de −6,1 a \+0,8/)).toBeVisible();
@@ -300,10 +291,9 @@ describe('prova de um ponto', () => {
     expect(prova.queryByRole('figure')).not.toBeInTheDocument();
   });
 
-  it('mostra a linha da meta e os números de apoio', async () => {
+  it('mostra os números de apoio', async () => {
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
     const prova = within(screen.getByRole('region', { name: 'A prova' }));
-    expect(prova.getByText('meta +2')).toBeVisible();
     expect(prova.getByText('46,6%')).toBeVisible();
     expect(prova.getByText('54,1%')).toBeVisible();
     expect(prova.getByText(/27 de 58 na primeira/)).toBeVisible();
@@ -314,11 +304,6 @@ describe('prova de um ponto', () => {
     expect(screen.getByText(/o pior de 7 sempre parece ruim/)).toBeVisible();
     const tentativas = within(screen.getByRole('region', { name: 'Tentamos derrubar' })).getAllByRole('listitem');
     expect(tentativas.map(li => li.textContent?.split('.')[0])).toEqual(['Resistiu', 'Resistiu', 'Não resistiu']);
-  });
-
-  it('assumir outra meta avisa qual ela troca', async () => {
-    await abrirEm('/ponto/agente-yoru', fonteCom(pronta(completo), { meta: evolucao }));
-    expect(screen.getByText('Troca a meta atual, “Aqueça antes da primeira”. É uma por vez.')).toBeVisible();
   });
 
   it('todo ponto do relatório abre', async () => {
@@ -332,129 +317,6 @@ describe('prova de um ponto', () => {
     await abrirEm('/ponto/antigo', fonteCom(pronta(completo)));
     expect(titulos()).toEqual(['Esse ponto saiu do relatório']);
     expect(screen.getByRole('link', { name: 'Voltar ao relatório' })).toHaveAttribute('href', '/relatorio');
-  });
-
-  it('assumir e desfazer a meta mantêm o foco no lugar', async () => {
-    const fonte = fonteCom(pronta(completo));
-    await abrirEm('/ponto/primeira-da-sessao', fonte);
-    await userEvent.click(screen.getByRole('button', { name: 'Assumir a meta' }));
-    expect(fonte.assumirMeta).toHaveBeenCalledExactlyOnceWith('primeira-da-sessao');
-    expect(screen.getByRole('link', { name: 'Acompanhar em Evolução' })).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
-    expect(screen.getByRole('button', { name: 'Assumir a meta' })).toHaveFocus();
-  });
-
-  it('se a meta não foi salva, diz e deixa tentar', async () => {
-    const fonte = fonteCom(pronta(completo));
-    fonte.assumirMeta.mockRejectedValueOnce(new Error('rede'));
-    await abrirEm('/ponto/primeira-da-sessao', fonte);
-    await userEvent.click(screen.getByRole('button', { name: 'Assumir a meta' }));
-    expect(screen.getByText('Não deu para salvar. Tente de novo.')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Assumir a meta' }));
-    expect(screen.getByText('Meta assumida.')).toBeVisible();
-  });
-});
-
-describe('evolução', () => {
-  it('sem meta, manda para o primeiro ponto', async () => {
-    await abrirEm('/evolucao', fonteCom(pronta(completo)));
-    expect(screen.getByRole('link', { name: 'Ver o primeiro ponto' })).toHaveAttribute(
-      'href',
-      '/ponto/primeira-da-sessao',
-    );
-  });
-
-  it('mostra a média, quanto falta e cada medida em texto', async () => {
-    await abrirEm('/evolucao', fonteCom(pronta(completo), { meta: evolucao }));
-    expect(screen.getByText('8/20')).toBeVisible();
-    expect(screen.getByText(/faltam 12 para o veredito/)).toBeVisible();
-    expect(screen.getAllByRole('row', { hidden: true })).toHaveLength(
-      1 + evolucao.antes.length + evolucao.depois.length,
-    );
-  });
-
-  it.each([
-    ['meta-bateu', 'Meta batida'],
-    ['meta-nao-bateu', 'Meta não batida'],
-  ])('%s dá o veredito', async (estado, texto) => {
-    const { consulta, meta } = await abrir(estado);
-    await abrirEm('/evolucao', fonteCom(consulta, { meta }));
-    expect(screen.getByText(texto)).toBeVisible();
-    expect(screen.queryByText(/veredito/)).not.toBeInTheDocument();
-  });
-
-  it('meta sem nenhuma medida não mostra média nem gráfico', async () => {
-    const { consulta, meta } = await abrir('meta-nova');
-    await abrirEm('/evolucao', fonteCom(consulta, { meta }));
-    expect(screen.getByText('0/20')).toBeVisible();
-    expect(screen.queryByText(/média com a meta/)).not.toBeInTheDocument();
-    expect(document.querySelector('figure')).toBeNull();
-  });
-
-  it('meta de um ponto que já saiu do relatório continua aberta e diz o que mede', async () => {
-    await abrirEm('/evolucao', fonteCom(pronta(semDefeito), { meta: evolucao }));
-    expect(titulos()).toEqual(['Aqueça antes da primeira']);
-    expect(screen.getByText('8/20')).toBeVisible();
-    expect(screen.getByText(/^primeiras partidas da sessão; faltam 12/)).toBeVisible();
-    expect(screen.getByText('Saldo da primeira da sessão')).toBeVisible();
-  });
-});
-
-describe('recomeçar a contagem', () => {
-  const botao = () => screen.queryByRole('button', { name: 'Recomeçar a contagem' });
-  const clicar = () => userEvent.click(screen.getByRole('button', { name: 'Recomeçar a contagem' }));
-  const fechada = (meta: Evolucao) => {
-    const fonte = fonteCom(pronta(completo), { meta });
-    fonte.assumirMeta.mockResolvedValue(recemAssumida(primeiraDaSessao));
-    return fonte;
-  };
-
-  it.each([
-    ['batida', bateu],
-    ['não batida', naoBateu],
-  ])('na evolução, com a meta %s, começa outra e diz que a anterior é substituída', async (_, meta) => {
-    const fonte = fechada(meta);
-    await abrirEm('/evolucao', fonte);
-    expect(screen.getByText(/substitui a contagem anterior/)).toBeVisible();
-    await clicar();
-    expect(fonte.assumirMeta).toHaveBeenCalledExactlyOnceWith('primeira-da-sessao');
-    expect(screen.getByText('0/20')).toBeVisible();
-    expect(screen.getByText(/^Meta assumida/)).toHaveFocus();
-    expect(botao()).toBeNull();
-  });
-
-  it('na página do ponto, mostra o veredito e recomeça sem perder o foco', async () => {
-    const fonte = fechada(naoBateu);
-    await abrirEm('/ponto/primeira-da-sessao', fonte);
-    expect(screen.getByText('Meta não batida.')).toBeVisible();
-    expect(screen.getByText(/substitui a contagem anterior/)).toBeVisible();
-    await clicar();
-    expect(fonte.assumirMeta).toHaveBeenCalledExactlyOnceWith('primeira-da-sessao');
-    expect(screen.getByText('Meta assumida.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Acompanhar em Evolução' })).toHaveFocus();
-    expect(botao()).toBeNull();
-  });
-
-  it.each(['/evolucao', '/ponto/primeira-da-sessao'])('em %s, se falhar, diz e deixa tentar', async caminho => {
-    const fonte = fechada(bateu);
-    fonte.assumirMeta.mockRejectedValueOnce(new Error('rede'));
-    await abrirEm(caminho, fonte);
-    await clicar();
-    expect(screen.getByText('Não deu para recomeçar. Tente de novo.')).toBeVisible();
-    await clicar();
-    expect(botao()).toBeNull();
-  });
-
-  it.each(['/evolucao', '/ponto/primeira-da-sessao'])('em %s, com a janela aberta, não aparece', async caminho => {
-    await abrirEm(caminho, fechada(evolucao));
-    expect(screen.getAllByRole('heading').length).toBeGreaterThan(0);
-    expect(botao()).toBeNull();
-  });
-
-  it('com o ponto fora do relatório, fica só o veredito', async () => {
-    await abrirEm('/evolucao', fonteCom(pronta(semDefeito), { meta: bateu }));
-    expect(screen.getByText('Meta batida')).toBeVisible();
-    expect(botao()).toBeNull();
   });
 });
 
@@ -595,7 +457,7 @@ describe('busca e falhas', () => {
     for (let s = 0; s < 45; s++) await passar(1000);
     expect(titulos()[0]).toBe('Agora não dá para abrir');
     expect(screen.getByText(/A busca está desligada neste servidor\./)).toBeVisible();
-    fonte.consultar.mockResolvedValue({ consulta: pronta(completo), meta: null });
+    fonte.consultar.mockResolvedValue({ consulta: pronta(completo) });
     for (let s = 0; s < 45; s++) await passar(1000);
     expect(titulos()[0]).toBe('Aqueça antes da primeira');
   });
@@ -634,7 +496,7 @@ describe('dados do jogador', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Analisar minhas partidas' }));
     await apagar();
     expect(fonte.apagarTudo).not.toHaveBeenCalled();
-    await act(async () => soltar({ consulta: pronta(completo), meta: null }));
+    await act(async () => soltar({ consulta: pronta(completo) }));
     await userEvent.click(screen.getByRole('button', { name: 'Apagar tudo de Exemplo#0000' }));
     expect(screen.getByText(/Dados apagados/)).toBeVisible();
   });
@@ -648,7 +510,7 @@ describe('dados do jogador', () => {
     expect(screen.queryByText(/Dados apagados/)).not.toBeInTheDocument();
   });
 
-  it.each(['/', '/relatorio', '/ponto/primeira-da-sessao', '/evolucao', '/nao-existe'])(
+  it.each(['/', '/relatorio', '/ponto/primeira-da-sessao', '/nao-existe'])(
     'o aviso de não endosso está em %s',
     async caminho => {
       await abrirEm(caminho, fonteCom(pronta(completo)));

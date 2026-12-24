@@ -23,8 +23,6 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
 
     private string PastaDasPartidas => Path.Combine(pasta, "partidas");
 
-    private string PastaDasMetas => Path.Combine(pasta, "metas");
-
     public Ficha? LerFicha() => Ler<Ficha>(ArquivoDaFicha);
 
     public void Gravar(Ficha ficha) => Escrever(ArquivoDaFicha, ficha);
@@ -32,14 +30,6 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
     public Analisado? LerRelatorio() => Ler<Analisado>(ArquivoDoRelatorio);
 
     public void Gravar(Analisado analisado) => Escrever(ArquivoDoRelatorio, analisado);
-
-    public Metas LerMetas(string navegador) => Ler<Metas>(ArquivoDasMetas(navegador)) ?? new Metas();
-
-    public void Gravar(string navegador, Metas metas) => Escrever(ArquivoDasMetas(navegador), metas);
-
-    public IReadOnlyList<string> NavegadoresComMeta() => Directory.Exists(PastaDasMetas)
-        ? [.. Directory.EnumerateFiles(PastaDasMetas, "*" + SemComprimir).Select(a => Path.GetFileNameWithoutExtension(a))]
-        : [];
 
     /// <summary>Os nomes das partidas salvas. Uma partida copiada para cá sem comprimir também vale.</summary>
     public IEnumerable<string> Partidas() => Directory.Exists(PastaDasPartidas)
@@ -80,25 +70,16 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
     /// </summary>
     public void ApagarTudo()
     {
-        disco.ApagarPasta(PastaDasMetas);
-        ApagarOQueDaParaBaixarDeNovo();
-        disco.ApagarPasta(pasta);
-    }
-
-    /// <summary>
-    /// Apaga tudo menos as metas dos outros navegadores. O site não tem senha: sem esta exceção, qualquer um apagaria a meta
-    /// de outra pessoa, que é o que não dá para baixar de novo.
-    /// </summary>
-    public void ApagarTudoDe(string navegador)
-    {
-        disco.Apagar(ArquivoDasMetas(navegador));
-        if (NavegadoresComMeta().Count == 0)
+        // Todas, e não só a das partidas: a pasta pode ter sobras de uma versão antiga
+        if (Directory.Exists(pasta))
         {
-            ApagarTudo();
-            return;
+            foreach (var dentro in Directory.EnumerateDirectories(pasta).ToArray())
+                disco.ApagarPasta(dentro);
         }
 
-        ApagarOQueDaParaBaixarDeNovo();
+        disco.Apagar(ArquivoDoRelatorio);
+        disco.Apagar(ArquivoDaFicha);
+        disco.ApagarPasta(pasta);
     }
 
     /// <summary>O id vem de fora e vira nome de arquivo: o que não parece um id é trocado por um resumo dele.</summary>
@@ -110,15 +91,6 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
     /// </summary>
     public static string Resumir(string segredo) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(segredo)))[..32];
-
-    private void ApagarOQueDaParaBaixarDeNovo()
-    {
-        disco.Apagar(ArquivoDoRelatorio);
-        disco.ApagarPasta(PastaDasPartidas);
-        disco.Apagar(ArquivoDaFicha);
-    }
-
-    private string ArquivoDasMetas(string navegador) => Path.Combine(PastaDasMetas, navegador + SemComprimir);
 
     private string ArquivoDaPartida(string nome, string extensao) => Path.Combine(PastaDasPartidas, nome + extensao);
 

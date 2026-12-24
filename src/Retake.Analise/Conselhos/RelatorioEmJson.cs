@@ -8,7 +8,7 @@ namespace Retake.Analise.Conselhos;
 /// <summary>O JSON que as telas leem: camelCase, datas ISO com fuso e números crus.</summary>
 public static class RelatorioEmJson
 {
-    /// <summary>Para quem escreve o relatório, ou a evolução de uma meta, dentro de outro JSON.</summary>
+    /// <summary>Para quem escreve o relatório dentro de outro JSON.</summary>
     public static JsonSerializerOptions Opcoes { get; } = Configurar(new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
     private static readonly JsonSerializerOptions ParaArquivo = new(Opcoes) { WriteIndented = true };

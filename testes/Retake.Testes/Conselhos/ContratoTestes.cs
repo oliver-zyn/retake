@@ -18,7 +18,6 @@ public class ContratoTestes
         Assert.NotNull(ponto.Grafico);
         Assert.NotNull(ponto.Causa);
         Assert.NotNull(ponto.Treino);
-        Assert.NotNull(ponto.Meta);
         Assert.NotEmpty(ponto.Apoio);
         Assert.NotEmpty(ponto.Tentativas);
         Assert.NotEmpty(Cheio.Mira.Armas);
@@ -32,7 +31,7 @@ public class ContratoTestes
     {
         var vazio = Cheio with
         {
-            Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Meta = null, Apoio = [] }],
+            Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Apoio = [] }],
             Manter = [],
             Mira = Cheio.Mira with { Armas = [] },
             Mapas = new Mapas([], null, null),
@@ -64,7 +63,7 @@ public class ContratoTestes
         { "nulo", "Relatorio.resumo devia ser texto" },
         { "opcao", "Relatorio.fase não é nenhuma das opções" },
         { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
-        { "dentro", "falta Relatorio.consertar[0].meta.alvo" },
+        { "dentro", "falta Relatorio.consertar[0].treino.titulo" },
         { "versao", "Relatorio.versao devia ser 1" },
     };
 
@@ -81,7 +80,7 @@ public class ContratoTestes
             "nulo" => () => json["resumo"] = null,
             "opcao" => () => json["fase"] = "Completo",
             "margem" => () => json["numeros"]![0]!["margemDaDiferenca"]!.AsArray().Add(1),
-            "dentro" => () => json["consertar"]![0]!["meta"]!.AsObject().Remove("alvo"),
+            "dentro" => () => json["consertar"]![0]!["treino"]!.AsObject().Remove("titulo"),
             _ => () => json["versao"] = 2,
         };
         quebrar();

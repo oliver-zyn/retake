@@ -11,7 +11,6 @@ internal enum Motivo
     FilaCheia,
     AtualizadoAgora,
     SemEspaco,
-    PontoSumiu,
     PedidoInvalido,
     NaoExiste,
     Falhou,
@@ -54,9 +53,6 @@ internal sealed class RecusaException(Motivo motivo, int codigo, string mensagem
     public static RecusaException SemEspaco() => new(Motivo.SemEspaco, 503,
         "O Retake está sem espaço para um jogador novo. O espaço abre quando alguém fica um tempo sem voltar: tente de novo amanhã.",
         TimeSpan.FromDays(1));
-
-    public static RecusaException PontoSumiu() => new(Motivo.PontoSumiu, 404,
-        "Esse ponto saiu do relatório com as partidas novas. Recarregue a página para ver o de agora.");
 
     public static RecusaException PedidoInvalido() => new(Motivo.PedidoInvalido, 400,
         "O Retake não entendeu o pedido. Recarregue a página e tente de novo.");

@@ -1,22 +1,14 @@
-import { TreinoEMeta } from '../componentes/BlocoDoTreino';
 import { Grafico } from '../componentes/Grafico';
 import { Marca, Selo, Visto } from '../componentes/Icones';
 import { Titulo } from '../componentes/Titulo';
-import type { Evolucao, Ponto as Dados } from '../dados';
+import { Treino } from '../componentes/Treino';
+import type { Ponto as Dados } from '../dados';
 import { margemDaDiferenca, valor } from '../formato';
 import { Link } from '../rota';
 import estilo from './Ponto.module.css';
 
-interface Props {
-  ponto: Dados;
-  meta: Evolucao | null;
-  aoAssumir: () => Promise<void>;
-  aoDesfazer: () => Promise<void>;
-}
-
-export function Ponto({ ponto, meta, aoAssumir, aoDesfazer }: Props) {
-  const { grafico, apoio, tentativas, causa } = ponto;
-  const alvo = ponto.meta && ponto.meta.unidade === grafico?.unidade ? ponto.meta.alvo : null;
+export function Ponto({ ponto }: { ponto: Dados }) {
+  const { grafico, apoio, tentativas, causa, treino } = ponto;
   return (
     <>
       <div className={`dentro ${estilo.abertura}`}>
@@ -31,7 +23,7 @@ export function Ponto({ ponto, meta, aoAssumir, aoDesfazer }: Props) {
 
       <section className={`dentro ${estilo.bloco}`} aria-label="A prova">
         <div className={grafico ? estilo.provas : ''}>
-          {grafico && <Grafico grafico={grafico} modo="prova" meta={alvo} />}
+          {grafico && <Grafico grafico={grafico} modo="prova" />}
           <ul className={estilo.fatos}>
             {!grafico && (
               <Fato
@@ -79,7 +71,7 @@ export function Ponto({ ponto, meta, aoAssumir, aoDesfazer }: Props) {
         </div>
       )}
 
-      <TreinoEMeta {...{ ponto, meta, aoAssumir, aoDesfazer }} />
+      {treino && <Treino treino={treino} />}
     </>
   );
 }

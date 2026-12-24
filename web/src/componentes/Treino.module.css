@@ -1,0 +1,16 @@
+.bloco {
+  margin-top: var(--e-8);
+}
+
+.dentro {
+  padding-top: var(--e-7);
+  padding-bottom: var(--e-7);
+}
+
+.rotulo {
+  font-weight: 400;
+}
+
+.dentro h2 {
+  margin: var(--e-2) 0 var(--e-3);
+}

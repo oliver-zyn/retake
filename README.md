@@ -14,7 +14,7 @@ réguas, com margem de erro:
 Uma régua só engana. Usar menos habilidades que os outros parece defeito até a comparação ser com quem joga o mesmo
 agente.
 
-O que resiste vira um relatório: até três pontos a consertar, com treino e meta, até quatro a manter, os números
+O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, os números
 principais, o HS% por arma e as vitórias por mapa.
 
 ## Rodar o site
@@ -45,9 +45,8 @@ dotnet run -c Release --project testes/Retake.DeMentira
 ### O que fica guardado
 
 Tudo fica em `dados/`, sem banco: uma pasta por jogador, com nome que não diz quem ele é. Dentro dela, as partidas
-comprimidas, o último relatório e a meta de cada navegador. Nick, tag, id e IP não vão para o log, e o nick não aparece em
-endereço nenhum. "Apagar meus dados" tira as partidas, o relatório e a meta daquele navegador; a meta de outro navegador
-fica, porque é dele. Quem passa 30 dias sem voltar sai do disco.
+comprimidas e o último relatório. Nick, tag, id e IP não vão para o log, e o nick não aparece em
+endereço nenhum. "Apagar meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco.
 
 ### Como a busca funciona
 

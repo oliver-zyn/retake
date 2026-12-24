@@ -1,11 +1,7 @@
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 
 export type Rota =
-  | { tela: 'entrada' }
-  | { tela: 'relatorio' }
-  | { tela: 'ponto'; id: string }
-  | { tela: 'evolucao' }
-  | { tela: 'desconhecida' };
+  { tela: 'entrada' } | { tela: 'relatorio' } | { tela: 'ponto'; id: string } | { tela: 'desconhecida' };
 
 export const caminhoDoPonto = (id: string) => `/ponto/${encodeURIComponent(id)}`;
 
@@ -13,7 +9,6 @@ export function lerRota(caminho: string): Rota {
   const [, tela, id, ...resto] = caminho.replace(/\/+$/, '').split('/');
   if (tela === undefined) return { tela: 'entrada' };
   if (tela === 'relatorio' && id === undefined) return { tela };
-  if (tela === 'evolucao' && id === undefined) return { tela };
   if (tela === 'ponto' && id && resto.length === 0) {
     try {
       return { tela, id: decodeURIComponent(id) };

@@ -38,7 +38,7 @@ internal static class Escala
         return valor > 0 ? "+" + texto : texto;
     }
 
-    /// <summary>O alvo de uma meta, com as casas que a tela mostra, para o texto e o número serem o mesmo.</summary>
+    /// <summary>Com as casas que a tela mostra.</summary>
     public static double Arredondar(this UnidadeNaTela unidade, double valor) => Math.Round(valor, Casas(unidade), MidpointRounding.AwayFromZero);
 
     public static string Numero(double valor, int casas)

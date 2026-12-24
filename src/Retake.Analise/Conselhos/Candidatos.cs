@@ -59,19 +59,10 @@ internal static class Candidatos
         Habilidades,
     ];
 
-    /// <summary>
-    /// O candidato de um ponto já mostrado. Aqui o agente não precisa de um mínimo de partidas: a meta segue valendo para
-    /// quem parou de jogar com ele.
-    /// </summary>
-    public static Candidato? ComId(string id, Historico historico) =>
-        Para(historico).Concat(historico.Partidas.Select(p => p.Agente).OfType<string>().Distinct().Select(NoAgente))
-            .FirstOrDefault(c => c.Id == id);
-
     private static Candidato PrimeiraDaSessao { get; } = NaSessao(1) with
     {
         Id = "primeira-da-sessao",
         Nome = "Saldo da primeira da sessão",
-        RotuloDaJanela = "primeiras partidas da sessão",
         RotuloDoValor = "na primeira",
         Fraco = f => new Conserto(
             "Aqueça antes da primeira",
@@ -94,7 +85,6 @@ internal static class Candidatos
     {
         Id = "quarta-da-sessao-em-diante",
         Nome = "Saldo da quarta partida seguida em diante",
-        RotuloDaJanela = "partidas da quarta em diante",
         RotuloDoValor = "da quarta em diante",
         Fraco = f => new Conserto(
             "Pare depois da terceira",
@@ -342,8 +332,6 @@ internal static class Candidatos
         Grafico = (banca, candidato) =>
             Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente))(banca, candidato),
         Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
-        JanelaDaMeta = 10,
-        RotuloDaJanela = $"partidas com {agente}",
         Fraco = f => f.Partidas < PartidasDeQuemTemPratica ? SemPratica(agente, f) : ComPratica(agente, f),
         Forte = f => new Elogio(
             f.SoContraSiMesmo ? $"Entre os seus agentes, prefira {agente}"
@@ -460,9 +448,6 @@ internal static class Candidatos
     {
         Id = "mira-" + ParaEndereco(arma),
         Nome = $"HS% de {arma}",
-
-        // Em vinte partidas quaisquer há poucos tiros de Guardian ou Sheriff para a meta dizer algo
-        RotuloDaJanela = $"partidas com tiro de {arma}",
         Historia = Duelo,
         PuxaAHistoria = true,
         PodeSeSeparar = true,

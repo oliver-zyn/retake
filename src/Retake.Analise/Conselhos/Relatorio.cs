@@ -125,8 +125,6 @@ public sealed record Ponto
     public required Causa? Causa { get; init; }
 
     public required Treino? Treino { get; init; }
-
-    public required Meta? Meta { get; init; }
 }
 
 public sealed record Grafico(string Titulo, string Legenda, UnidadeNaTela Unidade, IReadOnlyList<Barra> Barras);
@@ -146,15 +144,6 @@ public sealed record TentativaDeDerrubar(string Teste, string Resultado, bool Re
 public sealed record Causa(string Palpite, string Ressalva);
 
 public sealed record Treino(string Titulo, string Frase);
-
-public sealed record Meta(
-    string Titulo,
-    string Frase,
-    double Alvo,
-    double Atual,
-    UnidadeNaTela Unidade,
-    int Janela,
-    string RotuloJanela);
 
 public sealed record Numero(
     string Id,

@@ -70,10 +70,6 @@ internal sealed record Candidato
 
     /// <summary>Nulo quando ir bem aqui não é algo a manter.</summary>
     public Func<Fatos, Elogio>? Forte { get; init; }
-
-    public int JanelaDaMeta { get; init; } = 20;
-
-    public string RotuloDaJanela { get; init; } = "partidas";
 }
 
 /// <summary>Os números de um achado, já escritos, para entrar nas frases.</summary>

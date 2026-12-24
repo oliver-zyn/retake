@@ -118,12 +118,12 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     /// Depois disto ninguém mais o acha, e nada mais é gravado na pasta dele. Se um arquivo não sai, ele continua aqui, para
     /// dar para apagar de novo.
     /// </summary>
-    public void Apagar(Acompanhado jogador, Action<PastaDoJogador> apagar)
+    public void Apagar(Acompanhado jogador)
     {
         lock (_trava)
         {
             lock (jogador.Trava)
-                jogador.Apagar(apagar);
+                jogador.Apagar();
 
             _porId.Remove(jogador.Id);
             foreach (var apelido in _porApelido.Where(a => a.Value == jogador).Select(a => a.Key).ToArray())
@@ -135,8 +135,8 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     }
 
     /// <summary>
-    /// Pastas em que só ficaram metas de outros navegadores, porque os dados do jogador foram apagados. Saem quando ninguém
-    /// mexe nelas há tempo demais.
+    /// Pastas sem ficha: a versão antiga deixava uma assim ao apagar os dados do jogador. Saem quando ninguém mexe nelas há
+    /// tempo demais.
     /// </summary>
     public int ApagarSoltas(DateTimeOffset paradasDesde)
     {

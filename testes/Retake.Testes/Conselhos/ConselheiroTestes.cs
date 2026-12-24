@@ -70,7 +70,7 @@ public class ConselheiroTestes
     }
 
     [Fact]
-    public void Ponto_a_consertar_vem_com_prova_palpite_treino_e_meta()
+    public void Ponto_a_consertar_vem_com_prova_palpite_e_treino()
     {
         var ponto = Frio.Consertar[0];
 
@@ -81,6 +81,7 @@ public class ConselheiroTestes
         Assert.Equal([true, false, false, false], ponto.Grafico.Barras.Select(b => b.Destaque));
         Assert.Equal(ponto.Valor, ponto.Grafico.Barras[0].Valor, 9);
         Assert.StartsWith("É palpite", ponto.Causa!.Ressalva);
+        Assert.NotNull(ponto.Treino);
         Assert.Null(ponto.PorQueNaoMais);
     }
 
@@ -95,28 +96,6 @@ public class ConselheiroTestes
         Assert.Equal(100 * saldo.ContraSiMesmo.Margem!.Value.De, ponto.MargemDaDiferenca.De, 9);
         Assert.Equal(
             (ponto.Referencia - ponto.Valor) * saldo.Amostra / Frio.Amostra.Rounds, ponto.Custo, 9);
-    }
-
-    [Fact]
-    public void Meta_pede_dois_tercos_do_caminho_na_mesma_conta()
-    {
-        var ponto = Frio.Consertar[0];
-        var meta = ponto.Meta!;
-
-        Assert.Equal(ponto.Valor, meta.Atual);
-        Assert.Equal(ponto.Unidade, meta.Unidade);
-        Assert.Equal(ponto.Valor + (ponto.Referencia - ponto.Valor) * 2 / 3, meta.Alvo, 0.051);
-        Assert.Equal((20, "primeiras partidas da sessão"), (meta.Janela, meta.RotuloJanela));
-        Assert.Contains("acima de", meta.Titulo);
-    }
-
-    [Fact]
-    public void Quando_menor_e_melhor_a_meta_e_ficar_abaixo()
-    {
-        var ponto = Relatorios.De(semente: 1, partidas: 200, new Perfil { EntradasPerdidas = 0.12 }).Consertar[0];
-
-        Assert.Contains("abaixo de", ponto.Meta!.Titulo);
-        Assert.True(ponto.Meta.Alvo < ponto.Meta.Atual);
     }
 
     [Fact]

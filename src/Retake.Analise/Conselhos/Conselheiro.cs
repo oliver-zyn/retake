@@ -12,9 +12,6 @@ public static class Conselheiro
     private const int MaximoAConsertar = 3;
     private const int MaximoAManter = 4;
 
-    /// <summary>A meta pede dois terços do caminho até a referência: dá para notar, sem exigir a perfeição.</summary>
-    private const double ParteDoCaminho = 2 / 3.0;
-
     /// <summary>
     /// Custando menos que esta parte do que mais custa, a causa provável não explica a história: quem perde de longe por
     /// muito não perde por ter a mira um pouco baixa.
@@ -153,7 +150,6 @@ public static class Conselheiro
         {
             Causa = new Causa(texto.Palpite, texto.Ressalva),
             Treino = texto.Treino,
-            Meta = MetaDe(a),
         };
     }
 
@@ -196,7 +192,6 @@ public static class Conselheiro
             ],
             Causa = null,
             Treino = null,
-            Meta = null,
         };
     }
 
@@ -207,21 +202,6 @@ public static class Conselheiro
 
         var faltas = a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta);
         return $"Não é mais certo porque {string.Join("; e porque ", faltas)}.";
-    }
-
-    private static Meta MetaDe(Avaliacao a)
-    {
-        var alvo = a.Unidade.Arredondar(a.Valor + ParteDoCaminho * (a.Referencia - a.Valor));
-        var lado = a.Candidato.MaiorEMelhor ? "acima de" : "abaixo de";
-        return new Meta(
-            $"{a.Candidato.Nome} {lado} {a.Unidade.Escrever(alvo)}",
-            $"Hoje está em {a.Unidade.Escrever(a.Valor)}. Vale a média das próximas {a.Candidato.JanelaDaMeta} "
-            + $"{a.Candidato.RotuloDaJanela}, na mesma conta que achou o problema.",
-            alvo,
-            a.Valor,
-            a.Unidade,
-            a.Candidato.JanelaDaMeta,
-            a.Candidato.RotuloDaJanela);
     }
 }
 

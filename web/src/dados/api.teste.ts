@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const responder = vi.fn<typeof fetch>();
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status });
-const buscando = { consulta: { situacao: 'buscando', progresso: {} }, meta: null };
+const buscando = { consulta: { situacao: 'buscando', progresso: {} } };
 const recusa = (erro: string, status = 403) => json({ erro, mensagem: 'A mensagem do servidor.' }, status);
 
 /** De novo a cada teste: a conta em uso fica no módulo. */
@@ -31,7 +31,7 @@ it('manda o nick no corpo, nunca no endereço, e lembra dele', async () => {
 
 it('nick que não existe não é lembrado', async () => {
   const api = await abrir();
-  responder.mockResolvedValueOnce(json({ consulta: { situacao: 'naoEncontrado' }, meta: null }));
+  responder.mockResolvedValueOnce(json({ consulta: { situacao: 'naoEncontrado' } }));
   await api.analisar('Exemplo#9999');
   expect(api.contaSalva()).toBeNull();
 });

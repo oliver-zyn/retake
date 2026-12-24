@@ -8,7 +8,6 @@ import { deQuando, elos, partidas } from './formato';
 import { caminhoDoPonto, lerRota, navegar, useCaminho } from './rota';
 import { Carregando } from './telas/Carregando';
 import { Entrada } from './telas/Entrada';
-import { Evolucao, SemMeta } from './telas/Evolucao';
 import { ForaDoAr } from './telas/ForaDoAr';
 import { Nada } from './telas/Nada';
 import { Ponto, PontoSumiu } from './telas/Ponto';
@@ -77,13 +76,7 @@ export function App({ fonte }: { fonte: Fonte }) {
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
-      {!naEntrada && conta && (
-        <Topo
-          conta={conta}
-          detalhe={detalhe}
-          atual={rota.tela === 'evolucao' ? 'evolucao' : rota.tela === 'desconhecida' ? null : 'relatorio'}
-        />
-      )}
+      {!naEntrada && conta && <Topo conta={conta} detalhe={detalhe} />}
       <main id="conteudo" ref={principal} tabIndex={-1}>
         {tela.conteudo}
       </main>
@@ -131,7 +124,7 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
       : { titulo: ABRINDO, conteudo: <p className="dentro abertura lead">Abrindo seu relatório…</p> };
   }
 
-  const { consulta, meta } = painel;
+  const { consulta } = painel;
   const atualizacao = 'atualizacao' in consulta ? consulta.atualizacao : null;
   const buscarNovas = atualizacao && relatorio && (
     <div className="dentro">
@@ -143,35 +136,12 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
       />
     </div>
   );
-  if (rota.tela === 'evolucao' && (relatorio || meta)) {
-    return {
-      titulo: 'Evolução',
-      conteudo: meta ? (
-        <>
-          {buscarNovas}
-          <Evolucao evolucao={meta} relatorio={relatorio} aoRecomecar={() => retake.assumirMeta(meta.pontoId)} />
-        </>
-      ) : (
-        <SemMeta relatorio={relatorio} />
-      ),
-    };
-  }
 
   if (relatorio) {
     if (rota.tela === 'ponto') {
       const ponto = [...relatorio.consertar, ...relatorio.manter].find(p => p.id === rota.id);
       if (!ponto) return { titulo: 'Ponto fora do relatório', conteudo: <PontoSumiu /> };
-      return {
-        titulo: ponto.titulo,
-        conteudo: (
-          <Ponto
-            key={ponto.id}
-            {...{ ponto, meta }}
-            aoAssumir={() => retake.assumirMeta(ponto.id)}
-            aoDesfazer={retake.desfazerMeta}
-          />
-        ),
-      };
+      return { titulo: ponto.titulo, conteudo: <Ponto key={ponto.id} ponto={ponto} /> };
     }
     const aviso = consulta.situacao !== 'pronta' && <AvisoDeProvisorio retake={retake} />;
     if (relatorio.fase === 'numeros') {

@@ -87,9 +87,6 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
 
         if (p.Treino is { } treino)
             Paragrafo($"Treino: {treino.Titulo}. {treino.Frase}");
-
-        if (p.Meta is { } meta)
-            Paragrafo($"Meta: {meta.Titulo}. {meta.Frase}");
     }
 
     private void Numeros(IReadOnlyList<Numero> numeros)

@@ -1,5 +1,5 @@
 // Única porta dos dados. As telas só conhecem a interface Fonte.
-import type { Evolucao, MotivoDaRecusa, Painel } from './contrato';
+import type { MotivoDaRecusa, Painel } from './contrato';
 
 export type * from './contrato';
 
@@ -15,8 +15,6 @@ export interface Fonte {
   consultar(): Promise<Painel>;
   /** Busca partidas novas agora. */
   atualizar(): Promise<Painel>;
-  assumirMeta(pontoId: string): Promise<Evolucao>;
-  desfazerMeta(): Promise<void>;
   apagarTudo(): Promise<void>;
 }
 

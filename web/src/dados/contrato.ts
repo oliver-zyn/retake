@@ -49,7 +49,6 @@ export interface Ponto {
   /** Palpite sobre a causa, sempre dito como palpite. Só em consertar. */
   causa: { palpite: string; ressalva: string } | null;
   treino: { titulo: string; frase: string } | null;
-  meta: { titulo: string; frase: string; alvo: number; atual: number; unidade: Unidade; janela: number; rotuloJanela: string } | null;
 }
 
 export interface Grafico {
@@ -85,26 +84,6 @@ export interface Mapas {
   pior: string | null;
 }
 
-/** Acompanhamento de uma meta assumida. */
-export interface Evolucao {
-  pontoId: string;
-  titulo: string;
-  frase: string;
-  /** O que se mede: "HS% de Vandal". */
-  tituloGrafico: string;
-  unidade: Unidade;
-  alvo: number;
-  janela: number;
-  /** O que cada medida é: "primeiras partidas da sessão". */
-  rotuloJanela: string;
-  media: number | null;
-  margem: Margem | null;
-  mediaAntes: number;
-  antes: { data: string; valor: number }[];
-  depois: { data: string; valor: number }[];
-  situacao: 'poucas' | 'bateu' | 'naoBateu';
-}
-
 export interface Progresso {
   baixadas: number;
   /** Quantas partidas a busca vai trazer no máximo. */
@@ -134,8 +113,6 @@ export type Consulta =
 
 export interface Painel {
   consulta: Consulta;
-  /** A meta assumida, uma por vez. */
-  meta: Evolucao | null;
 }
 
 /** O servidor entendeu o pedido e não vai atender. */
@@ -154,7 +131,6 @@ export type MotivoDaRecusa =
   | 'filaCheia'
   | 'atualizadoAgora'
   | 'semEspaco'
-  | 'pontoSumiu'
   | 'pedidoInvalido'
   | 'naoExiste'
   | 'falhou';

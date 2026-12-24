@@ -70,20 +70,12 @@
 }
 
 /* Passa do trilho para as linhas vizinhas formarem um eixo só. */
-.zero,
-.meta {
+.zero {
   position: absolute;
   top: -4px;
   bottom: -4px;
-}
-
-.zero {
   width: 1px;
   background: var(--cor-contorno);
-}
-
-.meta {
-  border-left: 2px dashed var(--cor-texto-2);
 }
 
 .valor {
@@ -93,12 +85,6 @@
   line-height: 1;
   text-align: right;
   white-space: nowrap;
-}
-
-.notaDaMeta {
-  margin-top: var(--e-2);
-  color: var(--cor-texto-2);
-  font-size: var(--t-menor);
 }
 
 @media (forced-colors: active) {

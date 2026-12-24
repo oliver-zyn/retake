@@ -31,7 +31,7 @@ async function buscarNovas(page: Page) {
   await page.getByRole('button', { name: 'Buscar partidas novas' }).click();
 }
 
-test('do nick novo à evolução da meta, e apagar tudo', async ({ page, context }) => {
+test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context }) => {
   // Sem segurar, numa máquina lenta a busca acaba antes de o relatório parcial ficar pronto.
   await naHenrik(page, 'segurar?nick=Exemplo%20Um%230000&partidas=150');
   await analisar(page, 'Exemplo Um#0000');
@@ -61,23 +61,14 @@ test('do nick novo à evolução da meta, e apagar tudo', async ({ page, context
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(altura);
 
   await page.locator('a[href="/ponto/primeira-da-sessao"]').click();
-  await page.getByRole('button', { name: 'Assumir a meta' }).click();
-  await page.getByRole('link', { name: 'Acompanhar em Evolução' }).click();
-  await expect(page).toHaveURL('/evolucao');
-  await expect(page.getByText('0/20')).toBeVisible();
-  await expect(page.getByText(/primeiras partidas da sessão; faltam 20/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tentamos derrubar' })).toBeVisible();
 
-  // Uma partida nova entra na meta, e continua lá depois de recarregar e de desfazer e assumir de novo.
+  // Quem guardou o endereço da evolução, que não existe mais, cai no relatório, já com a partida nova.
   await naHenrik(page, 'jogar?nick=Exemplo%20Um%230000');
+  await page.goto('/evolucao');
+  await expect(page).toHaveURL('/relatorio');
   await buscarNovas(page);
-  await expect(page.getByText('1/20')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText('1/20')).toBeVisible();
-  await page.goto('/ponto/primeira-da-sessao');
-  await page.getByRole('button', { name: 'Desfazer' }).click();
-  await page.getByRole('button', { name: 'Assumir a meta' }).click();
-  await page.getByRole('link', { name: 'Acompanhar em Evolução' }).click();
-  await expect(page.getByText('1/20')).toBeVisible();
+  await expect(page.getByText(/^Busca feita/)).toBeVisible();
 
   await page.getByText('Apagar meus dados').click();
   await page.getByRole('button', { name: /Apagar tudo/ }).click();

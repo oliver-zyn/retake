@@ -204,10 +204,6 @@ internal sealed class Navegador : IDisposable
 
     public Task<Resposta> Atualizar(string conta) => Mandar("/api/atualizar", new { conta });
 
-    public Task<Resposta> Assumir(string conta, string pontoId) => Mandar("/api/meta", new { conta, pontoId });
-
-    public Task<Resposta> Desfazer(string conta) => Mandar("/api/meta/desfazer", new { conta });
-
     public Task<Resposta> Apagar(string conta) => Mandar("/api/apagar", new { conta });
 
     public Task<Resposta> Mandar(string caminho, object corpo) => Pedir(HttpMethod.Post, caminho, JsonContent.Create(corpo));

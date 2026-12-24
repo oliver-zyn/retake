@@ -69,5 +69,5 @@ internal static class Telas
 
     /// <summary>Os mesmos endereços de <c>web/src/rota.tsx</c>.</summary>
     private static bool ETela(PathString caminho) =>
-        (caminho.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries) is [] or ["relatorio"] or ["evolucao"] or ["ponto", _];
+        (caminho.Value ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries) is [] or ["relatorio"] or ["ponto", _];
 }
