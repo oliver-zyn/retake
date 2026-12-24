@@ -143,8 +143,11 @@ public class ExplicacoesTestes
     [InlineData("acs", 200, -9, 19.9, true)]
     [InlineData("acs", 200, -9, 20.1, false)]
     // Nos outros, vale meia margem de até 15% da média
-    [InlineData("kd", 1, -0.01, 0.28, true)]
-    [InlineData("kd", 1, -0.01, 0.30, false)]
+    [InlineData("kd", 1, -0.10, 0.18, true)]
+    [InlineData("kd", 1, -0.10, 0.22, false)]
+    [InlineData("vandal", 0.27, -0.045, 0.02, true)]
+    // Perto da média, mas quase fora do zero
+    [InlineData("adr", 140, -1, 13, false)]
     public void No_kast_no_adr_e_no_acs_a_margem_inteira_fica_perto_da_media(string id, double media, double de, double ate, bool naMedia)
     {
         var avaliacao = new Avaliacao
@@ -159,13 +162,14 @@ public class ExplicacoesTestes
                     "kast" => Metricas.Kast,
                     "adr" => Metricas.Adr,
                     "acs" => Metricas.Acs,
+                    "vandal" => Metricas.HeadshotsPorArma["Vandal"],
                     _ => Metricas.KillsPorMorte,
                 },
                 Regua = Regua.Partida,
                 Peso = _ => 0,
             },
             Regua = Regua.Partida,
-            Comparacao = new Comparacao(media, media, 100, 900, new Margem(de, ate)),
+            Comparacao = new Comparacao(media + (de + ate) / 2, media, 100, 900, new Margem(de, ate)),
             Margem = new Margem(de, ate),
             Fator = 1,
             Partidas = 100,

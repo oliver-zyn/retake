@@ -298,7 +298,7 @@ const mira = (
 });
 
 /** A regra do servidor para uma margem que passa pelo zero, na unidade da tela. */
-export function cabeNaMedia(id: string, [menor, maior]: Margem, outros: number): boolean {
+function cabeNaMedia(id: string, [menor, maior]: Margem, outros: number): boolean {
   const pontaMaisLonge = Math.max(-menor, maior);
   if (id === 'kast') return pontaMaisLonge <= 4;
   if (id === 'adr' || id === 'acs') return pontaMaisLonge <= 0.1 * outros;
@@ -484,7 +484,7 @@ const NAS_ULTIMAS_20: Numero[] = [
   recente('adr', { valor: 168, outros: 139, margem: [11, 47], sinal: 'forte' }, 'forte'),
   recente('acs', { valor: 251, outros: 204, margem: [18, 76], sinal: 'forte' }, 'forte'),
   recente('kd', { valor: 1.16, outros: 0.98, margem: [-0.03, 0.39], sinal: 'incerto' }),
-  recente('kast', { valor: 71.1, outros: 71.6, margem: [-3.9, 2.9], sinal: 'igual' }),
+  recente('kast', { valor: 71.1, outros: 71.6, margem: [-5.9, 4.8], sinal: 'incerto' }),
   recente('hs', { valor: 18.2, outros: 24.9, margem: [-10.4, -3.1], sinal: 'fraco' }, 'fraco'),
   recente('fb', { valor: 2.6, outros: 2.15, margem: [-0.34, 1.29], sinal: 'incerto' }),
   recente('fd', { valor: 2.11, outros: 2.28, margem: [-0.88, 0.58], sinal: 'incerto' }),

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { alongar, comTextoLongo } from './estados';
-import { cabeNaMedia, completo, parcial, poucas } from './relatorio';
+import { completo, parcial, poucas } from './relatorio';
 
 it('os mapas somam as partidas e as vitórias da amostra', () => {
   const { lista } = completo.mapas;
@@ -20,7 +20,10 @@ it('o sinal e o veredito de cada número combinam com a margem dele', () => {
       if (sinal === 'forte' || sinal === 'fraco') expect(passaPeloZero).toBe(false);
       if (sinal === 'igual') {
         const id = 'id' in medida ? medida.id : medida.arma;
-        expect(cabeNaMedia(id, margemDaDiferenca, outros)).toBe(true);
+        const pontaMaisLonge = Math.max(-menor, maior);
+        if (id === 'kast') expect(pontaMaisLonge).toBeLessThanOrEqual(4);
+        else if (id === 'adr' || id === 'acs') expect(pontaMaisLonge).toBeLessThanOrEqual(0.1 * outros);
+        else expect((maior - menor) / 2).toBeLessThanOrEqual(0.15 * outros);
       }
       expect(['Na média', 'Ainda não dá para dizer'].includes(veredito)).toBe(passaPeloZero);
     }
