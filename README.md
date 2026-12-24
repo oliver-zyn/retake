@@ -135,8 +135,16 @@ Os números e o HS% de cada arma passam pelas mesmas tentativas dos conselhos, e
 | passa pelo zero e é estreita | na média |
 | passa pelo zero e é larga, ou quase sai dele | ainda não dá para dizer |
 
-Estreita é a margem em que cada lado vale até 15% da média. Com mais que isso, uma diferença que se sente jogando ainda
-caberia nela, e "na média" seria chute. Na FD, em que menos é melhor, as palavras são melhor e pior.
+O que é estreita depende do número:
+
+| Número | A margem é estreita quando |
+| --- | --- |
+| KAST | a ponta mais longe do zero fica em até 4 pontos |
+| ADR e ACS | a ponta mais longe do zero fica em até 10% da média |
+| os outros e as armas | cada lado vale até 15% da média |
+
+Com mais que isso, uma diferença que se sente jogando ainda caberia nela, e "na média" seria chute. Na FD, em que menos é
+melhor, as palavras são melhor e pior.
 
 ### Vandal ou Phantom?
 
