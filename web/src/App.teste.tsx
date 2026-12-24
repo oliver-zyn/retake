@@ -717,7 +717,7 @@ describe('busca e falhas', () => {
   });
 
   const semEspera =
-    'Você não precisa jogar mais nem esperar aqui: a busca continua com a página fechada, e o relatório fica salvo.';
+    'Por enquanto, você não precisa fazer nada: a busca continua com a página fechada, e o relatório fica salvo.';
   const conselhos = (em: string) => `Os conselhos aparecem a partir de 100 partidas, em ${em}`;
 
   it.each([

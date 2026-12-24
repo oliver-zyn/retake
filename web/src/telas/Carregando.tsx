@@ -42,7 +42,7 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
           <div>
             <Titulo menor>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</Titulo>
             <p className="lead respiro">
-              {jaBaixadas} <strong>Você não precisa jogar mais nem esperar aqui:</strong> a busca continua com a página
+              {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada:</strong> a busca continua com a página
               fechada, e o relatório fica salvo.{' '}
               {semConselho
                 ? `Os conselhos aparecem a partir de ${PARA_CONSELHO} partidas, em ${tempo(PARA_CONSELHO - baixadas).replace('uns', 'cerca de')}; as ${limite} levam ${tempo(limite - baixadas)}.`
