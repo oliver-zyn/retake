@@ -124,6 +124,17 @@ public sealed class ClienteHenrikDevTestes : IAsyncLifetime
         Assert.NotNull(await _cliente.AcharConta(Nick, Parar));
     }
 
+    [Theory]
+    [InlineData("""{ "status": 200, "errors": [{ "message": "quebrou" }], "data": [] }""")]
+    [InlineData("""{ "status": 200, "data": {} }""")]
+    public async Task Pagina_ruim_nao_passa_por_fim_do_historico(string corpo)
+    {
+        Interferir(1, contexto => contexto.Response.WriteAsync(corpo));
+        var conta = new Conta(new JogadorId("quem-jogou"), Nick, "na", "pc");
+
+        await Assert.ThrowsAsync<FonteForaDoArException>(() => _cliente.BaixarPagina(conta, 0, Parar));
+    }
+
     [Fact]
     public async Task Um_429_atras_do_outro_acaba_em_fonte_fora_do_ar()
     {
