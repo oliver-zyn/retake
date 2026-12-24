@@ -1,0 +1,108 @@
+.linha {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) 4.5rem;
+  gap: var(--e-3);
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.nome {
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+  line-height: 1.2;
+}
+
+.nome b {
+  display: block;
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.trilho {
+  position: relative;
+  align-self: stretch;
+  min-height: 36px;
+}
+
+.barra {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  margin-top: -9px;
+  border: var(--borda-da-barra, 0);
+  background: var(--cor-outros);
+}
+
+.destaque {
+  background: var(--cor-fraco);
+}
+
+[data-usando] .linha:not(.ativa) .barra,
+[data-usando] .linha:not(.ativa) .haste {
+  opacity: 0.55;
+}
+
+.haste {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--cor-texto);
+}
+
+.haste::before,
+.haste::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 12px;
+  background: inherit;
+}
+
+.haste::before {
+  left: 0;
+}
+
+.haste::after {
+  right: 0;
+}
+
+/* Passa do trilho para as linhas vizinhas formarem um eixo só. */
+.zero,
+.meta {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+}
+
+.zero {
+  width: 1px;
+  background: var(--cor-contorno);
+}
+
+.meta {
+  border-left: 2px dashed var(--cor-texto-2);
+}
+
+.valor {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.notaDaMeta {
+  margin-top: var(--e-2);
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+@media (forced-colors: active) {
+  .barra {
+    forced-color-adjust: none;
+  }
+}

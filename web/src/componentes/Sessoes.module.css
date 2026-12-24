@@ -1,0 +1,139 @@
+.quadro {
+  position: relative;
+  height: 360px;
+  margin: 0 72px 0 44px;
+}
+
+.grade {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--cor-grade);
+}
+
+.zero {
+  background: var(--cor-contorno);
+}
+
+.grade i {
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  color: var(--cor-texto-2);
+  font-size: 0.8125rem;
+  font-style: normal;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.meta {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed var(--cor-texto-2);
+}
+
+.meta em {
+  position: absolute;
+  bottom: -7px;
+  left: 100%;
+  margin-left: 8px;
+  font-size: var(--t-menor);
+  font-style: normal;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.divisa {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--cor-contorno);
+}
+
+.media {
+  position: absolute;
+  height: 3px;
+  margin: 0 4px -1px;
+  background: var(--cor-voce);
+}
+
+.ponto {
+  position: absolute;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin: 0 0 -12px -12px;
+  place-items: center;
+}
+
+.ponto::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cor-outros);
+  box-shadow: 0 0 0 2px var(--cor-fundo);
+}
+
+.nova::before {
+  width: 12px;
+  height: 12px;
+  background: var(--cor-voce);
+}
+
+[data-usando] .ponto:not(.ativa) {
+  opacity: 0.55;
+}
+
+.ativa::before {
+  outline: 2px solid var(--cor-texto);
+  outline-offset: 2px;
+}
+
+.trechos {
+  display: flex;
+  margin: 0 72px 0 44px;
+  padding-top: 10px;
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+  line-height: 1.3;
+}
+
+.trechos > * {
+  flex: none;
+  min-width: 0;
+  padding-right: var(--e-2);
+}
+
+.trechos > :last-child {
+  flex: 1;
+  padding-right: 0;
+}
+
+.trechos b {
+  display: block;
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+/* Com o trecho da meta ainda curto, o texto dele não cabe embaixo dos próprios pontos. */
+@media (max-width: 620px) {
+  .trechos {
+    flex-direction: column;
+    gap: var(--e-2);
+    margin-right: 0;
+  }
+
+  .trechos > * {
+    width: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ponto::before {
+    forced-color-adjust: none;
+  }
+}

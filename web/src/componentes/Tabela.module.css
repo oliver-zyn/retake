@@ -1,0 +1,31 @@
+.detalhe {
+  margin-top: var(--e-3);
+}
+
+.rola {
+  overflow-x: auto;
+}
+
+.rola table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-menor);
+}
+
+.rola th,
+.rola td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--cor-linha);
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.rola th {
+  color: var(--cor-texto-2);
+  font-weight: 600;
+}
+
+.rola th:first-child {
+  text-align: left;
+}

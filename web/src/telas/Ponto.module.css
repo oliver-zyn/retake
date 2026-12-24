@@ -1,0 +1,115 @@
+.abertura {
+  padding-top: var(--e-4);
+}
+
+.abertura h1 {
+  margin: var(--e-3) 0 var(--e-5);
+}
+
+.volta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cor-texto-2);
+  text-underline-offset: 4px;
+}
+
+.frase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-4) var(--e-6);
+}
+
+.bloco {
+  padding-top: var(--e-8);
+}
+
+.provas {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: var(--e-8);
+  align-items: start;
+}
+
+/* Sem nada ao lado, o gráfico usa a largura toda. */
+.provas:not(:has(li)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fatos li {
+  padding: var(--e-4) 0 var(--e-5);
+  border-top: 1px solid var(--cor-linha);
+}
+
+.par {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3) var(--e-6);
+  margin-bottom: var(--e-2);
+}
+
+.par span {
+  min-width: 0;
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+.par b {
+  display: block;
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 0.95;
+}
+
+.duplo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-7) var(--e-8);
+}
+
+.duplo h2 {
+  margin-bottom: var(--e-5);
+}
+
+.tentativas li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--e-3);
+  padding: var(--e-3) 0;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.tentativas svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+}
+
+.tentativas b {
+  font-weight: 600;
+}
+
+.palpite {
+  padding: var(--e-5) var(--e-6);
+  border: 2px dashed var(--cor-contorno);
+}
+
+@media (max-width: 1000px) {
+  .provas,
+  .duplo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .provas {
+    gap: var(--e-7);
+  }
+}
+
+@media (max-width: 620px) {
+  .palpite {
+    padding: var(--e-5) var(--e-4);
+  }
+}

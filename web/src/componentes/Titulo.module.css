@@ -1,0 +1,8 @@
+.titulo {
+  max-width: 10em;
+}
+
+.menor {
+  max-width: none;
+  font-size: var(--t-1);
+}

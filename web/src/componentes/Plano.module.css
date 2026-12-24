@@ -1,0 +1,32 @@
+.plano {
+  --foco: 3px solid var(--cor-sobre-acao);
+  color: var(--cor-sobre-acao);
+}
+
+.embaixo {
+  background: linear-gradient(-45deg, transparent var(--corte-g), var(--cor-acao) calc(var(--corte-g) + 0.7px));
+}
+
+.emCima {
+  background: linear-gradient(135deg, transparent var(--corte-g), var(--cor-acao) calc(var(--corte-g) + 0.7px));
+}
+
+.plano ::selection {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entra {
+    animation: abre var(--tempo-entra) var(--curva) both;
+  }
+
+  @keyframes abre {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}

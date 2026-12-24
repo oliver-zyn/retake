@@ -1,0 +1,29 @@
+.grafico {
+  min-width: 0;
+}
+
+.grafico figcaption {
+  margin-bottom: var(--e-4);
+}
+
+.grafico figcaption b {
+  display: block;
+  font-weight: 600;
+}
+
+.grafico figcaption span {
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+/* No plano vermelho o gráfico fica numa cor só: cheia para o ponto do conselho, vazada para a comparação. */
+.sobreVermelho {
+  --cor-dica: var(--cor-voce);
+  --cor-texto: var(--cor-sobre-acao);
+  --cor-texto-2: var(--cor-sobre-acao);
+  --cor-contorno: var(--cor-sobre-acao);
+  --cor-outros: transparent;
+  --cor-fraco: var(--cor-sobre-acao);
+  --fundo-do-valor: transparent;
+  --borda-da-barra: 2px solid var(--cor-sobre-acao);
+}

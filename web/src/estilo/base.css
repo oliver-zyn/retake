@@ -1,0 +1,191 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fonte-texto);
+  font-size: var(--t-texto);
+  line-height: 1.5;
+  /* Os textos da análise têm tamanho livre: palavra comprida quebra em vez de vazar. */
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+main:focus {
+  outline: 0;
+}
+
+:focus-visible {
+  outline: var(--foco);
+  outline-offset: var(--foco-folga);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--t-gigante);
+}
+
+h2 {
+  font-size: var(--t-1);
+}
+
+h3 {
+  font-size: var(--t-2);
+  font-weight: 800;
+}
+
+summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  content: '+';
+  display: inline-block;
+  width: 1ch;
+  font-weight: 600;
+}
+
+details[open] > summary::after {
+  content: '–';
+}
+
+.dentro {
+  width: 100%;
+  max-width: calc(var(--largura) + 2 * var(--margem));
+  margin: 0 auto;
+  padding-left: var(--margem);
+  padding-right: var(--margem);
+}
+
+.abertura {
+  padding-top: var(--e-7);
+}
+
+.respiro {
+  margin-top: var(--e-4);
+}
+
+.lead {
+  max-width: 44em;
+  font-size: var(--t-lead);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.apoio {
+  max-width: 62ch;
+  color: var(--cor-texto-2);
+}
+
+.menor {
+  font-size: var(--t-menor);
+}
+
+.numerao {
+  font-family: var(--fonte-titulo);
+  font-size: var(--t-numero);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-4) var(--e-6);
+  margin-top: var(--e-6);
+}
+
+.so-leitor {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pular {
+  position: absolute;
+  z-index: 9;
+  top: -80px;
+  left: 8px;
+  padding: 12px 16px;
+  background: var(--cor-texto);
+  color: var(--cor-fundo);
+}
+
+.pular:focus {
+  top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
