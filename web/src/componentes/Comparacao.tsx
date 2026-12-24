@@ -1,4 +1,4 @@
-import type { Margem, Sinal, Unidade } from '../dados';
+import type { Margem, Numero, Sinal, Unidade } from '../dados';
 import { valor } from '../formato';
 import { Marca } from './Icones';
 import { alcanceDe, Regua } from './Regua';
@@ -17,6 +17,8 @@ export interface LinhaDeComparacao {
   sinal: Sinal;
   veredito: string;
   detalhe: string;
+  /** O mesmo número em todas as partidas, quando os outros são só das últimas. */
+  sempre?: Numero['sempre'];
   /** O que aparece primeiro quando a linha abre. */
   explicacao?: string | undefined;
 }
@@ -41,7 +43,7 @@ export function Comparacao({ contra, linhas, mesmaEscala = false }: Props) {
       </div>
       <ul className={estilo.lista}>
         {linhas.map(
-          ({ id, nome, significado, voce, outros, unidade, margem, maiorEMelhor = true, sinal, ...textos }) => (
+          ({ id, nome, significado, voce, outros, unidade, margem, maiorEMelhor = true, sinal, sempre, ...textos }) => (
             <li key={id}>
               <details>
                 <summary className={estilo.linha}>
@@ -57,11 +59,20 @@ export function Comparacao({ contra, linhas, mesmaEscala = false }: Props) {
                   <span className={estilo.veredito}>
                     <Marca sinal={sinal} decorativa /> {textos.veredito}
                   </span>
+                  {sempre && (
+                    <span className={estilo.sempre}>
+                      <span>{valor(sempre.valor, unidade)} em todas</span>
+                      <span className={estilo.veredito}>
+                        <Marca sinal={sempre.sinal} decorativa /> {sempre.veredito}
+                      </span>
+                    </span>
+                  )}
                 </summary>
                 <div className={estilo.aberta}>
                   {textos.explicacao && <p>{textos.explicacao}</p>}
                   <Regua diferenca={voce - outros} {...{ margem, sinal, maiorEMelhor, ...alcance }} />
                   <p className="apoio menor">
+                    {sempre && `${sempre.detalhe} `}
                     {textos.detalhe} No desenho, o traço do meio é a média, e à direita dele é melhor.
                   </p>
                 </div>

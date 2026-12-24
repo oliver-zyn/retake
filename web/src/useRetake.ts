@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { salvarUltimas } from './filtro';
 import { Recusada, type Conta, type Fonte, type Painel, type Ponto, type Relatorio } from './dados';
 
 export interface Retake {
@@ -131,6 +132,7 @@ export function useRetake(fonte: Fonte): Retake {
     setOcupado('apagando');
     try {
       await fonte.apagarTudo();
+      salvarUltimas(null);
       pedido.current++;
       setConta(null);
       setPerdida(null);

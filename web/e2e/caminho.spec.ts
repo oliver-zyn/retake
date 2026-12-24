@@ -50,6 +50,21 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   ).toBeVisible();
   await expect(page).toHaveURL('/relatorio');
 
+  // Trocar de corte não pede nada ao servidor, e a tela responde na hora.
+  const pedidos: string[] = [];
+  page.on('request', pedido => pedidos.push(pedido.url()));
+  const numeros = page.getByRole('region', { name: 'Números principais' });
+  for (const quantas of [100, 50, 20]) {
+    const comeco = Date.now();
+    await page.getByRole('radio', { name: `Últimas ${quantas}` }).check();
+    await expect(numeros).toContainText(`Últimas ${quantas} partidas.`);
+    await expect(numeros.getByText(/ em todas$/)).toHaveCount(8);
+    expect(Date.now() - comeco).toBeLessThan(1000);
+  }
+  await page.getByRole('radio', { name: 'Todas as 200' }).check();
+  await expect(numeros.getByText(/ em todas$/)).toHaveCount(0);
+  expect(pedidos).toEqual([]);
+
   // Abrir a prova lá embaixo e voltar devolve a mesma altura e o mesmo foco.
   const prova = page.getByRole('link', { name: /Ver a prova/ }).last();
   await prova.scrollIntoViewIfNeeded();
@@ -75,7 +90,7 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await page.getByText('Apagar meus dados').click();
   await page.getByRole('button', { name: /Apagar tudo/ }).click();
   await expect(page.getByText(/Dados apagados/)).toBeVisible();
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
   expect(await context.cookies()).toEqual([]);
   await page.goto('/relatorio');
   await expect(page.getByLabel('Seu nick e tag')).toHaveValue('');
