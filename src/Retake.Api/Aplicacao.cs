@@ -7,7 +7,7 @@ using Retake.HenrikDev;
 
 namespace Retake.Api;
 
-internal static class Aplicacao
+internal static partial class Aplicacao
 {
     /// <summary>O maior pedido é uma conta e um id de ponto.</summary>
     private const int TamanhoDoPedido = 4096;
@@ -73,8 +73,14 @@ internal static class Aplicacao
         app.MapearApi(configuracao);
         app.ServirTelas(configuracao.Telas);
         app.Urls.Add(configuracao.Escuta);
+        if (configuracao.Chave is null)
+            SemChave(app.Logger);
+
         return app;
     }
+
+    [LoggerMessage(LogLevel.Warning, "Sem HENRIK_API_KEY: a busca de partidas está desligada")]
+    private static partial void SemChave(ILogger log);
 
     private static ClienteHenrikDev CriarFonte(Configuracao configuracao, TimeProvider relogio)
     {
