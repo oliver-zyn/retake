@@ -1,3 +1,4 @@
+using Retake.Analise;
 using Retake.Analise.Conselhos;
 using Retake.Terminal;
 using Retake.Testes.Conselhos;
@@ -72,6 +73,25 @@ public class ImpressoraDoRelatorioTestes
         var fb = Frio.Numeros.Single(n => n.Id == "fb") with { Valor = 2.41, Outros = 1.96 };
 
         Assert.Matches("(?m)^FB por partida +2,4 +2,0 ", Imprimir(Frio with { Numeros = [fb] }));
+    }
+
+    [Fact]
+    public void Grafico_com_taxas_diz_a_dele_e_a_dos_outros()
+    {
+        var grafico = new Grafico("Duelos", "A legenda.", UnidadeNaTela.Porcento,
+            [new Barra("Longe", -9.5, new Margem(-12, -7), 180, Destaque: true, new Taxas(41.2, 50.7))]);
+
+        var texto = Imprimir(Frio with { Consertar = [Frio.Consertar[0] with { Grafico = grafico }], Manter = [] });
+
+        Assert.Matches(@"(?m)^ +> Longe +41,2% você +50,7% outros +-9,5  \[-12,0; -7,0\]  180 partidas\r?$", texto);
+    }
+
+    [Fact]
+    public void O_que_sai_por_partida_diz_que_e_por_partida()
+    {
+        var ponto = Frio.Consertar[0] with { Unidade = UnidadeNaTela.PorPartida, Valor = 3.1, Referencia = 4.2 };
+
+        Assert.Contains("Por partida: 3,1, contra 4,2", UmaLinhaSo(Imprimir(Frio with { Consertar = [ponto], Manter = [] })));
     }
 
     [Fact]

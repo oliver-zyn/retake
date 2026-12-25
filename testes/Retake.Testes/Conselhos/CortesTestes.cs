@@ -54,7 +54,7 @@ public class CortesTestes
             var deTodas = Frio.Numeros.Single(t => t.Id == n.Id).Valor;
             Assert.Equal(deTodas, n.Sempre!.Valor, 1e-9);
             var margem = Regex.Match(n.Sempre.Detalhe, @"entre (\S+) e ([^\s:]*\d)");
-            var folga = n.Unidade is UnidadeNaTela.PorRound or UnidadeNaTela.Razao ? 0.006 : n.Unidade is UnidadeNaTela.PorPartida ? 0.06 : 0.6;
+            var folga = n.Unidade is UnidadeNaTela.Razao ? 0.006 : n.Unidade is UnidadeNaTela.PorPartida ? 0.06 : 0.6;
             Assert.InRange(n.Valor - deTodas, Ler(margem.Groups[1]) - folga, Ler(margem.Groups[2]) + folga);
             Assert.True(Ler(margem.Groups[2]) - Ler(margem.Groups[1]) >= folga, n.Sempre.Detalhe);
             Assert.Equal(n.Unidade == UnidadeNaTela.Porcento, n.Sempre.Detalhe.Contains(" pontos", StringComparison.Ordinal));

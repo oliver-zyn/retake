@@ -34,12 +34,15 @@ internal sealed class Banca
             : candidato.Regua;
 
     /// <summary>
-    /// O que leva a métrica para a unidade da tela. O saldo de uma situação, como o pós-plant, já conta quanto ela aparece: um
-    /// round perdido lá é um round perdido.
+    /// O que leva a métrica para a unidade da tela. O que sai em rounds ou por partida já conta quanto a situação aparece: um
+    /// round perdido no pós-plant é um round perdido, e as kills em eco são as dos rounds de eco que ele joga, em média.
     /// </summary>
-    public double Fator(Metrica metrica) => metrica.Unidade.NaTela() is var unidade and not UnidadeNaTela.Saldo
-        ? unidade.Fator()
-        : Custos.RoundsEmDezPartidas * Custos.CasosPorRound(metrica, Recorte.Geral);
+    public double Fator(Metrica metrica) => metrica.Unidade.NaTela() switch
+    {
+        UnidadeNaTela.Saldo => Custos.RoundsEmDezPartidas * Custos.CasosPorRound(metrica, Recorte.Geral),
+        UnidadeNaTela.PorPartida => Custos.CasosPorPartida(metrica),
+        var unidade => unidade.Fator(),
+    };
 
     /// <summary>Com margem de erro. Nula sem amostra.</summary>
     public Comparacao? Comparar(Metrica metrica, Recorte recorte, Regua regua) =>

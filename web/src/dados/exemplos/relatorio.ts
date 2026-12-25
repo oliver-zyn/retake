@@ -23,10 +23,10 @@ export const primeiraDaSessao: Ponto = {
     legenda: SALDO,
     unidade: 'saldo',
     barras: [
-      { rotulo: '1ª', valor: 0.4, margem: [-1.2, 1.9], partidas: 58, destaque: true },
-      { rotulo: '2ª', valor: 3.6, margem: [1.8, 5.3], partidas: 47, destaque: false },
-      { rotulo: '3ª', valor: 3.3, margem: [1.2, 5.5], partidas: 33, destaque: false },
-      { rotulo: '4ª ou mais', valor: 2.1, margem: [0.2, 4.1], partidas: 42, destaque: false },
+      { rotulo: '1ª', valor: 0.4, margem: [-1.2, 1.9], partidas: 58, destaque: true, taxas: null },
+      { rotulo: '2ª', valor: 3.6, margem: [1.8, 5.3], partidas: 47, destaque: false, taxas: null },
+      { rotulo: '3ª', valor: 3.3, margem: [1.2, 5.5], partidas: 33, destaque: false, taxas: null },
+      { rotulo: '4ª ou mais', valor: 2.1, margem: [0.2, 4.1], partidas: 42, destaque: false, taxas: null },
     ],
   },
   apoio: [
@@ -89,13 +89,13 @@ export const agenteYoru: Ponto = {
     legenda: SALDO,
     unidade: 'saldo',
     barras: [
-      { rotulo: 'Killjoy', valor: 4.2, margem: [1.4, 7.1], partidas: 34, destaque: false },
-      { rotulo: 'Sova', valor: 3.5, margem: [0.9, 6.2], partidas: 38, destaque: false },
-      { rotulo: 'Viper', valor: 2.7, margem: [-0.6, 5.9], partidas: 25, destaque: false },
-      { rotulo: 'Raze', valor: 2.2, margem: [-0.8, 5.1], partidas: 29, destaque: false },
-      { rotulo: 'Skye', valor: 1.6, margem: [-2.2, 5.5], partidas: 21, destaque: false },
-      { rotulo: 'Breach', valor: 0.3, margem: [-4.1, 4.6], partidas: 17, destaque: false },
-      { rotulo: 'Yoru', valor: -3.1, margem: [-7.0, 0.8], partidas: 16, destaque: true },
+      { rotulo: 'Killjoy', valor: 4.2, margem: [1.4, 7.1], partidas: 34, destaque: false, taxas: null },
+      { rotulo: 'Sova', valor: 3.5, margem: [0.9, 6.2], partidas: 38, destaque: false, taxas: null },
+      { rotulo: 'Viper', valor: 2.7, margem: [-0.6, 5.9], partidas: 25, destaque: false, taxas: null },
+      { rotulo: 'Raze', valor: 2.2, margem: [-0.8, 5.1], partidas: 29, destaque: false, taxas: null },
+      { rotulo: 'Skye', valor: 1.6, margem: [-2.2, 5.5], partidas: 21, destaque: false, taxas: null },
+      { rotulo: 'Breach', valor: 0.3, margem: [-4.1, 4.6], partidas: 17, destaque: false, taxas: null },
+      { rotulo: 'Yoru', valor: -3.1, margem: [-7.0, 0.8], partidas: 16, destaque: true, taxas: null },
     ],
   },
   apoio: [
@@ -122,6 +122,68 @@ export const agenteYoru: Ponto = {
     titulo: '20 minutos no custom',
     frase: 'Combine com alguém do time a volta do teleporte, um site por dia, e só depois volte para a ranked.',
     curta: 'Combine a volta do teleporte, um site por dia.',
+  },
+};
+
+export const dueloDePerto: Ponto = {
+  id: 'duelo-perto',
+  titulo: 'De perto, entre com a mira já no canto',
+  frase: 'Você ganha 44,6% dos duelos de perto, até 10 m. Os outros da partida, 50,2%.',
+  sinal: 'fraco',
+  certeza: 'alta',
+  porQueNaoMais: null,
+  valor: 44.6,
+  referencia: 50.2,
+  rotuloReferencia: 'os outros nove',
+  unidade: 'porcento',
+  margemDaDiferenca: [-9.1, -2.3],
+  custo: 1.4,
+  efeito: 'Custa cerca de 1 round a cada 10 partidas.',
+  grafico: {
+    titulo: 'Duelos ganhos por distância',
+    legenda: 'De cada 100 duelos, quantos você ganha e quantos os outros nove da partida ganham.',
+    unidade: 'porcento',
+    barras: [
+      {
+        rotulo: 'Perto',
+        valor: -5.6,
+        margem: [-9.1, -2.3],
+        partidas: 180,
+        destaque: true,
+        taxas: { voce: 44.6, outros: 50.2 },
+      },
+      {
+        rotulo: 'Médio',
+        valor: 3.4,
+        margem: [0.9, 5.8],
+        partidas: 180,
+        destaque: false,
+        taxas: { voce: 53.1, outros: 49.7 },
+      },
+      {
+        rotulo: 'Longe',
+        valor: 0.4,
+        margem: [-3.7, 4.6],
+        partidas: 174,
+        destaque: false,
+        taxas: { voce: 50.8, outros: 50.4 },
+      },
+    ],
+  },
+  apoio: [],
+  tentativas: [
+    { teste: 'Só a metade antiga das partidas', resultado: '−4,8 pontos', resistiu: true },
+    { teste: 'Só a metade nova', resultado: '−6,3 pontos', resistiu: true },
+  ],
+  termos: [],
+  causa: {
+    palpite: 'você entra correndo ou abre dois ângulos de uma vez, e o inimigo atira primeiro.',
+    ressalva: 'As partidas mostram o que acontece, não o motivo.',
+  },
+  treino: {
+    titulo: '15 minutos de entrada de canto',
+    frase: 'Entre em cada site com a mira já no canto, um ângulo por vez. Depois, 5 minutos de DM só de perto.',
+    curta: 'Entre nos sites com a mira já no canto. Depois, DM só de perto.',
   },
 };
 
@@ -548,7 +610,7 @@ const NOTA_DO_FILTRO =
   'Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.';
 
 export const completo: Relatorio = {
-  versao: 4,
+  versao: 5,
   amostra: {
     partidas: 180,
     rounds: 3874,

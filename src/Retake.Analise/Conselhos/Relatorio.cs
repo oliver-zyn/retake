@@ -11,8 +11,6 @@ public enum UnidadeNaTela
     /// <summary>De 0 a 100.</summary>
     Porcento,
 
-    PorRound,
-
     PorPartida,
 
     Inteiro,
@@ -56,7 +54,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 4;
+    public int Versao { get; } = 5;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -174,7 +172,15 @@ public sealed record Ponto
 
 public sealed record Grafico(string Titulo, string Legenda, UnidadeNaTela Unidade, IReadOnlyList<Barra> Barras);
 
-public sealed record Barra(string Rotulo, double Valor, Margem Margem, int Partidas, bool Destaque);
+/// <param name="Rotulo">O nome da barra.</param>
+/// <param name="Valor">Uma diferença, nunca a taxa.</param>
+/// <param name="Margem">A da diferença.</param>
+/// <param name="Partidas">De quantas saiu.</param>
+/// <param name="Destaque">Se é a do ponto.</param>
+/// <param name="Taxas">Os dois números de onde saiu a diferença. Só nos gráficos que mostram os dois, e aí em todas as barras.</param>
+public sealed record Barra(string Rotulo, double Valor, Margem Margem, int Partidas, bool Destaque, Taxas? Taxas);
+
+public sealed record Taxas(double Voce, double Outros);
 
 public sealed record Apoio(
     string Frase,

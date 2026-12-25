@@ -31,6 +31,15 @@ public class ContratoTestes
     }
 
     [Fact]
+    public void Grafico_com_as_duas_taxas_cumpre_o_contrato()
+    {
+        var comTaxas = Relatorios.De(semente: 1, partidas: 200, new Perfil { QuedaDeLonge = 0.9 });
+
+        Assert.Contains(comTaxas.Consertar, p => p.Grafico?.Barras.All(b => b.Taxas is not null) == true);
+        Assert.Empty(Contrato.Conferir("Relatorio", RelatorioEmJson.Escrever(comTaxas)));
+    }
+
+    [Fact]
     public void Relatorio_com_todos_os_nulos_e_listas_vazias_cumpre_o_contrato()
     {
         var vazio = Cheio with
@@ -82,7 +91,7 @@ public class ContratoTestes
         { "opcao", "Relatorio.fase não é nenhuma das opções" },
         { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
         { "dentro", "falta Relatorio.consertar[0].treino.titulo" },
-        { "versao", "Relatorio.versao devia ser 4" },
+        { "versao", "Relatorio.versao devia ser 5" },
     };
 
     [Theory]

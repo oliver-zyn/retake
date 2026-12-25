@@ -20,6 +20,9 @@ internal sealed class Custos(Historico historico)
     public double CasosPorRound(Metrica metrica, Recorte recorte) =>
         Somar(historico.SerieDe(metrica, recorte)?.Jogador).Amostra / _rounds;
 
+    /// <summary>Quantas vezes a situação aparece em uma partida dele, em média.</summary>
+    public double CasosPorPartida(Metrica metrica) => RoundsPorPartida * CasosPorRound(metrica, Recorte.Geral);
+
     /// <summary>Em que parte dos rounds ele entrou com a arma.</summary>
     public double RoundsCom(string arma) =>
         Somar(historico.SerieDe(Metricas.RoundsComArma[arma], Recorte.Geral)?.Jogador).Soma / _rounds;

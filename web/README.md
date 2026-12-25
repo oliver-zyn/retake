@@ -27,6 +27,7 @@ Só no `npm run dev`: junte `?estado=` ao endereço. O estado vale até recarreg
 | --------------------------------------------------- | --------------------------- | --------------------------------------------- |
 | `relatorio`                                         | `/relatorio`, `/ponto/<id>` | tudo preenchido                               |
 | `relatorio-longo`                                   | os mesmos                   | textos da análise 50% mais longos             |
+| `relatorio-duelos`                                  | os mesmos                   | o gráfico com as duas taxas                   |
 | `relatorio-vazio`                                   | `/relatorio`                | um ponto só, com listas vazias e campos nulos |
 | `relatorio-so-de-olho`                              | `/relatorio`                | só um ponto, de certeza baixa                 |
 | `nada`, `nada-vazio`                                | `/relatorio`                | nada a consertar                              |

@@ -1,14 +1,14 @@
 // Contrato entre o servidor (C#) e as telas (React). JSON em camelCase, datas ISO com fuso, números crus: quem formata
 // (vírgula, sinal, %) é a tela. Quem escreve frase é o servidor. Os testes do servidor leem este arquivo e acusam diferença.
 
-export type Unidade = 'saldo' | 'porcento' | 'porRound' | 'porPartida' | 'inteiro' | 'razao';
+export type Unidade = 'saldo' | 'porcento' | 'porPartida' | 'inteiro' | 'razao';
 // saldo: rounds a cada 10 partidas (3.2 na tela vira "+3,2"). porcento: 0 a 100. razao: K/D.
 export type Certeza = 'alta' | 'media' | 'baixa';
 export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 4;
+  versao: 5;
   amostra: Amostra;
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
@@ -101,12 +101,21 @@ export interface Ponto {
   treino: { titulo: string; frase: string; curta: string } | null;
 }
 
-/** Cada barra é uma diferença, nunca a taxa: na tela, leva sinal e não leva "%". */
+/**
+ * O valor de cada barra é uma diferença, nunca a taxa: na tela, leva sinal e não leva "%". Quando as barras trazem as taxas, o
+ * gráfico mostra as duas lado a lado, e a diferença fica escrita. Ou todas trazem, ou nenhuma.
+ */
 export interface Grafico {
   titulo: string;
   legenda: string;
   unidade: Unidade;
-  barras: { rotulo: string; valor: number; margem: Margem; partidas: number; destaque: boolean }[];
+  barras: { rotulo: string; valor: number; margem: Margem; partidas: number; destaque: boolean; taxas: Taxas | null }[];
+}
+
+/** As do jogador e dos outros nove da partida, na unidade do gráfico. */
+export interface Taxas {
+  voce: number;
+  outros: number;
 }
 
 export interface Numero {

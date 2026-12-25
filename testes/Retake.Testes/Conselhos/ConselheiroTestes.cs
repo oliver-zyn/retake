@@ -146,7 +146,7 @@ public class ConselheiroTestes
     [Fact]
     public void Quem_rende_menos_le_a_menos_e_quem_rende_mais_le_a_mais()
     {
-        var fatos = new Fatos("1", "4", "cerca de 3 rounds", 40, 0.2, false, false, "");
+        var fatos = new Fatos("1", "4", "cerca de 3 rounds", 3, 0, 40, 0.2, false, false, "");
         var comTamanho = Candidatos.Para(Simulador.Historico(1, 200))
             .Where(c => c.Fraco?.Invoke(fatos).Frase.Contains(fatos.Distancia, StringComparison.Ordinal) == true).ToArray();
 
@@ -547,6 +547,80 @@ public class ConselheiroTestes
     }
 
     [Fact]
+    public void Grafico_de_duelos_traz_a_taxa_dele_e_a_dos_outros()
+    {
+        var historico = Simulador.Historico(1, 200, new Perfil { QuedaDeLonge = 0.9 });
+        var resultado = historico.Analisar();
+        var longe = Candidatos.Para(historico).Single(c => c.Id == "duelo-longe");
+
+        var grafico = longe.Grafico!(new Banca(historico, TimeZoneInfo.Utc), longe)!;
+
+        Assert.Equal(["Perto", "Médio", "Longe"], grafico.Barras.Select(b => b.Rotulo));
+        Assert.Equal([false, false, true], grafico.Barras.Select(b => b.Destaque));
+        foreach (var (metrica, barra) in ((Metrica[])[Metricas.DueloPerto, Metricas.DueloMedio, Metricas.DueloLonge]).Zip(grafico.Barras))
+        {
+            var conta = resultado.Medicao(metrica, Recorte.Geral)!.ContraAPartida!;
+            Assert.Equal(100 * conta.Jogador, barra.Taxas!.Voce, 9);
+            Assert.Equal(100 * conta.Referencia, barra.Taxas.Outros, 9);
+            Assert.Equal(barra.Taxas.Voce - barra.Taxas.Outros, barra.Valor, 9);
+        }
+    }
+
+    [Fact]
+    public void Kills_em_eco_saem_por_partida_e_a_conta_fecha()
+    {
+        // Metade das partidas tem 4 rounds de eco e metade tem 6. Ele faz uma kill em eco por partida; os outros nove, 4 por round
+        var historico = PorDia(100, _ => 100, (p, i) => p
+            .Round(Time.Red, r => Eco(r).Kill(5, "eu", "b5"))
+            .Rounds(i % 2 == 0 ? 3 : 5, Time.Red, r => Eco(r)));
+
+        var eco = Avaliar(historico, Candidatos.Para(historico).Single(c => c.Id == "eco"));
+
+        Assert.Equal(1, eco.Valor, 9);
+        Assert.Equal(5 * 4 / 9.0, eco.Referencia, 9);
+        Assert.Equal(
+            "Em eco e pistol, você faz 1,2 kill a menos por partida que os outros: 1,0 contra 2,2. "
+            + "É a conta de uma partida média sua, com cerca de 5 rounds desses.",
+            eco.Candidato.Fraco!(eco.Fatos).Frase);
+
+        static RoundFabricado Eco(RoundFabricado r) => r
+            .CompraDoTime(Time.Red, 800)
+            .CompraDoTime(Time.Blue, 800)
+            .Kill(10, "r2", "b1").Kill(11, "r3", "b2").Kill(12, "b3", "r2").Kill(13, "b4", "r3");
+    }
+
+    [Fact]
+    public void Habilidades_saem_por_partida_do_mesmo_tamanho()
+    {
+        // Partidas de 10 e de 20 rounds: ele usa 3 por round, e os outros, 4
+        var historico = PorDia(100, _ => 100, (p, i) =>
+        {
+            var rounds = i % 2 == 0 ? 10 : 20;
+            p.Rounds(rounds - 1, Time.Red).Habilidades("eu", 3 * rounds);
+            foreach (var outro in (string[])["r2", "r3", "r4", "r5", "b1", "b2", "b3", "b4", "b5"])
+                p.Habilidades(outro, 4 * rounds);
+            return p;
+        });
+
+        var habilidades = Avaliar(historico, Candidatos.Para(historico).Single(c => c.Id == "habilidades"));
+
+        Assert.Equal(
+            "Você usa 15,0 habilidades a menos por partida que quem joga com os mesmos agentes: 45,0 contra 60,0, em partidas do mesmo tamanho.",
+            habilidades.Candidato.Fraco!(habilidades.Fatos).Frase);
+    }
+
+    [Fact]
+    public void Nenhum_texto_pede_conta_de_kill_por_round()
+    {
+        var textos = Candidatos.Para(Simulador.Historico(1, 200)).SelectMany(c =>
+            (string?[])[c.Nome, c.Fraco?.Invoke(AlgunsFatos).Frase, c.Forte?.Invoke(AlgunsFatos).Frase]).OfType<string>().ToArray();
+        Relatorio[] relatorios = [Frio, Relatorios.ComCertezaMedia, Relatorios.De(1, 200, new Perfil { HabilidadesAMenos = 0.5 })];
+
+        Assert.All(textos, t => Assert.DoesNotContain("por round", t));
+        Assert.All(relatorios, r => Assert.DoesNotMatch(@"\d,\d\d [^.""]*por round|por round[^.""]*\d,\d\d", RelatorioEmJson.Escrever(r)));
+    }
+
+    [Fact]
     public void Conselho_de_duelo_nao_culpa_a_mira()
     {
         // Quem perde de perto pode ter HS% acima do elo: o relatório não pode dizer as duas coisas
@@ -692,7 +766,7 @@ public class ConselheiroTestes
 
     private static Relatorio Relatar(Historico historico) => Conselheiro.Relatar(historico, TimeZoneInfo.Utc);
 
-    private static readonly Fatos AlgunsFatos = new("1", "2", "1", 20, 0.2, true, false, "");
+    private static readonly Fatos AlgunsFatos = new("1", "2", "1", 1, 5, 20, 0.2, true, false, "");
 
     private static Conserto ConsertoDe(string id) =>
         Candidatos.Para(PorDia(20, _ => 100)).Single(c => c.Id == id).Fraco!(AlgunsFatos);

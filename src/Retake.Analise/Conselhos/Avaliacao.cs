@@ -81,6 +81,8 @@ internal sealed record Avaliacao
         Unidade.Escrever(Valor),
         Unidade.Escrever(Referencia),
         Unidade == UnidadeNaTela.Saldo ? Escala.Rounds(Valor - Referencia) : Unidade.Escrever(Math.Abs(Valor - Referencia)),
+        Math.Abs(Unidade.Arredondar(Valor) - Unidade.Arredondar(Referencia)),
+        Unidade == UnidadeNaTela.PorPartida ? Fator : 0,
         Partidas,
         (double)Partidas / PartidasDoHistorico,
         Regua == Regua.MesmoElo,

@@ -79,6 +79,8 @@ internal sealed record Candidato
 /// <param name="Valor">O do jogador.</param>
 /// <param name="Referencia">O de quem serve de régua.</param>
 /// <param name="Distancia">A diferença entre os dois, sem sinal.</param>
+/// <param name="Tamanho">A distância entre os dois números como estão escritos, para quem conferir a conta.</param>
+/// <param name="CasosPorPartida">Quantas vezes a situação aparece em uma partida dele. Só no que sai por partida; no resto, zero.</param>
 /// <param name="Partidas">Em quantas partidas a situação apareceu.</param>
 /// <param name="ParteDasPartidas">Que parte do histórico são essas partidas, de 0 a 1.</param>
 /// <param name="MesmoElo">Se a régua foi mesmo a do elo, e não os outros nove.</param>
@@ -88,6 +90,8 @@ internal sealed record Fatos(
     string Valor,
     string Referencia,
     string Distancia,
+    double Tamanho,
+    double CasosPorPartida,
     int Partidas,
     double ParteDasPartidas,
     bool MesmoElo,

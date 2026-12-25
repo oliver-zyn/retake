@@ -1,0 +1,74 @@
+.pares {
+  display: grid;
+  gap: var(--e-4);
+}
+
+.par {
+  padding-left: var(--e-3);
+  border-left: 4px solid transparent;
+}
+
+/* A borda marca o par do conselho também para quem não separa as cores. */
+.doPonto {
+  border-left-color: var(--cor-destaque);
+}
+
+.nome,
+.linha,
+.conta {
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+  line-height: 1.25;
+}
+
+.nome b {
+  color: var(--cor-texto);
+  font-size: var(--t-texto);
+  font-weight: 600;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) 4rem;
+  gap: var(--e-2);
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.linha b {
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.trilho i {
+  display: block;
+  height: 16px;
+}
+
+.voce {
+  background: var(--cor-barra-voce, var(--cor-voce));
+}
+
+.outros {
+  border: var(--borda-da-barra, 0);
+  background: var(--cor-outros);
+}
+
+.voce.destaque {
+  background: var(--cor-destaque);
+}
+
+[data-usando] .par:not(.ativa) .trilho {
+  opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+  .trilho i {
+    forced-color-adjust: none;
+  }
+}
