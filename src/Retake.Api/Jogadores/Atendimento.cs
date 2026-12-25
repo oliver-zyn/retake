@@ -55,8 +55,7 @@ internal sealed class Atendimento(
             if (buscador.SemConta.Tem(nick))
                 return new Painel(new NaoEncontrado());
 
-            var busca = EntrarNaFila(nick, ip);
-            if (!busca.Autorizar(navegador, relogio.GetUtcNow()))
+            if (EntrarNaFila(nick, ip) is not { } busca || !busca.Autorizar(navegador, relogio.GetUtcNow()))
                 continue;
 
             await Task.WhenAny(busca.Respondida.Task, Task.Delay(EsperaPelaConta, relogio, cancelar));
@@ -126,13 +125,18 @@ internal sealed class Atendimento(
         return !registro.Todos.Any(j => j.Ficha.AutorizadaPor(navegador));
     }
 
-    private Busca EntrarNaFila(Nick nick, IPAddress ip)
+    /// <returns>Nula quando a fonte acabou de dizer de quem é o nick: não há mais o que esperar na fila.</returns>
+    private Busca? EntrarNaFila(Nick nick, IPAddress ip)
     {
         // Dois pedidos seguidos do mesmo nick entram na mesma busca
         lock (_entrada)
         {
             if (fila.De(nick) is { } jaPedida)
                 return jaPedida;
+
+            // A busca que havia pode ter achado a conta, ou não, depois que este pedido olhou
+            if (registro.Achar(nick, out _) || buscador.SemConta.Tem(nick))
+                return null;
 
             if (disco.Usado + configuracao.Limites.EspacoPorJogador * (fila.QuantosNovos() + 1) > configuracao.Limites.TetoDeDisco)
                 throw RecusaException.SemEspaco();
@@ -217,7 +221,7 @@ internal sealed class Atendimento(
             return new Buscando(new Progresso(
                 baixadas,
                 configuracao.Limites.Partidas,
-                busca is null ? 0 : SegundosPorPartida(busca, baixadas),
+                busca is null ? null : SegundosPorPartida(busca, baixadas),
                 analisado?.Relatorio));
         }
 

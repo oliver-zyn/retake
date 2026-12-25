@@ -109,15 +109,12 @@ internal sealed partial class Buscador(
 
         busca.Decidir(autorizacoes =>
         {
-            var jogador = conta is null ? null : registro.Registrar(conta, busca.Nick, autorizacoes);
-
-            // A mesma conta, escrita de outro jeito, pode já estar na fila
-            if (jogador is not null && fila.De(jogador) is null)
-                return jogador;
-
-            // Antes de avisar quem espera: a pergunta seguinte ainda a acharia na fila e ouviria "buscando"
-            fila.Tirar(busca);
-            return null;
+            // A mesma conta, escrita de outro jeito, pode já estar na fila. Se esta sai, é antes de avisar quem espera: a
+            // pergunta seguinte ainda a acharia na fila e ouviria "buscando"
+            if (conta is null)
+                fila.Tirar(busca);
+            else
+                fila.Assumir(busca, registro.Registrar(conta, busca.Nick, autorizacoes));
         });
         return busca.Jogador is null;
     }

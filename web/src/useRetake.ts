@@ -169,7 +169,7 @@ export function useRetake(fonte: Fonte): Retake {
 function esperaAteConsultar(painel: Painel | null, falhou: boolean): number | null {
   const consulta = painel?.consulta;
   if (consulta?.situacao === 'buscando') {
-    return Math.min(ESPERA_MAXIMA, Math.max(ESPERA_MINIMA, consulta.progresso.segundosPorPartida * 1000));
+    return Math.min(ESPERA_MAXIMA, Math.max(ESPERA_MINIMA, (consulta.progresso.segundosPorPartida ?? 0) * 1000));
   }
   const atualizacao = consulta && 'atualizacao' in consulta ? consulta.atualizacao : null;
   if (consulta?.situacao === 'foraDoAr' || atualizacao?.foraDesde || (falhou && !painel))

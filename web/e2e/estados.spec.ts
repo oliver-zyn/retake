@@ -280,6 +280,14 @@ for (const [tela, ponto] of [
   });
 }
 
+for (const tela of ['carregando-inicio', 'carregando', 'carregando-100'] as const) {
+  test(`${tela}: em 360 px, diz que dá para fechar a página sem rolar`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await abrir(page, TELAS[tela]);
+    await expect(page.getByText(/Pode fechar a página/)).toBeInViewport({ ratio: 1 });
+  });
+}
+
 for (const [endereco, sinal] of [
   [TELAS.ponto, 'fraco'],
   [TELAS['ponto-agente'], 'fraco'],

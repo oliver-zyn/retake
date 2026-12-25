@@ -20,7 +20,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         if (relatorio.Consertar.Count == 0)
         {
             saida.WriteLine();
-            Paragrafo(relatorio.Resumo, "");
+            Paragrafo(QuantasFaltam(relatorio.FaltamParaConselhos) + relatorio.Resumo, "");
         }
 
         if (relatorio.Fase == Fase.Completo)
@@ -43,6 +43,11 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             .. relatorio.Explicacoes.Where(e => corte is null || relatorio.Numeros.All(n => n.Id != e.Id)),
         ]);
     }
+
+    private static string QuantasFaltam(int faltam) => faltam == 0
+        ? ""
+        : $"{(faltam == 1 ? "Falta 1 partida" : $"Faltam {faltam} partidas")} para os conselhos: com menos de "
+            + $"{Conselheiro.MinimoParaConselhos}, acaso e defeito se confundem. ";
 
     private void Amostra(AmostraDoRelatorio a)
     {

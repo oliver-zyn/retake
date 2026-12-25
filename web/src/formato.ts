@@ -88,7 +88,8 @@ export function elos({ eloMenor, eloMaior }: Pick<Relatorio['amostra'], 'eloMeno
     : `${eloMenor} a ${eloMaior}`;
 }
 
+/** Para cima, e nunca menos de 1 min: a estimativa é por alto, e esperar mais que o prometido é pior. */
 export function duracao(segundos: number): string {
-  const minutos = Math.round(segundos / 60);
-  return minutos < 1 ? 'menos de 1\u00a0min' : `uns ${minutos}\u00a0min`;
+  const minutos = Math.max(1, Math.ceil(segundos / 60));
+  return minutos === 1 ? 'cerca de 1\u00a0min' : `uns ${minutos}\u00a0min`;
 }

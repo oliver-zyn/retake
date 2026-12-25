@@ -12,6 +12,12 @@ internal sealed class Ritmo(int consultasPorMinuto, TimeProvider relogio)
 
     private const double PesoDaUltima = 0.3;
 
+    /// <summary>
+    /// Quanto uma página gasta, por alto, quando a API ainda não tem as partidas do jogador: com isto, 200 levam uns 4 minutos.
+    /// As que ela já tem saem quase de graça, mas o gasto das últimas não diz o da próxima.
+    /// </summary>
+    private const double CustoDeQuemENovo = 5;
+
     private static readonly TimeSpan Janela = TimeSpan.FromMinutes(1);
 
     /// <summary>O relógio da API e o daqui não batem no milissegundo.</summary>
@@ -87,7 +93,10 @@ internal sealed class Ritmo(int consultasPorMinuto, TimeProvider relogio)
         }
     }
 
-    /// <summary>Faz de conta que as consultas saem agora, uma atrás da outra, com o gasto e a demora das últimas.</summary>
+    /// <summary>
+    /// Faz de conta que as consultas saem agora, uma atrás da outra, com a demora das últimas e o gasto delas ou o de quem é
+    /// novo, o que for maior: quem espera não pode ouvir menos do que vai levar.
+    /// </summary>
     public TimeSpan Estimar(int consultas)
     {
         lock (_trava)
@@ -95,6 +104,7 @@ internal sealed class Ritmo(int consultasPorMinuto, TimeProvider relogio)
             var agora = relogio.GetUtcNow();
             var sobra = agora < _zeraEm ? _sobra : consultasPorMinuto;
             var ateZerar = agora < _zeraEm ? (_zeraEm - agora).TotalSeconds : Janela.TotalSeconds;
+            var custo = Math.Max(_custo, CustoDeQuemENovo);
             double total = 0, naJanela = 0;
             for (var i = 0; i < consultas; i++)
             {
@@ -106,7 +116,7 @@ internal sealed class Ritmo(int consultasPorMinuto, TimeProvider relogio)
 
                 total += _segundosPorConsulta;
                 naJanela += _segundosPorConsulta;
-                sobra -= _custo;
+                sobra -= custo;
             }
 
             return TimeSpan.FromSeconds(total);

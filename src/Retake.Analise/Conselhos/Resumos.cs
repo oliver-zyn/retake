@@ -19,6 +19,10 @@ internal static class Resumos
             elos.Maior);
     }
 
+    /// <summary>
+    /// O que consertar e o que manter. Sem partidas para os conselhos, só a segunda frase: quantas faltam está em
+    /// <see cref="Relatorio.FaltamParaConselhos"/>, e quem mostra o relatório é que diz.
+    /// </summary>
     /// <param name="consertar">Os pontos escolhidos, em ordem.</param>
     /// <param name="manter">Os pontos escolhidos, em ordem.</param>
     /// <param name="todas">
@@ -33,17 +37,15 @@ internal static class Resumos
         var fracos = achados.Where(a => !a.Forte).Union(consertar).ToArray();
         var fortes = achados.Where(a => a.Forte && !a.SoContraSiMesmo).ToArray();
 
-        var primeira = (faltam, consertar) switch
+        var primeira = consertar switch
         {
-            ( > 0, _) => $"{(faltam == 1 ? "Falta 1 partida" : $"Faltam {faltam} partidas")} para os conselhos: com menos de "
-                + $"{Conselheiro.MinimoParaConselhos}, acaso e defeito se confundem.",
-            (_, []) => $"Nada a consertar: testamos {testados} pontos e nenhum defeito se separou do acaso.",
-            (_, [{ Certeza: Certeza.Baixa } deOlho, ..]) =>
+            [] => $"Nada a consertar: testamos {testados} pontos e nenhum defeito se separou do acaso.",
+            [{ Certeza: Certeza.Baixa } deOlho, ..] =>
                 $"Nada a consertar com certeza, mas fique de olho: {NoConserto(deOlho)}.",
-            (_, [var primeiro, ..]) when TemOMaiorCusto(primeiro, fracos) =>
+            [var primeiro, ..] when TemOMaiorCusto(primeiro, fracos) =>
                 $"O que mais custa rounds a você é {NoConserto(primeiro)}: {Escala.Rounds(primeiro.Custo)} a cada 10 partidas.",
 
-            (_, [var primeiro, ..]) => $"O primeiro ponto a consertar é {NoConserto(primeiro)}: custa {Escala.Rounds(primeiro.Custo)} a cada "
+            [var primeiro, ..] => $"O primeiro ponto a consertar é {NoConserto(primeiro)}: custa {Escala.Rounds(primeiro.Custo)} a cada "
                 + $"10 partidas{(EMaisCertoQueOsMaisCaros(primeiro, fracos) ? " e é mais certo que os que custam mais" : "")}.",
         };
 
@@ -58,7 +60,7 @@ internal static class Resumos
             _ => "Nenhum ponto forte se separou do acaso ainda.",
         };
 
-        return primeira + " " + segunda;
+        return faltam > 0 ? segunda : primeira + " " + segunda;
     }
 
     /// <summary>Só as armas com margem de erro, da mais usada para a menos.</summary>

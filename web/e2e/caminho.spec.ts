@@ -137,6 +137,8 @@ for (const { nick, diz } of [
     await analisar(page, nick);
     await expect(titulo(page)).toHaveText('Ainda não dá para dar conselho');
     await expect(page.getByText(diz)).toBeVisible();
+    // Quantas faltam se diz uma vez só.
+    await expect(page.getByText(/para os conselhos/)).toHaveCount(0);
     await buscarNovas(page);
     await expect(page.getByText(/^Busca feita/)).toBeVisible();
   });

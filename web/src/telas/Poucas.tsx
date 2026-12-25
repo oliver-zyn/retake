@@ -32,7 +32,7 @@ export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
               ? `Este relatório tem só ${partidas(jogadas)}, porque a busca não terminou. Conselho pede perto de ${PARA_CONSELHO}.`
               : `Você tem ${jogadas} ranked no histórico, e conselho pede perto de ${PARA_CONSELHO}. Com ${jogadas}, uma semana ruim parece defeito. Jogue mais ${faltam} e volte aqui; ${jogadas === 1 ? 'esta fica guardada' : 'estas ficam guardadas'}.`}
         </p>
-        {/* O resumo do servidor conta quantas faltam, e num relatório provisório ninguém sabe. */}
+        {/* O relatório salvo por uma versão antiga ainda conta no resumo quantas faltam, e no provisório ninguém sabe. */}
         {atualizacao && (
           <p className="apoio respiro">
             {relatorio?.resumo ?? `Com ${PARA_NUMEROS} partidas aparecem os primeiros números.`}
