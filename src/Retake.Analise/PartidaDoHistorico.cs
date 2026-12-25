@@ -6,8 +6,14 @@ public sealed class PartidaDoHistorico
     private readonly Dictionary<JogadorId, Time> _times;
     private readonly Dictionary<JogadorId, int> _roundsJogados;
     private readonly IReadOnlyDictionary<TimeSpan, int> _posicoes;
+    private readonly bool[] _desconhecidos;
 
-    internal PartidaDoHistorico(Partida partida, JogadorId jogador, IReadOnlyDictionary<TimeSpan, int> posicoes)
+    /// <param name="partida">Os dados dela.</param>
+    /// <param name="jogador">O jogador analisado.</param>
+    /// <param name="posicoes">A posição na sessão com cada pausa.</param>
+    /// <param name="jogamJunto">Quem ele encontra em partidas demais para ser um desconhecido.</param>
+    internal PartidaDoHistorico(
+        Partida partida, JogadorId jogador, IReadOnlyDictionary<TimeSpan, int> posicoes, IReadOnlySet<JogadorId> jogamJunto)
     {
         _times = partida.Jogadores.ToDictionary(j => j.Id, j => j.Time);
         _roundsJogados = partida.Rounds
@@ -23,6 +29,7 @@ public sealed class PartidaDoHistorico
         Venceu = partida.Vencedor == _times[jogador];
         Empatou = partida.Vencedor is null;
         _posicoes = posicoes;
+        _desconhecidos = [.. partida.Jogadores.Select(j => j.Id != jogador && !jogamJunto.Contains(j.Id))];
     }
 
     public DateTimeOffset Inicio => Dados.Inicio;
@@ -54,6 +61,15 @@ public sealed class PartidaDoHistorico
     internal int Lugar { get; }
 
     internal IReadOnlyDictionary<JogadorId, Time> Times => _times;
+
+    /// <summary>
+    /// Falso para o jogador analisado e para quem joga sempre com ele: a régua do elo e a do agente dizem como os outros
+    /// jogam, e o amigo de sempre pesaria nelas em todas as partidas.
+    /// </summary>
+    internal bool EDesconhecido(int lugar) => _desconhecidos[lugar];
+
+    internal bool EDesconhecidoDoMesmoElo(int lugar) =>
+        _desconhecidos[lugar] && Elo is not null && Dados.Jogadores[lugar].Elo == Elo;
 
     internal Time? TimeDe(JogadorId jogador) => _times.TryGetValue(jogador, out var time) ? time : null;
 

@@ -12,6 +12,12 @@ public sealed class Historico
     internal static readonly TimeSpan[] OutrasPausas =
         [TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(120), TimeSpan.FromMinutes(240)];
 
+    /// <summary>Quem está nesta parte das partidas dele joga junto: não é um desconhecido que caiu ali.</summary>
+    private const double ParteDeQuemJogaJunto = 0.05;
+
+    /// <summary>Em um histórico curto, encontrar alguém de novo ainda é coincidência.</summary>
+    private const int MinimoDeQuemJogaJunto = 3;
+
     private static readonly Metrica[] Medidas = [.. Metricas.Todas, .. Metricas.Auxiliares];
 
     private static readonly Dictionary<Metrica, int> IndiceDaMedida =
@@ -61,19 +67,22 @@ public sealed class Historico
     /// <summary>Partida repetida ou sem o jogador é ignorada. A de outro modo de jogo só conta para a sessão.</summary>
     public static Historico Criar(IEnumerable<Partida> partidas, JogadorId jogador)
     {
-        var doJogador = partidas
-            .Where(p => p.Jogadores.Any(j => j.Id == jogador))
-            .DistinctBy(p => p.Id)
-            .OrderBy(p => p.Inicio)
-            .ThenBy(p => p.Id, StringComparer.Ordinal);
+        Partida[] doJogador =
+        [
+            .. partidas
+                .Where(p => p.Jogadores.Any(j => j.Id == jogador))
+                .DistinctBy(p => p.Id)
+                .OrderBy(p => p.Inicio)
+                .ThenBy(p => p.Id, StringComparer.Ordinal),
+        ];
 
         // Quem jogou outro modo não estava parado: a sessão é contada antes de ficar só com as ranked
         return new Historico([.. ComPosicaoNaSessao(doJogador, jogador).Where(p => p.Dados.Ranked)], jogador);
     }
 
     /// <summary>
-    /// Só as últimas partidas, sem reler nem somar nada. A posição na sessão e a tabela de chances continuam as do histórico
-    /// inteiro: a terceira partida do dia não vira a primeira por ser a mais velha que sobrou.
+    /// Só as últimas partidas, sem reler nem somar nada. A posição na sessão, quem joga junto e a tabela de chances continuam
+    /// os do histórico inteiro: a terceira partida do dia não vira a primeira por ser a mais velha que sobrou.
     /// </summary>
     internal Historico Ultimas(int quantas) => new(this, quantas);
 
@@ -100,8 +109,15 @@ public sealed class Historico
         ? _series.GetValueOrDefault(recorte)?[IndiceDaMedida[metrica]]
         : _inteiro.SerieDe(metrica, recorte)?.Ultimas(_partidas.Length);
 
-    private static IEnumerable<PartidaDoHistorico> ComPosicaoNaSessao(IEnumerable<Partida> emOrdem, JogadorId jogador)
+    private static HashSet<JogadorId> QuemJogaJunto(IReadOnlyCollection<Partida> ranked)
     {
+        var minimo = Math.Max(MinimoDeQuemJogaJunto, ParteDeQuemJogaJunto * ranked.Count);
+        return [.. ranked.SelectMany(p => p.Jogadores).CountBy(j => j.Id).Where(j => j.Value >= minimo).Select(j => j.Key)];
+    }
+
+    private static IEnumerable<PartidaDoHistorico> ComPosicaoNaSessao(IReadOnlyCollection<Partida> emOrdem, JogadorId jogador)
+    {
+        var jogamJunto = QuemJogaJunto([.. emOrdem.Where(p => p.Ranked)]);
         TimeSpan[] pausas = [PausaEntreSessoes, .. OutrasPausas];
         var posicoes = pausas.ToDictionary(p => p, _ => 0);
         DateTimeOffset? fimDaAnterior = null;
@@ -110,7 +126,7 @@ public sealed class Historico
             var parado = partida.Inicio - fimDaAnterior;
             posicoes = posicoes.ToDictionary(p => p.Key, p => parado < p.Key ? p.Value + 1 : 1);
             fimDaAnterior = partida.Inicio + partida.Duracao;
-            yield return new PartidaDoHistorico(partida, jogador, posicoes);
+            yield return new PartidaDoHistorico(partida, jogador, posicoes, jogamJunto);
         }
     }
 
@@ -167,7 +183,7 @@ public sealed class Historico
     private void Somar(int indice, int lugar, Participacao participacao)
     {
         var jogador = participacao.Jogador;
-        var mesmoElo = jogador.Elo is not null && jogador.Elo == _partidas[indice].Elo;
+        var mesmoElo = _partidas[indice].EDesconhecidoDoMesmoElo(lugar);
         var razoes = Array.ConvertAll(Medidas, m => m.Medir(participacao));
         foreach (var recorte in Recorte.De(participacao))
         {

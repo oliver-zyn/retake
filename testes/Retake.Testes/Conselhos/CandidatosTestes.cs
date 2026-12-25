@@ -156,7 +156,7 @@ public class CandidatosTestes
             h.Partidas.Select(p => p.Dados with
             {
                 Rounds = [p.Dados.Rounds[1]],
-                Jogadores = [.. p.Dados.Jogadores.Select(j => j.Id.Valor is "b1" or "b2" ? j : j with { Agente = null })],
+                Jogadores = [.. p.Dados.Jogadores.Select(j => j.Agente is "Sage" or "Jett" ? j : j with { Agente = null })],
             }),
             new JogadorId("eu"));
     }

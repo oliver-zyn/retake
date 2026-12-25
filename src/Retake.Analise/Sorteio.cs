@@ -13,7 +13,7 @@ internal sealed class Sorteio
     private const int Semente = 7;
 
     /// <summary>Com menos que isto, sortear repete quase sempre as mesmas partidas e a margem sai estreita demais.</summary>
-    private const int MinimoDePartidas = 5;
+    public const int MinimoDePartidas = 5;
 
     private readonly int[] _todas;
     private readonly int[][] _sorteadas;
