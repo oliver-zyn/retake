@@ -52,6 +52,7 @@ internal static partial class Aplicacao
         servicos.AddSingleton(_ => new Fila(configuracao.Limites.TamanhoDaFila));
         servicos.AddSingleton<IFonteDePartidas>(s => CriarFonte(configuracao, s.GetRequiredService<TimeProvider>()));
         servicos.AddSingleton<Registro>();
+        servicos.AddSingleton<Espaco>();
         servicos.AddSingleton<Atendimento>();
         servicos.AddSingleton<Analista>().AddHostedService(s => s.GetRequiredService<Analista>());
         servicos.AddSingleton<Buscador>().AddHostedService(s => s.GetRequiredService<Buscador>());

@@ -71,14 +71,13 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
                     foreach (var sobra in jogador.Ficha.Apelidos)
                         _porApelido.Remove(sobra);
 
-                    jogador.Mudar(f => f with
+                    jogador.Mudar(f => f.Visitada(agora) with
                     {
                         Nick = conta.Nick.PorExtenso,
                         Regiao = conta.Regiao,
                         Plataforma = conta.Plataforma,
                         Apelidos = [.. apelidos.Distinct().Take(MaximoDeApelidos)],
                         ConferidaEm = agora,
-                        VisitadoEm = agora,
                         Autorizacoes = Juntar(f.Autorizacoes, autorizacoes),
                     });
                 }
@@ -95,6 +94,7 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
                     Apelidos = [.. ((string[])[escrito.Chave, conta.Nick.Chave]).Distinct()],
                     ConferidaEm = agora,
                     VisitadoEm = agora,
+                    SoUmaVisita = true,
                     Autorizacoes = Juntar([], autorizacoes),
                     Busca = new Andamento { EmCurso = true },
                 };
@@ -121,12 +121,20 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     /// Depois disto ninguém mais o acha, e nada mais é gravado na pasta dele. Se um arquivo não sai, ele continua aqui, para
     /// dar para apagar de novo.
     /// </summary>
-    public void Apagar(Acompanhado jogador)
+    /// <param name="jogador">Quem apagar.</param>
+    /// <param name="seAinda">Perguntado com a trava dele: quem voltou enquanto se decidia não sai.</param>
+    /// <returns>Falso quando não era mais para apagar.</returns>
+    public bool Apagar(Acompanhado jogador, Func<Acompanhado, bool>? seAinda = null)
     {
         lock (_trava)
         {
             lock (jogador.Trava)
+            {
+                if (seAinda?.Invoke(jogador) == false)
+                    return false;
+
                 jogador.Apagar();
+            }
 
             _porId.Remove(jogador.Id);
             foreach (var apelido in _porApelido.Where(a => a.Value == jogador).Select(a => a.Key).ToArray())
@@ -135,6 +143,7 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
 
         // Fora das travas: quem estava esperando continua na hora, e vai querer uma delas
         jogador.Fim.Cancel();
+        return true;
     }
 
     /// <summary>

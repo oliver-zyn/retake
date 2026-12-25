@@ -52,6 +52,12 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
         }
     }
 
+    public bool AutorizadaPor(string navegador)
+    {
+        lock (_autorizacoes)
+            return _autorizacoes.ContainsKey(navegador);
+    }
+
     /// <summary>Um navegador quer saber da busca.</summary>
     /// <returns>Falso quando não foi ele que a pediu.</returns>
     public bool Consultar(string navegador, DateTimeOffset agora)
