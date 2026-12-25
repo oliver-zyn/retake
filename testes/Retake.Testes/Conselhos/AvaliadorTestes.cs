@@ -1,5 +1,6 @@
 using Retake.Analise;
 using Retake.Analise.Conselhos;
+using Retake.Testes.Analise;
 using static Retake.Testes.Conselhos.Sinteticas;
 
 namespace Retake.Testes.Conselhos;
@@ -288,6 +289,55 @@ public class AvaliadorTestes
         Assert.Equal(Desfecho.Derrubou, sage.Tentativa("É por cair na primeira").Desfecho);
     }
 
+    [Fact]
+    public void Agente_cai_quando_a_explicacao_e_a_fase()
+    {
+        // Nas fases ruins ele joga mais de Sage; dentro de cada fase, a Sage rende o mesmo que a Jett
+        var historico = PorDia(120, i => FaseRuim(i) ? 80 : 110, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var sage = Avaliar(historico, NaSage);
+
+        Assert.True(sage.Margem.SeparaDoAcaso);
+        Assert.Null(sage.Certeza);
+        Assert.Equal(Desfecho.Derrubou, sage.Tentativa("É só uma fase").Desfecho);
+
+        static bool DeSage(int i) => FaseRuim(i) ? i % 3 != 0 : i % 3 == 0;
+    }
+
+    [Fact]
+    public void Agente_ruim_resiste_a_fase_quando_e_pior_que_os_outros_da_mesma_epoca()
+    {
+        // A mesma divisão de agentes, sem fase ruim: é a Sage que rende menos
+        var historico = PorDia(120, i => DeSage(i) ? 80 : 110, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var sage = Avaliar(historico, NaSage);
+
+        Assert.Equal(Certeza.Alta, sage.Certeza);
+        Assert.Equal(Desfecho.Resistiu, sage.Tentativa("É só uma fase").Desfecho);
+        Assert.Matches(@"sobra uma diferença de -(2[89]|3[012])\.$", sage.Tentativa("É só uma fase").Resultado);
+
+        static bool DeSage(int i) => FaseRuim(i) ? i % 3 != 0 : i % 3 == 0;
+    }
+
+    [Theory]
+    [InlineData(80, 110, "ruim")]
+    [InlineData(120, 90, "boa")]
+    public void Sem_outros_agentes_na_mesma_epoca_e_so_para_ficar_de_olho(int comSage, int comJett, string fase)
+    {
+        // Meses inteiros com um agente só: pode ser o agente, pode ser o mês
+        var historico = PorDia(120, i => DeSage(i) ? comSage : comJett, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var sage = Avaliar(historico, NaSage);
+        var tentativa = sage.Tentativa("É só uma fase");
+
+        Assert.Equal(Certeza.Baixa, sage.Certeza);
+        Assert.Equal(Desfecho.QuaseCaiu, tentativa.Desfecho);
+        Assert.Equal("Não dá para saber: quase não há partidas com outros agentes na mesma época.", tentativa.Resultado);
+        Assert.EndsWith($"pode ter sido só uma fase {fase}", tentativa.Falta);
+
+        static bool DeSage(int i) => i / 30 % 2 == 0;
+    }
+
     [Theory]
     [InlineData(0, Certeza.Alta, nameof(Desfecho.Resistiu), "a menos")] // só toma FD
     [InlineData(6, null, nameof(Desfecho.Derrubou), "a mais")] // toma mais FD, mas faz ainda mais FB
@@ -437,6 +487,20 @@ public class AvaliadorTestes
         Assert.InRange(avaliacao.Diferenca, -22, -18);
         Assert.Equal(-avaliacao.Diferenca * 0.01 * 21 * 10, avaliacao.Custo, 9);
     }
+
+    /// <summary>Fases de 20 partidas, uma ruim e uma boa.</summary>
+    private static bool FaseRuim(int i) => i / 20 % 2 == 0;
+
+    /// <summary>Do outro lado sempre há uma Sage, para haver com quem comparar.</summary>
+    private static PartidaFabricada DeSageOuJett(PartidaFabricada partida, bool deSage) =>
+        partida.Agente("eu", deSage ? "Sage" : "Jett").Agente("b1", "Sage");
+
+    private static readonly Candidato NaSage = Adr with
+    {
+        Recorte = Recorte.ComAgente("Sage"),
+        Regua = Regua.SiMesmo,
+        OutrasTentativas = [Tentativas.ForaDaFase],
+    };
 
     /// <summary>Duas partidas coladas por dia, sempre no mesmo horário.</summary>
     private static Historico EmDuplas(

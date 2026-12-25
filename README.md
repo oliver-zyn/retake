@@ -117,9 +117,11 @@ em 100. A partida cujos rounds não batem com o placar fica de fora, com aviso.
 2. **Margem.** Se a margem de 95% da diferença passa pelo zero, não há o que dizer.
 3. **Tentativas de derrubar.** A diferença repete na metade antiga e na nova? Sobra contra quem joga com os mesmos
    agentes? Aparece embaralhando as partidas, descontado o número de candidatos testados? A da sessão enfrenta também
-   outras pausas e a mesma faixa de horário. O que cai não aparece no relatório.
+   outras pausas e a mesma faixa de horário. A do agente enfrenta também a fase: ele é comparado com os outros agentes nas
+   mesmas dez partidas seguidas. O que cai não aparece no relatório.
 4. **Certeza.** Alta só para o que resistiu a tudo. Média quando alguma tentativa não fechou, com chance de sorte de até
-   10%. Acima disso, sobra no máximo um "fique de olho".
+   10%. Acima disso, sobra no máximo um "fique de olho". O mesmo vale para o agente que quase nunca divide a época com
+   outros: não dá para saber se é ele ou a fase.
 5. **Ordem.** Rounds perdidos a cada dez partidas, pesados pela certeza. Pontos que contam a mesma história viram um só, o
    da causa provável; se ela explica menos da metade do custo, vale o que custa mais. Também viram um os dois lados do
    mesmo achado: quem só joga com dois agentes não ouve "escolha um" e "largue o outro".

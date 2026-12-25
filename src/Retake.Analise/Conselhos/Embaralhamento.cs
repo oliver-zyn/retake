@@ -66,19 +66,88 @@ internal sealed class Embaralhamento(Historico historico)
         for (var v = 0; v < vezes; v++)
         {
             foreach (var partidas in grupos)
-            {
-                for (var i = partidas.Length - 1; i > 0; i--)
-                {
-                    var (a, b) = (partidas[i], partidas[acaso.Next(i + 1)]);
-                    (embaralhado[a], embaralhado[b]) = (embaralhado[b], embaralhado[a]);
-                }
-            }
+                Trocar(partidas, embaralhado, acaso);
 
             sorteadas[v] = Diferenca(porPartida, embaralhado);
         }
 
         var explicadaPeloGrupo = sorteadas.Average();
         return (ChanceDe(observada, explicadaPeloGrupo, sorteadas), observada - explicadaPeloGrupo);
+    }
+
+    /// <summary>
+    /// Compara o recorte só com partidas da mesma época, e nela sorteia quais são do recorte. A época que começa toda de um
+    /// lado e termina toda do outro não serve: ali a troca do recorte e a mudança de fase são a mesma coisa.
+    /// </summary>
+    /// <param name="porPartida">O que o jogador fez além dos outros nove em cada partida, em ordem de data.</param>
+    /// <param name="doRecorte">Quais partidas são do recorte.</param>
+    /// <param name="partidasPorEpoca">Quantas partidas seguidas fazem uma época.</param>
+    /// <param name="vezes">Quantas vezes embaralhar.</param>
+    /// <returns>
+    /// A diferença dentro das épocas, a chance de ela ser acaso e o tamanho que o acaso alcança sozinho em 95% das vezes.
+    /// Nulo quando nenhuma época mistura os dois lados.
+    /// </returns>
+    public static (double Diferenca, double Chance, double Acaso)? DentroDasEpocas(
+        Razao[] porPartida, bool[] doRecorte, int partidasPorEpoca, int vezes)
+    {
+        int[][] epocas =
+        [
+            .. Enumerable.Range(0, porPartida.Length)
+                .Where(i => porPartida[i].Amostra > 0)
+                .Chunk(partidasPorEpoca)
+                .Where(epoca => epoca.Zip(epoca.Skip(1)).Count(par => doRecorte[par.First] != doRecorte[par.Second]) >= 2),
+        ];
+        if (epocas.Length == 0)
+            return null;
+
+        var observada = Diferenca(doRecorte);
+        var acaso = new Random(Semente);
+        var embaralhado = (bool[])doRecorte.Clone();
+        var sorteadas = new double[vezes];
+        for (var v = 0; v < vezes; v++)
+        {
+            foreach (var epoca in epocas)
+                Trocar(epoca, embaralhado, acaso);
+
+            sorteadas[v] = Diferenca(embaralhado);
+        }
+
+        var chance = ChanceDe(observada, 0, sorteadas);
+        var tamanhos = Array.ConvertAll(sorteadas, Math.Abs);
+        Array.Sort(tamanhos);
+        return (observada, chance, tamanhos[(int)(0.95 * vezes)]);
+
+        // Cada época pesa pelo que ela informa: uma partida contra nove diz menos que cinco contra cinco
+        double Diferenca(bool[] escolhidas)
+        {
+            double soma = 0, pesos = 0;
+            foreach (var epoca in epocas)
+            {
+                Razao dentro = Razao.SemAmostra, fora = Razao.SemAmostra;
+                foreach (var i in epoca)
+                {
+                    if (escolhidas[i])
+                        dentro += porPartida[i];
+                    else
+                        fora += porPartida[i];
+                }
+
+                var peso = dentro.Amostra * fora.Amostra / (dentro.Amostra + fora.Amostra);
+                soma += peso * (dentro.Valor - fora.Valor);
+                pesos += peso;
+            }
+
+            return soma / pesos;
+        }
+    }
+
+    private static void Trocar(int[] partidas, bool[] doRecorte, Random acaso)
+    {
+        for (var i = partidas.Length - 1; i > 0; i--)
+        {
+            var (a, b) = (partidas[i], partidas[acaso.Next(i + 1)]);
+            (doRecorte[a], doRecorte[b]) = (doRecorte[b], doRecorte[a]);
+        }
     }
 
     public static double Diferenca(Razao[] porPartida, bool[] doRecorte)

@@ -89,7 +89,11 @@ public sealed class Simulador
     public static Historico Historico(int semente, int partidas, Perfil? perfil = null) =>
         Retake.Analise.Historico.Criar(Partidas(semente, partidas, perfil), Eu);
 
-    public static IReadOnlyList<Partida> Partidas(int semente, int quantas, Perfil? perfil = null)
+    /// <param name="semente">A mesma dá sempre as mesmas partidas.</param>
+    /// <param name="quantas">Quantas partidas.</param>
+    /// <param name="perfil">O que há de errado, ou de bom, no jogador.</param>
+    /// <param name="prefixo">Vai no id das partidas e de quem joga nelas. Para juntar várias séries sem repetir ninguém.</param>
+    public static IReadOnlyList<Partida> Partidas(int semente, int quantas, Perfil? perfil = null, string prefixo = "")
     {
         var simulador = new Simulador(semente, perfil ?? new Perfil());
         var partidas = new List<Partida>();
@@ -103,7 +107,7 @@ public sealed class Simulador
             var naNoite = 1 + simulador._acaso.Next(6);
             for (var posicao = 1; posicao <= naNoite && partidas.Count < quantas; posicao++)
             {
-                partidas.Add(simulador.Jogar($"{partidas.Count:0000}", inicio, posicao));
+                partidas.Add(simulador.Jogar($"{prefixo}{partidas.Count:0000}", inicio, posicao));
                 inicio += partidas[^1].Duracao + TimeSpan.FromMinutes(3 + simulador._acaso.Next(12));
             }
         }

@@ -33,6 +33,9 @@ internal static class Tentativas
     private const int VezesContraASorte = 5000;
     private const int VezesPorGrupo = 2000;
 
+    /// <summary>Poucas, para a forma ser quase a mesma do começo ao fim, e bastantes para caberem dois agentes.</summary>
+    private const int PartidasPorEpoca = 10;
+
     /// <summary>Abaixo desta parte da diferença, o que sobrou já não é o mesmo achado.</summary>
     private const double ParteQueTemDeSobrar = 1 / 3.0;
 
@@ -158,6 +161,33 @@ internal static class Tentativas
         "na mesma altura da sessão",
         "parte da diferença pode ser da primeira da sessão",
         p => p.PosicaoNaSessao == 1);
+
+    /// <summary>
+    /// Quem joga um agente por fases pode ter pegado uma fase ruim, e não um agente ruim. Sem outros agentes na mesma época,
+    /// não há como separar as duas coisas.
+    /// </summary>
+    public static ResultadoDaTentativa ForaDaFase(Banca banca, Avaliacao avaliacao)
+    {
+        const string teste = "É só uma fase?";
+        var naEpoca = Embaralhamento.DentroDasEpocas(
+            Vantagens(banca, avaliacao), DoRecorte(banca, avaliacao), PartidasPorEpoca, VezesPorGrupo);
+
+        // Se o acaso sozinho alcança a diferença inteira, a comparação não diria nada
+        if (naEpoca is not { } n || n.Acaso > Math.Abs(avaliacao.Diferenca))
+        {
+            return new ResultadoDaTentativa(
+                teste,
+                "Não dá para saber: quase não há partidas com outros agentes na mesma época.",
+                Desfecho.QuaseCaiu,
+                $"quase não há partidas com outros agentes na mesma época, e pode ter sido só uma fase {(avaliacao.Forte ? "boa" : "ruim")}");
+        }
+
+        return new ResultadoDaTentativa(
+            teste,
+            $"Comparando só partidas da mesma época, de {PartidasPorEpoca} em {PartidasPorEpoca}, sobra uma diferença de {Escrever(avaliacao, n.Diferenca)}.",
+            Pesar(avaliacao, n.Diferenca, n.Chance < ChanceAceita),
+            "parte da diferença pode ser da fase");
+    }
 
     /// <summary>Quem abre mais rounds faz mais FB e toma mais FD. Só é defeito, ou virtude, se a conta toda pender.</summary>
     public static ResultadoDaTentativa AberturaInteira(Banca banca, Avaliacao avaliacao)

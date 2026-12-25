@@ -350,7 +350,7 @@ internal static class Candidatos
         RotuloDoValor = $"com {agente}",
         RotuloDoResto = "outros agentes",
         Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.ComAgente(agente)),
-        OutrasTentativas = [Tentativas.ForaDaPrimeira],
+        OutrasTentativas = [Tentativas.ForaDaPrimeira, Tentativas.ForaDaFase],
         Grafico = (banca, candidato) =>
             Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente), doMaiorParaOMenor: true)(banca, candidato),
         Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
