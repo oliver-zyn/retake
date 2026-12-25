@@ -1,4 +1,7 @@
+using System.Text.Json;
+using Retake.Analise;
 using Retake.Analise.Conselhos;
+using Retake.Api.Http;
 using Retake.Api.Jogadores;
 using Retake.Testes.Conselhos;
 
@@ -53,6 +56,29 @@ public class BuscaTestes
         Conferir(depois);
 
         static void Conferir(Resposta painel) => Assert.Empty(Contrato.Ler().Conferir("Painel", painel.Texto));
+    }
+
+    [Fact]
+    public async Task Com_a_busca_acabada_e_a_analise_por_fazer_nao_ha_tempo_a_prometer()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 5);
+        var navegador = servidor.Navegador();
+
+        // A análise pega esta trava para gravar, e o painel, para responder: quem a tem na mão vê o meio do caminho
+        await navegador.Analisar(Fulano);
+        var jogador = servidor.Servico<Registro>().Todos.Single();
+        await navegador.EsperarPronto(Fulano);
+        Painel painel;
+        lock (jogador.Trava)
+        {
+            var analisado = jogador.Pasta.LerRelatorio()!;
+            jogador.Pasta.Gravar(analisado with { ComTudo = false });
+            painel = servidor.Servico<Atendimento>().Consultar(Nick.Ler(Fulano)!, jogador.Ficha.Autorizacoes[0].Navegador);
+        }
+
+        Assert.Null(Assert.IsType<Buscando>(painel.Consulta).Progresso.SegundosPorPartida);
+        Assert.Empty(Contrato.Ler().Conferir("Painel", JsonSerializer.Serialize(painel, RelatorioEmJson.Opcoes)));
     }
 
     [Theory]

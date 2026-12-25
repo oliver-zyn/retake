@@ -85,6 +85,24 @@ public sealed class LimiteDeConsultasTestes : IAsyncLifetime
         Assert.InRange(estimado / levou, 0.6, 1.6);
     }
 
+    /// <summary>
+    /// Na HenrikDev de verdade, 200 partidas de quem ela ainda não tinha levaram de 3 min 11 s a 5 min, e as páginas de quem ela
+    /// já tinha saíram quase de graça.
+    /// </summary>
+    [Fact]
+    public async Task A_estimativa_de_uma_busca_inteira_nao_promete_menos_que_os_5_minutos_de_quem_e_novo()
+    {
+        Assert.InRange(_cliente.Estimar(20), TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(6));
+
+        _api.ComLimite = true;
+        _api.CriarOco("Fulano de Tal#BR1", 200);
+        var conta = (await _cliente.AcharConta(Nick, Parar))!;
+        for (var i = 0; i < 10; i++)
+            await _cliente.BaixarPagina(conta, i * 10, Parar);
+
+        Assert.InRange(_cliente.Estimar(20), TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(6));
+    }
+
     /// <summary>Em nenhum minuto, comece onde começar, há consultas demais.</summary>
     internal static void Conferir(IReadOnlyList<HenrikDeMentira.Consulta> consultas, int porMinuto)
     {

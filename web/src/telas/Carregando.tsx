@@ -19,7 +19,12 @@ interface Props {
 export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
   const { baixadas, limite, segundosPorPartida, parcial } = progresso;
   const semConselho = baixadas < PARA_CONSELHO;
-  const tempo = (n: number) => duracao(n * segundosPorPartida);
+  const tempo = (n: number) => (segundosPorPartida === null ? null : duracao(n * segundosPorPartida));
+  const ateTudo = tempo(limite - baixadas);
+  const ateConselho = tempo(PARA_CONSELHO - baixadas)?.replace('uns', 'cerca de');
+  const prazo = semConselho
+    ? ` Os conselhos aparecem a partir de ${PARA_CONSELHO} partidas${ateTudo ? `, em ${ateConselho}; as ${limite} levam ${ateTudo}` : ''}.`
+    : ateTudo && ` As ${limite} levam ${ateTudo}.`;
   const jaBaixadas =
     baixadas === 0
       ? `Estamos buscando as suas ranked mais recentes, até ${limite}.`
@@ -42,11 +47,9 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
           <div>
             <Titulo menor>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</Titulo>
             <p className="lead respiro">
-              {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada:</strong> a busca continua com a página
-              fechada, e o relatório fica salvo.{' '}
-              {semConselho
-                ? `Os conselhos aparecem a partir de ${PARA_CONSELHO} partidas, em ${tempo(PARA_CONSELHO - baixadas).replace('uns', 'cerca de')}; as ${limite} levam ${tempo(limite - baixadas)}.`
-                : `As ${limite} levam ${tempo(limite - baixadas)}.`}
+              {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada. Pode fechar a página:</strong> a busca
+              continua, e o relatório fica salvo.
+              {prazo}
             </p>
           </div>
         </div>

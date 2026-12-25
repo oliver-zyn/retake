@@ -691,7 +691,7 @@ describe('busca e falhas', () => {
     const fonte = fonteCom(buscando(64));
     await abrirEm('/relatorio', fonte);
     expect(titulos()[0]).toBe('Baixando suas partidas');
-    expect(screen.getByText(/com a página fechada/)).toHaveClass('lead');
+    expect(screen.getByText(/o relatório fica salvo/)).toHaveClass('lead');
     fonte.responder(buscando(99));
     await passar(3000);
     expect(titulos()[0]).toBe('Baixando suas partidas');
@@ -717,7 +717,7 @@ describe('busca e falhas', () => {
   });
 
   const semEspera =
-    'Por enquanto, você não precisa fazer nada: a busca continua com a página fechada, e o relatório fica salvo.';
+    'Por enquanto, você não precisa fazer nada. Pode fechar a página: a busca continua, e o relatório fica salvo.';
   const conselhos = (em: string) => `Os conselhos aparecem a partir de 100 partidas, em ${em}`;
 
   it.each([
@@ -739,7 +739,7 @@ describe('busca e falhas', () => {
     [
       99,
       'Já baixamos 99 das suas ranked mais recentes, de até 200.',
-      `${conselhos('menos de 1')}\u00a0min; as 200 levam uns 5\u00a0min.`,
+      `${conselhos('cerca de 1')}\u00a0min; as 200 levam uns 6\u00a0min.`,
     ],
     [100, 'Já baixamos 100 das suas ranked mais recentes, de até 200.', 'As 200 levam uns 5\u00a0min.'],
     [150, 'Já baixamos 150 das suas ranked mais recentes, de até 200.', 'As 200 levam uns 3\u00a0min.'],
@@ -749,6 +749,14 @@ describe('busca e falhas', () => {
     const tela = screen.getByRole('main');
     expect(tela.querySelector('.lead')?.textContent).toBe(`${inicio} ${semEspera} ${tempos}`);
     expect(tela).not.toHaveTextContent(/faltam?\b|jogue/i);
+  });
+
+  it.each([64, 120])('com %i baixadas e sem estimativa do servidor, não promete tempo nenhum', async baixadas => {
+    const progresso = { baixadas, limite: 200, segundosPorPartida: null, parcial: null };
+    await abrirEm('/relatorio', fonteCom({ situacao: 'buscando', progresso }));
+    expect(screen.getByRole('main').querySelector('.lead')?.textContent).toBe(
+      `Já baixamos ${baixadas} das suas ranked mais recentes, de até 200. ${semEspera}${baixadas < 100 ? ' Os conselhos aparecem a partir de 100 partidas.' : ''}`,
+    );
   });
 
   it('os números que aparecem durante a busca já se explicam', async () => {

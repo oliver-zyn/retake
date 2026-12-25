@@ -84,6 +84,7 @@ it('resume a faixa de elo', () => {
 });
 
 it('tempo restante é aproximado', () => {
-  expect(duracao(20)).toBe('menos de 1\u00a0min');
+  expect(duracao(20)).toBe('cerca de 1\u00a0min');
+  expect(duracao(70)).toBe('uns 2\u00a0min');
   expect(duracao(400)).toBe('uns 7\u00a0min');
 });

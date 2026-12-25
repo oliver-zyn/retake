@@ -221,7 +221,7 @@ internal sealed class Atendimento(
             return new Buscando(new Progresso(
                 baixadas,
                 configuracao.Limites.Partidas,
-                busca is null ? 0 : SegundosPorPartida(busca, baixadas),
+                busca is null ? null : SegundosPorPartida(busca, baixadas),
                 analisado?.Relatorio));
         }
 

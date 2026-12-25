@@ -25,7 +25,7 @@ internal sealed record NaoEncontrado : Consulta;
 
 internal sealed record ForaDoAr(DateTimeOffset Desde, Salvo? Salvo) : Consulta;
 
-internal sealed record Progresso(int Baixadas, int Limite, double SegundosPorPartida, Relatorio? Parcial);
+internal sealed record Progresso(int Baixadas, int Limite, double? SegundosPorPartida, Relatorio? Parcial);
 
 internal sealed record Atualizacao(DateTimeOffset Em, bool EmAndamento, DateTimeOffset? ForaDesde);
 
