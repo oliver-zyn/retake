@@ -759,6 +759,13 @@ describe('busca e falhas', () => {
     );
   });
 
+  it('com as 200 baixadas e a busca ainda na fila, não promete tempo', async () => {
+    await abrirEm('/relatorio', fonteCom(buscando(200)));
+    expect(screen.getByRole('main').querySelector('.lead')?.textContent).toBe(
+      `Já baixamos 200 das suas ranked mais recentes, de até 200. ${semEspera}`,
+    );
+  });
+
   it('os números que aparecem durante a busca já se explicam', async () => {
     await abrirEm('/relatorio', fonteCom(buscando(64, completo)));
     expect(screen.getByRole('region', { name: 'O que já dá para ver' })).toHaveTextContent(

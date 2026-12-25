@@ -58,9 +58,10 @@ public sealed class LimiteDeConsultasTestes : IAsyncLifetime
 
     /// <summary>O atraso é de verdade e só vem depois da estimativa, como quando outro programa ocupa a máquina no meio.</summary>
     [Theory]
-    [InlineData(0)]
-    [InlineData(50)]
-    public async Task A_estimativa_acompanha_o_que_a_busca_leva(int milissegundosDeAtraso)
+    [InlineData(4, 0)]
+    [InlineData(4, 50)]
+    [InlineData(11, 0)]
+    public async Task A_estimativa_acompanha_o_que_a_busca_leva(int custoDaPagina, int milissegundosDeAtraso)
     {
         var atraso = 0;
         _api.Interferir = async (_, _) =>
@@ -69,7 +70,7 @@ public sealed class LimiteDeConsultasTestes : IAsyncLifetime
             return false;
         };
         _api.ComLimite = true;
-        _api.CustoDaPagina = 4;
+        _api.CustoDaPagina = custoDaPagina;
         _api.CriarOco("Fulano de Tal#BR1", 400);
         var conta = (await _cliente.AcharConta(Nick, Parar))!;
         for (var i = 0; i < 8; i++)

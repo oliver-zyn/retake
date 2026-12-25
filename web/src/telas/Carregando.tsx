@@ -20,7 +20,8 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
   const { baixadas, limite, segundosPorPartida, parcial } = progresso;
   const semConselho = baixadas < PARA_CONSELHO;
   const tempo = (n: number) => (segundosPorPartida === null ? null : duracao(n * segundosPorPartida));
-  const ateTudo = tempo(limite - baixadas);
+  // Com todas baixadas, a busca ainda pode reler o começo do histórico: não há conta por partida que diga quanto
+  const ateTudo = baixadas < limite ? tempo(limite - baixadas) : null;
   const ateConselho = tempo(PARA_CONSELHO - baixadas)?.replace('uns', 'cerca de');
   const prazo = semConselho
     ? ` Os conselhos aparecem a partir de ${PARA_CONSELHO} partidas${ateTudo ? `, em ${ateConselho}; as ${limite} levam ${ateTudo}` : ''}.`

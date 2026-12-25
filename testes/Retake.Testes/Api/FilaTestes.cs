@@ -211,6 +211,25 @@ public class FilaTestes
         Assert.Equal(1, fila.Quantas);
     }
 
+    /// <summary>A visita procurou a busca do jogador antes de a do nick novo, já na vez, ficar com ele.</summary>
+    [Fact]
+    public async Task Visita_que_cruza_com_a_busca_na_vez_nao_abre_outra()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 5);
+        await servidor.Navegador().AnalisarAteOFim(Fulano);
+        var jogador = servidor.Servico<Registro>().Todos.Single();
+        var fila = new Fila(tamanho: 20);
+        fila.Entrar(new Busca(Nick.Ler("Nome Novo#BR1")!, null));
+        var naVez = await fila.Pegar(TimeProvider.System, TestContext.Current.CancellationToken);
+
+        Assert.True(fila.Assumir(naVez, jogador));
+        Assert.True(fila.Entrar(new Busca(Nick.Ler(Fulano)!, jogador)));
+
+        Assert.Equal(1, fila.Quantas);
+        Assert.Same(naVez, fila.De(jogador));
+    }
+
     /// <summary>Senão, quem pergunta logo depois da resposta ainda acha a busca na fila e lê "buscando".</summary>
     [Fact]
     public async Task Quem_pediu_um_nick_que_nao_existe_so_e_avisado_quando_a_busca_ja_saiu_da_fila()
