@@ -103,7 +103,8 @@ export interface Ponto {
 
 /**
  * O valor de cada barra é uma diferença, nunca a taxa: na tela, leva sinal e não leva "%". Quando as barras trazem as taxas, o
- * gráfico mostra as duas lado a lado, e a diferença fica escrita. Ou todas trazem, ou nenhuma.
+ * gráfico mostra as duas lado a lado, e o valor é a diferença das duas já arredondadas, para a conta fechar. Ou todas trazem, ou
+ * nenhuma.
  */
 export interface Grafico {
   titulo: string;

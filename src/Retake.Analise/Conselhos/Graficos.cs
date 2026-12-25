@@ -62,13 +62,15 @@ internal static class Graficos
                 continue;
 
             var fator = banca.Fator(metrica);
+            var taxas = comTaxas ? new Taxas(comparacao.Jogador * fator, comparacao.Referencia * fator) : null;
             prontas.Add(new Barra(
                 rotulo,
-                comparacao.Diferenca * fator,
+                // Ao lado das taxas, a diferença é a dos números escritos, para a conta de quem lê fechar
+                taxas is null ? comparacao.Diferenca * fator : unidade.Arredondar(taxas.Voce) - unidade.Arredondar(taxas.Outros),
                 margem.Vezes(fator),
                 banca.PartidasCom(metrica, recorte).Length,
                 Destaque: metrica == candidato.Metrica && recorte == candidato.Recorte,
-                comTaxas ? new Taxas(comparacao.Jogador * fator, comparacao.Referencia * fator) : null));
+                taxas));
         }
 
         if (doMaiorParaOMenor)

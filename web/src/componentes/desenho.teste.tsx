@@ -1,5 +1,6 @@
 // O que o desenho diz sem palavras: lado, forma e posição.
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Numero, Ponto, Sinal } from '../dados';
 import { completo, dueloDePerto } from '../dados/exemplos/relatorio';
@@ -102,6 +103,15 @@ describe('duas taxas lado a lado', () => {
     expect(destaques).toHaveLength(1);
     expect(destaques[0]).toHaveClass('voce');
     expect(destaques[0]?.closest('[data-marca]')).toHaveTextContent('Perto É o deste ponto.');
+  });
+
+  it('a dica, que é o que se ouve ao andar com as setas, diz a taxa dele primeiro', async () => {
+    render(<Grafico grafico={grafico} modo="resumo" sinal="fraco" />);
+    act(() => screen.getByRole('group', { name: /Use as setas/ }).focus());
+    await userEvent.keyboard('{Home}');
+    const dica = screen.getByRole('status');
+    expect(dica).toHaveTextContent('44,6% contra 50,2%');
+    expect(dica).toHaveTextContent('diferença de −5,6');
   });
 
   it('na prova, a diferença e a margem ficam escritas, e a tabela traz tudo', () => {

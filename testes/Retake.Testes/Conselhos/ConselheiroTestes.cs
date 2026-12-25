@@ -562,8 +562,23 @@ public class ConselheiroTestes
             var conta = resultado.Medicao(metrica, Recorte.Geral)!.ContraAPartida!;
             Assert.Equal(100 * conta.Jogador, barra.Taxas!.Voce, 9);
             Assert.Equal(100 * conta.Referencia, barra.Taxas.Outros, 9);
-            Assert.Equal(barra.Taxas.Voce - barra.Taxas.Outros, barra.Valor, 9);
         }
+    }
+
+    [Fact]
+    public void Diferenca_ao_lado_das_taxas_e_a_dos_numeros_escritos()
+    {
+        var barras = Enumerable.Range(1, 6).SelectMany(semente =>
+        {
+            var historico = Simulador.Historico(semente, 100);
+            var perto = Candidatos.Para(historico).Single(c => c.Id == "duelo-perto");
+            return perto.Grafico!(new Banca(historico, TimeZoneInfo.Utc), perto)!.Barras;
+        }).ToArray();
+
+        Assert.Equal(18, barras.Length);
+        Assert.All(barras, b => Assert.Equal(Escrita(b.Taxas!.Voce) - Escrita(b.Taxas.Outros), b.Valor, 9));
+
+        static double Escrita(double taxa) => UnidadeNaTela.Porcento.Arredondar(taxa);
     }
 
     [Fact]
