@@ -163,8 +163,8 @@ internal static class Tentativas
         p => p.PosicaoNaSessao == 1);
 
     /// <summary>
-    /// Quem joga um agente por fases pode ter pegado uma fase ruim, e não um agente ruim. Sem outros agentes na mesma época,
-    /// não há como separar as duas coisas.
+    /// Quem joga um agente por fases pode ter pegado uma fase ruim, e não um agente ruim. Sem outros agentes na mesma
+    /// época, ou quando as épocas não concordam entre si, não há como separar as duas coisas.
     /// </summary>
     public static ResultadoDaTentativa ForaDaFase(Banca banca, Avaliacao avaliacao)
     {
@@ -177,9 +177,9 @@ internal static class Tentativas
         {
             return new ResultadoDaTentativa(
                 teste,
-                "Não dá para saber: quase não há partidas com outros agentes na mesma época.",
+                "Não dá para saber: as partidas com outros agentes na mesma época são poucas ou variam demais.",
                 Desfecho.QuaseCaiu,
-                $"quase não há partidas com outros agentes na mesma época, e pode ter sido só uma fase {(avaliacao.Forte ? "boa" : "ruim")}");
+                $"as partidas com outros agentes na mesma época são poucas ou variam demais, e pode ter sido só uma fase {(avaliacao.Forte ? "boa" : "ruim")}");
         }
 
         return new ResultadoDaTentativa(

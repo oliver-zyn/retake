@@ -8,6 +8,9 @@ internal sealed class Embaralhamento(Historico historico)
 {
     private const int Semente = 11;
 
+    /// <summary>Com cinco épocas em blocos, mesmo que todas digam o mesmo, a chance de ser acaso passa de 5%.</summary>
+    private const int MinimoEmBlocos = 6;
+
     /// <summary>
     /// Outro faz o papel do jogador, sorteado entre aqueles com quem a régua o compara. Se ele joga como os outros, trocar
     /// quem é quem não muda nada.
@@ -76,8 +79,9 @@ internal sealed class Embaralhamento(Historico historico)
     }
 
     /// <summary>
-    /// Compara o recorte só com partidas da mesma época, e nela sorteia quais são do recorte. A época que começa toda de um
-    /// lado e termina toda do outro não serve: ali a troca do recorte e a mudança de fase são a mesma coisa.
+    /// Compara o recorte só com partidas da mesma época, e nela sorteia quais são do recorte. Na época que começa toda de um
+    /// lado e termina toda do outro, a troca pode ter vindo junto com uma mudança de fase: ali o sorteio troca os dois lados
+    /// inteiros, e só o mesmo resultado em várias épocas diz alguma coisa.
     /// </summary>
     /// <param name="porPartida">O que o jogador fez além dos outros nove em cada partida, em ordem de data.</param>
     /// <param name="doRecorte">Quais partidas são do recorte.</param>
@@ -85,18 +89,18 @@ internal sealed class Embaralhamento(Historico historico)
     /// <param name="vezes">Quantas vezes embaralhar.</param>
     /// <returns>
     /// A diferença dentro das épocas, a chance de ela ser acaso e o tamanho que o acaso alcança sozinho em 95% das vezes.
-    /// Nulo quando nenhuma época mistura os dois lados.
+    /// Nulo quando faltam épocas com os dois lados.
     /// </returns>
     public static (double Diferenca, double Chance, double Acaso)? DentroDasEpocas(
         Razao[] porPartida, bool[] doRecorte, int partidasPorEpoca, int vezes)
     {
-        int[][] epocas =
-        [
-            .. Enumerable.Range(0, porPartida.Length)
-                .Where(i => porPartida[i].Amostra > 0)
-                .Chunk(partidasPorEpoca)
-                .Where(epoca => epoca.Zip(epoca.Skip(1)).Count(par => doRecorte[par.First] != doRecorte[par.Second]) >= 2),
-        ];
+        var porTrocas = Enumerable.Range(0, porPartida.Length)
+            .Where(i => porPartida[i].Amostra > 0)
+            .Chunk(partidasPorEpoca)
+            .ToLookup(epoca => Math.Min(2, epoca.Zip(epoca.Skip(1)).Count(par => doRecorte[par.First] != doRecorte[par.Second])));
+        var misturadas = porTrocas[2].ToArray();
+        var emBlocos = porTrocas[1].Count() >= MinimoEmBlocos ? porTrocas[1].ToArray() : [];
+        int[][] epocas = [.. misturadas, .. emBlocos];
         if (epocas.Length == 0)
             return null;
 
@@ -106,8 +110,14 @@ internal sealed class Embaralhamento(Historico historico)
         var sorteadas = new double[vezes];
         for (var v = 0; v < vezes; v++)
         {
-            foreach (var epoca in epocas)
+            foreach (var epoca in misturadas)
                 Trocar(epoca, embaralhado, acaso);
+
+            foreach (var epoca in emBlocos.Where(_ => acaso.Next(2) == 0))
+            {
+                foreach (var i in epoca)
+                    embaralhado[i] = !embaralhado[i];
+            }
 
             sorteadas[v] = Diferenca(embaralhado);
         }

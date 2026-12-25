@@ -332,10 +332,93 @@ public class AvaliadorTestes
 
         Assert.Equal(Certeza.Baixa, sage.Certeza);
         Assert.Equal(Desfecho.QuaseCaiu, tentativa.Desfecho);
-        Assert.Equal("Não dá para saber: quase não há partidas com outros agentes na mesma época.", tentativa.Resultado);
+        Assert.Equal("Não dá para saber: as partidas com outros agentes na mesma época são poucas ou variam demais.", tentativa.Resultado);
         Assert.EndsWith($"pode ter sido só uma fase {fase}", tentativa.Falta);
 
         static bool DeSage(int i) => i / 30 % 2 == 0;
+    }
+
+    [Fact]
+    public void Trocar_de_agente_em_blocos_curtos_basta_para_separar_o_agente_da_fase()
+    {
+        // De cinco em cinco: cada grupo de dez tem uma troca só, mas todos dizem o mesmo
+        var historico = PorDia(120, i => DeSage(i) ? 80 : 110, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var sage = Avaliar(historico, NaSage);
+
+        Assert.Equal(Certeza.Alta, sage.Certeza);
+
+        static bool DeSage(int i) => i / 5 % 2 == 0;
+    }
+
+    [Fact]
+    public void Poucas_trocas_de_agente_nao_separam_o_agente_da_fase()
+    {
+        // De quinze em quinze: só quatro grupos de dez têm os dois agentes
+        var historico = PorDia(120, i => DeSage(i) ? 80 : 110, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var sage = Avaliar(historico, NaSage);
+
+        Assert.Equal(Certeza.Baixa, sage.Certeza);
+        Assert.Equal(Desfecho.QuaseCaiu, sage.Tentativa("É só uma fase").Desfecho);
+
+        static bool DeSage(int i) => i / 15 % 2 == 0;
+    }
+
+    [Fact]
+    public void Blocos_que_nao_concordam_entre_si_ainda_podem_ser_fase()
+    {
+        // Em cada grupo de dez, cinco de Sage e cinco de Jett. A Sage vai muito pior em oito grupos e muito melhor em quatro
+        var historico = PorDia(120, i => DeSage(i) == (i / 10 % 3 != 2) ? 70 : 110, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var fase = Avaliar(historico, NaSage).Tentativa("É só uma fase");
+
+        Assert.Equal(Desfecho.QuaseCaiu, fase.Desfecho);
+        Assert.StartsWith("Não dá para saber", fase.Resultado);
+
+        static bool DeSage(int i) => i / 5 % 2 == 0;
+    }
+
+    [Fact]
+    public void O_que_sobra_na_epoca_e_ainda_pode_ser_acaso_tira_a_certeza_alta()
+    {
+        // A fase explica mais da metade, e o que é da Sage mal passa da variação de um dia para o outro
+        var historico = PorDia(120, Dano, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var fase = Avaliar(historico, NaSage).Tentativa("É só uma fase");
+
+        Assert.Equal(Desfecho.NaoFechou, fase.Desfecho);
+        Assert.Equal("parte da diferença pode ser da fase", fase.Falta);
+
+        static bool DeSage(int i) => FaseRuim(i) ? i % 3 != 0 : i % 3 == 0;
+        static double Dano(int i) => (FaseRuim(i) ? 70 : 110) - (DeSage(i) ? 7 : 0) + (i % 2 == 0 ? 20 : -20);
+    }
+
+    [Fact]
+    public void Uma_partida_com_outro_agente_por_epoca_diz_pouco_demais()
+    {
+        // Fases de 20: em uma só Jett, na outra Sage com uma Jett a cada dez. O dia dele varia muito mais que essa Jett sozinha
+        var historico = PorDia(80, Dano, (p, i) => DeSageOuJett(p, DeSage(i)));
+
+        var fase = Avaliar(historico, NaSage).Tentativa("É só uma fase");
+
+        Assert.Equal(Desfecho.QuaseCaiu, fase.Desfecho);
+        Assert.StartsWith("Não dá para saber", fase.Resultado);
+
+        static bool DeSage(int i) => FaseRuim(i) && i % 10 != 5;
+        static double Dano(int i) => DeSage(i) ? (i % 2 == 0 ? 40 : 120) : FaseRuim(i) ? 90 : 110;
+    }
+
+    [Fact]
+    public void Epoca_com_os_dois_lados_equilibrados_pesa_mais()
+    {
+        // Cinco contra cinco, diferença de -2; nove contra um, diferença de +1
+        bool[] doRecorte = [.. Enumerable.Range(0, 20).Select(i => i < 10 ? i % 2 == 0 : i != 15)];
+        Razao[] porPartida = [.. doRecorte.Select((dentro, i) => Razao.Uma(dentro ? (i < 10 ? -2 : 1) : 0))];
+
+        var (diferenca, _, _) = Embaralhamento.DentroDasEpocas(porPartida, doRecorte, partidasPorEpoca: 10, vezes: 100)!.Value;
+
+        Assert.Equal((2.5 * -2 + 0.9 * 1) / (2.5 + 0.9), diferenca, 9);
     }
 
     [Theory]
