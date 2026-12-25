@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Ponto } from '../src/dados';
 import { duelosNaDefesa } from '../src/dados/exemplos/estados';
-import { completo } from '../src/dados/exemplos/relatorio';
+import { completo, dueloDePerto } from '../src/dados/exemplos/relatorio';
 import { TELAS } from './telas';
 import { expect, test } from './teste';
 
@@ -291,6 +291,7 @@ for (const tela of ['carregando-inicio', 'carregando', 'carregando-100'] as cons
 for (const [endereco, sinal] of [
   [TELAS.ponto, 'fraco'],
   [TELAS['ponto-agente'], 'fraco'],
+  [TELAS['ponto-duelos'], 'fraco'],
   ['/ponto/em-pe?estado=fortes-com-grafico', 'forte'],
   ['/ponto/deitado?estado=fortes-com-grafico', 'forte'],
 ] as const) {
@@ -304,6 +305,25 @@ for (const [endereco, sinal] of [
       return getComputedStyle(amostra).color;
     }, sinal);
     await expect(barra).toHaveCSS('background-color', cor);
+  });
+}
+
+for (const width of [360, 1280]) {
+  test(`${width} px: no gráfico das duas taxas, as barras saem do mesmo ponto e a maior taxa é a mais comprida`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await abrir(page, TELAS['ponto-duelos']);
+    const barras = await page
+      .locator('figure [data-marca] [class*="trilho"] i')
+      .evaluateAll(is => is.map(i => i.getBoundingClientRect()).map(({ left, width: largura }) => ({ left, largura })));
+    const taxas = dueloDePerto.grafico?.barras.flatMap(b => [b.taxas?.voce ?? 0, b.taxas?.outros ?? 0]) ?? [];
+    expect(barras).toHaveLength(taxas.length);
+    expect(new Set(barras.map(b => Math.round(b.left))).size).toBe(1);
+    const porTaxa = (barras[0]?.largura ?? 0) / (taxas[0] ?? 1);
+    // Em 360 px, um ponto de diferença ainda tem de se ver
+    expect(porTaxa).toBeGreaterThan(2);
+    for (const [i, { largura }] of barras.entries()) expect(largura / (taxas[i] ?? 1)).toBeCloseTo(porTaxa, 1);
   });
 }
 

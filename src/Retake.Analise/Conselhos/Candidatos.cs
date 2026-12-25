@@ -278,14 +278,14 @@ internal static class Candidatos
     private static Candidato Eco { get; } = new()
     {
         Id = "eco",
-        Nome = "Kills em eco",
+        Nome = "Kills em eco por partida",
         Historia = "eco",
         Metrica = Metricas.KillsEmEco,
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(Metricas.KillsEmEco, Recorte.Geral) * c.Kill,
         Fraco = f => new Conserto(
             "No eco, espere o inimigo chegar perto",
-            $"Em eco e pistol você faz {f.Valor} kill por round. Os outros da partida, {f.Referencia}.",
+            KillsEmEco(f, "a menos"),
             "o eco",
             "Você aceita duelo de longe, onde a arma barata perde para o rifle.",
             new Treino(
@@ -294,14 +294,14 @@ internal static class Candidatos
                 "Só Ghost ou Sheriff, e só duelo a menos de 15 m.")),
         Forte = f => new Elogio(
             "Continue arrancando kill no eco",
-            $"Em eco e pistol você faz {f.Valor} kill por round. Os outros da partida, {f.Referencia}.",
+            KillsEmEco(f, "a mais"),
             "o eco"),
     };
 
     private static Candidato Habilidades { get; } = new()
     {
         Id = "habilidades",
-        Nome = "Habilidades por round",
+        Nome = "Habilidades por partida",
         Historia = "habilidades",
         Metrica = Metricas.Habilidades,
         Regua = Regua.Agente,
@@ -309,7 +309,7 @@ internal static class Candidatos
             * c.SaldoPorUnidade(Metricas.Habilidades, Metricas.Saldo),
         Fraco = f => new Conserto(
             "Gaste as habilidades antes do duelo",
-            $"Você usa {f.Valor} habilidades por round. Quem joga com os mesmos agentes, {f.Referencia}.",
+            HabilidadesUsadas(f, "a menos"),
             "a habilidade que sobra no fim do round",
             "Você guarda para depois, e o round acaba com elas na mão.",
             new Treino(
@@ -318,7 +318,7 @@ internal static class Candidatos
                 "Decore dois usos por site: um para entrar e um para segurar.")),
         Forte = f => new Elogio(
             "Continue gastando as habilidades",
-            $"Você usa {f.Valor} habilidades por round. Quem joga com os mesmos agentes, {f.Referencia}.",
+            HabilidadesUsadas(f, "a mais"),
             "o uso das habilidades"),
     };
 
@@ -350,7 +350,7 @@ internal static class Candidatos
         RotuloDoValor = $"com {agente}",
         RotuloDoResto = "outros agentes",
         Peso = c => c.CasosPorRound(Metricas.Saldo, Recorte.ComAgente(agente)),
-        OutrasTentativas = [Tentativas.ForaDaPrimeira],
+        OutrasTentativas = [Tentativas.ForaDaPrimeira, Tentativas.ForaDaFase],
         Grafico = (banca, candidato) =>
             Graficos.Vantagem("Saldo por agente", AgentesDe(banca.Historico).Select(Recorte.ComAgente), doMaiorParaOMenor: true)(banca, candidato),
         Apoios = [Apoios.Vitorias, Apoios.KillsAMais],
@@ -362,6 +362,15 @@ internal static class Candidatos
             $"Em {f.Partidas} partidas com {agente}, você rendeu mais que com os seus outros agentes: {f.Distancia} a mais a cada 10 dessas partidas{f.MesmoAssim}.",
             $"jogar com {agente}"),
     };
+
+    /// <summary>Nem toda partida tem os mesmos rounds de eco: a conta é a da média dele, e a frase diz qual é.</summary>
+    private static string KillsEmEco(Fatos f, string lado) =>
+        $"Em eco e pistol, você faz {Escala.Contar(f.Tamanho, "kill", "kills")} {lado} por partida que os outros: {f.Valor} contra {f.Referencia}. "
+        + $"É a conta de uma partida média sua, com {Escala.Rounds(f.CasosPorPartida)} desses.";
+
+    private static string HabilidadesUsadas(Fatos f, string lado) =>
+        $"Você usa {Escala.Contar(f.Tamanho, "habilidade", "habilidades")} {lado} por partida que quem joga com os mesmos agentes: "
+        + $"{f.Valor} contra {f.Referencia}, em partidas do mesmo tamanho.";
 
     private static Conserto SemPratica(string agente, Fatos f) => new(
         // Quem ainda vai melhor que a partida não precisa largar o agente
@@ -452,13 +461,10 @@ internal static class Candidatos
         Metrica = metrica,
         Regua = Regua.Partida,
         Peso = c => c.CasosPorRound(metrica, Recorte.Geral) * c.Duelo,
-        Grafico = Graficos.Diferenca(
+        Grafico = Graficos.DuasTaxas(
             "Duelos ganhos por distância",
-            [
-                ("Perto", Metricas.DueloPerto, Recorte.Geral),
-                ("Médio", Metricas.DueloMedio, Recorte.Geral),
-                ("Longe", Metricas.DueloLonge, Recorte.Geral),
-            ]),
+            "De cada 100 duelos, quantos você ganha e quantos os outros nove da partida ganham.",
+            [("Perto", Metricas.DueloPerto), ("Médio", Metricas.DueloMedio), ("Longe", Metricas.DueloLonge)]),
         Fraco = f => new Conserto(
             titulo,
             $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",

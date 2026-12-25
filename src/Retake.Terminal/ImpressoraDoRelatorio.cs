@@ -78,7 +78,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         Paragrafo(p.Frase);
         Paragrafo(p.Efeito);
         Paragrafo(
-            $"{(p.Unidade == UnidadeNaTela.Saldo ? "Rounds a cada 10 partidas: " : "")}{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
+            $"{EmQue(p.Unidade)}{Valor(p.Unidade, p.Valor)}, contra {Valor(p.Unidade, p.Referencia)} ({p.RotuloReferencia}). "
             + $"A diferença fica entre {ComSinal(p.MargemDaDiferenca.De, p.Unidade)} e {ComSinal(p.MargemDaDiferenca.Ate, p.Unidade)}"
             + $"{(p.Unidade == UnidadeNaTela.Porcento ? " pontos" : "")}.");
         Paragrafo($"Certeza {Nome(p.Certeza)}. {p.PorQueNaoMais}".TrimEnd());
@@ -88,8 +88,11 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             Paragrafo($"{grafico.Titulo}. {grafico.Legenda} Entre colchetes, a margem de erro.");
             foreach (var b in grafico.Barras)
             {
+                var taxas = b.Taxas is { } t
+                    ? $"{Valor(grafico.Unidade, t.Voce),6} você {Valor(grafico.Unidade, t.Outros),6} outros "
+                    : "";
                 saida.WriteLine(
-                    $"     {(b.Destaque ? ">" : " ")} {b.Rotulo,-24} {ComSinal(b.Valor, grafico.Unidade),7}  "
+                    $"     {(b.Destaque ? ">" : " ")} {b.Rotulo,-24} {taxas}{ComSinal(b.Valor, grafico.Unidade),7}  "
                     + $"[{ComSinal(b.Margem.De, grafico.Unidade)}; {ComSinal(b.Margem.Ate, grafico.Unidade)}]  {b.Partidas} partidas");
             }
         }
@@ -215,6 +218,13 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         Certeza.Alta => "alta",
         Certeza.Media => "média",
         _ => "baixa",
+    };
+
+    private static string EmQue(UnidadeNaTela unidade) => unidade switch
+    {
+        UnidadeNaTela.Saldo => "Rounds a cada 10 partidas: ",
+        UnidadeNaTela.PorPartida => "Por partida: ",
+        _ => "",
     };
 
     private static string ComSinal(double valor, UnidadeNaTela unidade)

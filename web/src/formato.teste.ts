@@ -21,7 +21,6 @@ describe('valor', () => {
     [0, 'saldo', '0,0'],
     [-0.04, 'saldo', '0,0'],
     [73, 'porcento', '73,0%'],
-    [0.857, 'porRound', '0,86'],
     [2.44, 'porPartida', '2,4'],
     [148.6, 'inteiro', '149'],
     [1.0, 'razao', '1,00'],

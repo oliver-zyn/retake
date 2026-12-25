@@ -11,7 +11,7 @@ internal static class Escala
     {
         Unidade.ChanceDeRound => UnidadeNaTela.Saldo,
         Unidade.Fracao => UnidadeNaTela.Porcento,
-        Unidade.PorRound => UnidadeNaTela.PorRound,
+        Unidade.PorRound => UnidadeNaTela.PorPartida,
         Unidade.Proporcao => UnidadeNaTela.Razao,
         Unidade.Dano or Unidade.Score => UnidadeNaTela.Inteiro,
         _ => throw new ArgumentOutOfRangeException(nameof(unidade), unidade, "Unidade que as telas não mostram."),
@@ -43,7 +43,8 @@ internal static class Escala
         var texto = unidade switch
         {
             UnidadeNaTela.Porcento => Numero(valor, 1) + " pontos",
-            UnidadeNaTela.Saldo => Numero(valor, 1) + (Math.Abs(valor) < 1.95 ? " round" : " rounds"),
+            UnidadeNaTela.Saldo => Contar(valor, "round", "rounds"),
+            UnidadeNaTela.PorPartida => Numero(valor, 1) + " por partida",
             _ => unidade.Escrever(valor),
         };
         return valor > 0 ? "+" + texto : texto;
@@ -56,6 +57,10 @@ internal static class Escala
         1 => "cerca de 1 round",
         var inteiros => $"cerca de {Numero(inteiros, 0)} rounds",
     };
+
+    /// <summary>"1,1 kill", "2,0 kills".</summary>
+    public static string Contar(double quantos, string singular, string plural) =>
+        $"{Numero(quantos, 1)} {(Math.Abs(quantos) < 1.95 ? singular : plural)}";
 
     /// <summary>Com as casas que a tela mostra.</summary>
     public static double Arredondar(this UnidadeNaTela unidade, double valor) => Math.Round(valor, Casas(unidade), MidpointRounding.AwayFromZero);

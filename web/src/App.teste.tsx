@@ -575,8 +575,22 @@ describe('prova de um ponto', () => {
       legenda: 'Pontos acima ou abaixo de quem estava no mesmo elo.',
       unidade: 'porcento' as const,
       barras: [
-        { rotulo: 'Vandal', valor: 4.4, margem: [1.2, 7.6] as [number, number], partidas: 80, destaque: true },
-        { rotulo: 'Phantom', valor: -2, margem: [-6.1, 2.1] as [number, number], partidas: 40, destaque: false },
+        {
+          rotulo: 'Vandal',
+          valor: 4.4,
+          margem: [1.2, 7.6] as [number, number],
+          partidas: 80,
+          destaque: true,
+          taxas: null,
+        },
+        {
+          rotulo: 'Phantom',
+          valor: -2,
+          margem: [-6.1, 2.1] as [number, number],
+          partidas: 40,
+          destaque: false,
+          taxas: null,
+        },
       ],
     };
     const ponto = { ...(manter[0] as Ponto), grafico };
@@ -630,6 +644,26 @@ describe('prova de um ponto', () => {
     const relatorio = { ...completo, consertar: [{ ...primeiraDaSessao, grafico: null }] };
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(relatorio)));
     expect(screen.getByText(/^Em rounds a cada 10 partidas\. Com a margem de erro/)).toBeVisible();
+  });
+
+  it('número por partida sem gráfico diz que é por partida', async () => {
+    const eco = {
+      ...(manter[0] as Ponto),
+      id: 'eco',
+      unidade: 'porPartida' as const,
+      valor: 4.2,
+      referencia: 3.1,
+      margemDaDiferenca: [0.4, 1.8] as [number, number],
+    };
+    await abrirEm('/ponto/eco', fonteCom(pronta({ ...completo, manter: [eco] })));
+    expect(screen.getByText('4,2')).toBeVisible();
+    expect(screen.getByText('Por partida. Com a margem de erro, a diferença vai de +0,4 a +1,8.')).toBeVisible();
+  });
+
+  it('a caixa da causa diz uma vez só que é palpite', async () => {
+    await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(completo)));
+    const causa = screen.getByRole('region', { name: 'Causa provável' });
+    expect(causa.textContent?.match(/palpite/gi)).toHaveLength(1);
   });
 
   it('mostra os números de apoio', async () => {

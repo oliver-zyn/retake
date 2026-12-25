@@ -3,10 +3,16 @@ import { Grafico } from '../componentes/Grafico';
 import { Marca, Selo, Visto } from '../componentes/Icones';
 import { Titulo } from '../componentes/Titulo';
 import { Treino } from '../componentes/Treino';
-import type { Ponto as Dados } from '../dados';
+import type { Ponto as Dados, Unidade } from '../dados';
 import { margemDaDiferenca, valor } from '../formato';
 import { Link } from '../rota';
 import estilo from './Ponto.module.css';
+
+/** Os números cuja unidade não se vê no próprio número. */
+const EM_QUE: Partial<Record<Unidade, string>> = {
+  saldo: 'Em rounds a cada 10 partidas. ',
+  porPartida: 'Por partida. ',
+};
 
 export function Ponto({ ponto }: { ponto: Dados }) {
   const { grafico, apoio, tentativas, causa, treino } = ponto;
@@ -33,7 +39,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
               <Fato
                 {...ponto}
                 rotuloValor="você"
-                frase={`${ponto.unidade === 'saldo' ? 'Em rounds a cada 10 partidas. ' : ''}Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
+                frase={`${EM_QUE[ponto.unidade] ?? ''}Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
               />
             )}
             {apoio.map(fato => (

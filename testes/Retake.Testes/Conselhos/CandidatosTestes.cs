@@ -17,7 +17,7 @@ public class CandidatosTestes
         [
             "primeira-da-sessao | Saldo | 1ª da sessão | SiMesmo | maior | OutrasPausas, MesmoHorario",
             "quarta-da-sessao-em-diante | Saldo | 4ª da sessão em diante | SiMesmo | maior | OutrasPausas, MesmoHorario",
-            "agente-kay-o | Saldo | KAY/O | SiMesmo | maior | ForaDaPrimeira",
+            "agente-kay-o | Saldo | KAY/O | SiMesmo | maior | ForaDaPrimeira, ForaDaFase",
             "fd-ataque | FD | ataque | Agente | menor | AberturaInteira",
             "fd-defesa | FD | defesa | Agente | menor | AberturaInteira",
             "fb-ataque | FB | ataque | Agente | maior | AberturaInteira",

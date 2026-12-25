@@ -1,6 +1,6 @@
 // Só no desenvolvimento: cada estado que a tela pode ter, aberto por ?estado=nome.
 import type { Atualizacao, Consulta, Painel, Ponto, Relatorio } from '../contrato';
-import { agenteYoru, completo, manter, parcial, poucas, primeiraDaSessao, semDefeito } from './relatorio';
+import { agenteYoru, completo, dueloDePerto, manter, parcial, poucas, primeiraDaSessao, semDefeito } from './relatorio';
 
 const haHoras = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString();
 
@@ -110,6 +110,8 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   'relatorio-longo': () => pronta(comTextoLongo(completo)),
   'relatorio-vazio': () => pronta(vazio),
   'relatorio-maior-conselho': () => pronta({ ...completo, consertar: [duelosNaDefesa] }),
+  'relatorio-duelos': () => pronta({ ...completo, consertar: [dueloDePerto] }),
+  'relatorio-duelos-longo': () => pronta(comTextoLongo({ ...completo, consertar: [dueloDePerto] })),
   'fortes-com-grafico': () =>
     pronta({
       ...completo,

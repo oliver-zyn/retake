@@ -1,6 +1,6 @@
 namespace Retake.Analise.Conselhos;
 
-/// <summary>Os gráficos que um candidato pode declarar. Todos mostram diferença, com o zero como régua.</summary>
+/// <summary>Os gráficos que um candidato pode declarar. Mostram a diferença, com o zero como régua, ou os dois números dela.</summary>
 internal static class Graficos
 {
     /// <summary>Quanto ele fez além dos outros nove, recorte a recorte.</summary>
@@ -33,13 +33,25 @@ internal static class Graficos
                 banca.Comparar(b.Metrica, b.Recorte, banca.ReguaPara(candidato with { Metrica = b.Metrica })))),
             banca);
 
+    /// <summary>Várias taxas dele, cada uma ao lado da dos outros nove da partida.</summary>
+    public static Func<Banca, Candidato, Grafico?> DuasTaxas(
+        string titulo, string legenda, IReadOnlyList<(string Rotulo, Metrica Metrica)> barras) =>
+        (banca, candidato) => Montar(
+            titulo,
+            legenda,
+            candidato,
+            barras.Select(b => (b.Rotulo, b.Metrica, Recorte.Geral, banca.Comparar(b.Metrica, Recorte.Geral, Regua.Partida))),
+            banca,
+            comTaxas: true);
+
     private static Grafico? Montar(
         string titulo,
         string legenda,
         Candidato candidato,
         IEnumerable<(string Rotulo, Metrica Metrica, Recorte Recorte, Comparacao? Comparacao)> barras,
         Banca banca,
-        bool doMaiorParaOMenor = false)
+        bool doMaiorParaOMenor = false,
+        bool comTaxas = false)
     {
         var unidade = candidato.Metrica.Unidade.NaTela();
         var prontas = new List<Barra>();
@@ -50,12 +62,15 @@ internal static class Graficos
                 continue;
 
             var fator = banca.Fator(metrica);
+            var taxas = comTaxas ? new Taxas(comparacao.Jogador * fator, comparacao.Referencia * fator) : null;
             prontas.Add(new Barra(
                 rotulo,
-                comparacao.Diferenca * fator,
+                // Ao lado das taxas, a diferença é a dos números escritos, para a conta de quem lê fechar
+                taxas is null ? comparacao.Diferenca * fator : unidade.Arredondar(taxas.Voce) - unidade.Arredondar(taxas.Outros),
                 margem.Vezes(fator),
                 banca.PartidasCom(metrica, recorte).Length,
-                Destaque: metrica == candidato.Metrica && recorte == candidato.Recorte));
+                Destaque: metrica == candidato.Metrica && recorte == candidato.Recorte,
+                taxas));
         }
 
         if (doMaiorParaOMenor)

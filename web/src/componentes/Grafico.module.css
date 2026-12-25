@@ -37,6 +37,7 @@
   --cor-contorno: var(--cor-sobre-acao);
   --cor-outros: transparent;
   --cor-destaque: var(--cor-sobre-acao);
+  --cor-barra-voce: var(--cor-sobre-acao);
   --fundo-do-valor: transparent;
   --borda-da-barra: 2px solid var(--cor-sobre-acao);
 }

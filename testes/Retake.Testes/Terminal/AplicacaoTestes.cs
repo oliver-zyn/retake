@@ -193,7 +193,7 @@ public sealed class AplicacaoTestes : IDisposable
         Assert.Equal(0, Executar(Partidas, "--conta", Conta, "--json", arquivo));
 
         var json = JsonNode.Parse(File.ReadAllText(arquivo))!;
-        Assert.Equal((4, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
+        Assert.Equal((5, "numeros"), (json["versao"]!.GetValue<int>(), json["fase"]!.GetValue<string>()));
         Assert.Contains("NÚMEROS", _saida.ToString());
         Assert.False(File.Exists(arquivo + ".tmp"));
     }

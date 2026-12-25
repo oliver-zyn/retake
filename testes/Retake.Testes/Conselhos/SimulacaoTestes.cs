@@ -109,6 +109,31 @@ public class SimulacaoTestes
     }
 
     [Fact]
+    public void Quem_joga_um_agente_de_cada_vez_nao_leva_a_culpa_da_fase_para_o_agente()
+    {
+        // Os três rendem o mesmo; o que muda, de 20 em 20 partidas, é o quanto ele está jogando
+        string[] agentes = ["Jett", "Omen", "Sova"];
+        var certezas = AgentesAConsertar(historicos: 30, (acaso, _) => new Perfil { Agentes = [agentes[acaso.Next(3)]] });
+
+        Assert.DoesNotContain(certezas, c => c.Certeza is Certeza.Alta or Certeza.Media);
+        Assert.InRange(certezas.Length, 0, 2);
+    }
+
+    [Fact]
+    public void Agente_ruim_continua_a_aparecer_quando_ele_o_joga_por_fases()
+    {
+        // Em uma de cada três fases, sete em dez partidas são de Neon
+        const int historicos = 12;
+        string[] semNeon = ["Jett", "Phoenix", "Clove", "Chamber"];
+        string[] comNeon = [.. Enumerable.Repeat("Neon", 7), "Jett", "Clove", "Chamber"];
+        var certezas = AgentesAConsertar(historicos, (_, fase) =>
+            new Perfil { Agentes = fase % 3 == 1 ? comNeon : semNeon, AgenteRuim = "Neon", QuedaNoAgente = 0.9 });
+
+        Assert.All(certezas, c => Assert.Equal("agente-neon", c.Id));
+        Assert.InRange(certezas.Count(c => c.Certeza == Certeza.Alta), historicos - 1, historicos);
+    }
+
+    [Fact]
     public void Quem_e_melhor_em_tudo_tem_pontos_a_manter_e_nada_com_certeza_a_consertar()
     {
         var relatorio = Relatorios.De(semente: 2, partidas: 200, new Perfil { Habilidade = 0.6 });
@@ -116,6 +141,30 @@ public class SimulacaoTestes
         Assert.DoesNotContain(relatorio.Consertar, p => p.Certeza == Certeza.Alta);
         Assert.Contains(relatorio.Manter, p => p.Certeza == Certeza.Alta);
         Assert.All(relatorio.Numeros.Where(n => n.Id is "adr" or "acs" or "kd"), n => Assert.Equal(Sinal.Forte, n.Sinal));
+    }
+
+    /// <summary>Dez fases de 20 partidas. Em cada uma ele está um pouco melhor ou pior em tudo.</summary>
+    private static (string Id, Certeza Certeza)[] AgentesAConsertar(int historicos, Func<Random, int, Perfil> naFase)
+    {
+        return [.. Enumerable.Range(0, historicos).AsParallel().SelectMany(Julgar)];
+
+        IEnumerable<(string, Certeza)> Julgar(int semente)
+        {
+            var acaso = new Random(500 + semente);
+            var historico = Historico.Criar([.. Enumerable.Range(0, 10).SelectMany(fase => Fase(semente, fase, acaso))], Simulador.Eu);
+            return new Avaliador(new Banca(historico, TimeZoneInfo.Utc))
+                .Avaliar(Candidatos.Para(historico), c => c.Recorte.Dimensao == Dimensao.Agente)
+                .Where(a => !a.Forte && a.Certeza is not null)
+                .Select(a => (a.Candidato.Id, a.Certeza!.Value));
+        }
+
+        IEnumerable<Partida> Fase(int semente, int fase, Random acaso)
+        {
+            var normal = Math.Sqrt(-2 * Math.Log(1 - acaso.NextDouble())) * Math.Cos(2 * Math.PI * acaso.NextDouble());
+            var perfil = naFase(acaso, fase) with { Habilidade = 0.2 * normal };
+            return Simulador.Partidas(semente * 100 + fase, 20, perfil, prefixo: $"{fase}-")
+                .Select(p => p with { Inicio = p.Inicio.AddDays(40 * fase) });
+        }
     }
 
     private static (string, Certeza, Sinal) PrimeiroDe(Relatorio relatorio) =>
