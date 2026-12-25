@@ -12,8 +12,12 @@ internal sealed class Relogio : TimeProvider
     private readonly HashSet<Alarme> _alarmes = [];
     private TimeSpan _salto;
 
+    /// <summary>Roda antes de cada resposta, na linha de quem pergunta a hora: para um teste parar o código bem ali.</summary>
+    public Action? AoPerguntarem { get; set; }
+
     public override DateTimeOffset GetUtcNow()
     {
+        AoPerguntarem?.Invoke();
         lock (_trava)
             return System.GetUtcNow() + _salto;
     }

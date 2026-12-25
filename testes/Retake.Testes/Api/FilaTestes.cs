@@ -1,3 +1,4 @@
+using System.Net;
 using Retake.Analise;
 using Retake.Api.Jogadores;
 
@@ -94,6 +95,120 @@ public class FilaTestes
         Assert.Single(servidor.Henrik.Consultas, c => c.Tipo == "conta");
         Assert.Equal([0, 10, 20, 30], servidor.Paginas());
         Assert.Single(servidor.Pastas);
+    }
+
+    [Fact]
+    public async Task Nick_novo_da_conta_que_ja_esta_sendo_buscada_nao_abre_outra_busca()
+    {
+        await using var servidor = await Servidor.Abrir();
+        var jogador = servidor.Henrik.CriarOco(Fulano, 30);
+        var solta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        servidor.Henrik.Interferir = async (_, consulta) =>
+        {
+            if (consulta is { Tipo: "partidas", Inicio: 10 })
+                await solta.Task;
+
+            return false;
+        };
+        var (um, dois) = (servidor.Navegador(), servidor.Navegador());
+        await um.Analisar(Fulano);
+        await Espera.Ate(() => servidor.Paginas().Contains(10), "a segunda página");
+
+        jogador.Nick = Nick.Ler("Nome Novo#BR1")!;
+        var pedido = dois.Analisar("NOME novo#br1");
+        await Espera.Ate(() => servidor.Servico<Fila>().Quantas == 2, "o nick novo na fila");
+        solta.SetResult();
+        await pedido;
+        await dois.EsperarPronto("Nome Novo#BR1");
+
+        Assert.Equal([0, 10, 20, 30], servidor.Paginas());
+        Assert.Single(servidor.Pastas);
+    }
+
+    [Fact]
+    public async Task Visitas_e_pedidos_ao_mesmo_tempo_de_quem_ja_tem_relatorio_sao_uma_busca_so()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 5);
+        var navegador = servidor.Navegador();
+        await navegador.AnalisarAteOFim(Fulano);
+        servidor.Relogio.Pular(TimeSpan.FromMinutes(6));
+        var solta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        servidor.Henrik.Interferir = async (_, _) =>
+        {
+            await solta.Task;
+            return false;
+        };
+
+        await Task.WhenAll(Enumerable.Range(0, 24).Select(i =>
+        {
+            var conta = i % 2 == 0 ? Fulano : "FULANO de tal#br1";
+            return i % 3 == 0 ? navegador.Atualizar(conta) : i % 3 == 1 ? navegador.Painel(conta) : navegador.Analisar(conta);
+        }));
+
+        Assert.Equal(1, servidor.Servico<Fila>().Quantas);
+        solta.SetResult();
+        await navegador.EsperarPronto(Fulano);
+        Assert.Equal([0, 10, 0], servidor.Paginas());
+    }
+
+    [Fact]
+    public async Task Pedido_que_chega_no_instante_em_que_a_conta_e_achada_nao_abre_outra_busca()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 5);
+        var conta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var paginas = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        servidor.Henrik.Interferir = async (_, consulta) =>
+        {
+            await (consulta.Tipo == "conta" ? conta : paginas).Task;
+            return false;
+        };
+        var (atendimento, fila) = (servidor.Servico<Atendimento>(), servidor.Servico<Fila>());
+        var nick = Nick.Ler(Fulano)!;
+
+        // Um nick que há pouco não existia faz o pedido olhar a hora entre procurar a conta e entrar na fila
+        servidor.Servico<Buscador>().SemConta.Lembrar(nick);
+        servidor.Relogio.Pular(TimeSpan.FromMinutes(11));
+        var primeiro = servidor.Navegador().Analisar(Fulano);
+        await Espera.Ate(() => servidor.Henrik.Consultas.Count == 1, "a consulta da conta");
+
+        var achouNoMeio = false;
+        var destaLinha = Environment.CurrentManagedThreadId;
+        servidor.Relogio.AoPerguntarem = () =>
+        {
+            if (Environment.CurrentManagedThreadId != destaLinha)
+                return;
+
+            servidor.Relogio.AoPerguntarem = null;
+            conta.SetResult();
+            achouNoMeio = SpinWait.SpinUntil(
+                () => servidor.Servico<Registro>().Achar(nick, out var jogador) && fila.De(jogador) is not null, TimeSpan.FromSeconds(30));
+        };
+        var segundo = atendimento.Analisar(nick, "outro navegador", IPAddress.Loopback, TestContext.Current.CancellationToken);
+
+        Assert.True(achouNoMeio);
+        Assert.Equal(1, fila.Quantas);
+        paginas.SetResult();
+        await Task.WhenAll(primeiro, segundo);
+        await Espera.Ate(() => fila.Quantas == 0, "o fim da busca");
+        Assert.Single(servidor.Henrik.Consultas, c => c.Tipo == "conta");
+        Assert.Equal([0, 10], servidor.Paginas());
+    }
+
+    [Fact]
+    public async Task A_mesma_conta_nao_entra_duas_vezes_na_fila()
+    {
+        await using var servidor = await Servidor.Abrir();
+        servidor.Henrik.CriarOco(Fulano, 5);
+        await servidor.Navegador().AnalisarAteOFim(Fulano);
+        var jogador = servidor.Servico<Registro>().Todos.Single();
+        var fila = new Fila(tamanho: 20);
+
+        Assert.True(fila.Entrar(new Busca(Nick.Ler(Fulano)!, jogador)));
+        Assert.True(fila.Entrar(new Busca(Nick.Ler("Nome Novo#BR1")!, jogador)));
+
+        Assert.Equal(1, fila.Quantas);
     }
 
     /// <summary>Senão, quem pergunta logo depois da resposta ainda acha a busca na fila e lê "buscando".</summary>

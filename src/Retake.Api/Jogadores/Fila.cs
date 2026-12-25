@@ -13,8 +13,8 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
 
     public Nick Nick { get; } = nick;
 
-    /// <summary>Nulo até a fonte dizer de quem é o nick.</summary>
-    public Acompanhado? Jogador { get; private set; } = jogador;
+    /// <summary>Nulo até a fonte dizer de quem é o nick. Quem o preenche depois é a <see cref="Fila"/>, com a trava dela.</summary>
+    public Acompanhado? Jogador { get; set; } = jogador;
 
     /// <summary>Acaba quando a fonte responde se a conta existe, ou quando ela é dada por fora do ar.</summary>
     public TaskCompletionSource Respondida { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -93,8 +93,8 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
     /// <summary>
     /// A fonte respondeu de quem é o nick. Quem autorizar daqui em diante já encontra o jogador registrado.
     /// </summary>
-    /// <param name="registrar">Recebe os navegadores que autorizaram, com a data. Nulo se a conta não existe.</param>
-    public void Decidir(Func<IReadOnlyDictionary<string, DateTimeOffset>, Acompanhado?> registrar)
+    /// <param name="registrar">Recebe os navegadores que autorizaram, com a data.</param>
+    public void Decidir(Action<IReadOnlyDictionary<string, DateTimeOffset>> registrar)
     {
         lock (_autorizacoes)
         {
@@ -102,7 +102,7 @@ internal sealed class Busca(Nick nick, Acompanhado? jogador)
             if (_fechada)
                 throw new OperationCanceledException();
 
-            Jogador = registrar(_autorizacoes);
+            registrar(_autorizacoes);
             Retomada = EstavaNoMeio(Jogador);
             _fechada = true;
         }
@@ -135,17 +135,41 @@ internal sealed class Fila(int tamanho)
 
     private IEnumerable<Busca> Todas => _naVez is null ? _esperando : _esperando.Prepend(_naVez);
 
+    /// <summary>Não faz nada se o jogador já tem uma busca aqui.</summary>
     /// <returns>Falso quando não há lugar.</returns>
     public bool Entrar(Busca busca, bool mesmoCheia = false)
     {
         lock (_trava)
         {
+            if (busca.Jogador is not null && Todas.Any(b => b.Jogador == busca.Jogador))
+                return true;
+
             if (!mesmoCheia && Todas.Count() >= tamanho)
                 return false;
 
             // A primeira consulta é barata e diz se a conta existe: passa na frente
             _esperando.Insert(busca.Jogador is null ? 0 : _esperando.Count, busca);
             _mudou.TrySetResult();
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// A busca de um nick passa a ser a deste jogador. Procurar outra dele e assumir são um passo só: no meio, uma visita
+    /// abriria a segunda.
+    /// </summary>
+    /// <returns>Falso quando ele já tem outra busca: esta saiu da fila.</returns>
+    public bool Assumir(Busca busca, Acompanhado jogador)
+    {
+        lock (_trava)
+        {
+            if (Todas.Any(b => b.Jogador == jogador))
+            {
+                Tirar(busca);
+                return false;
+            }
+
+            busca.Jogador = jogador;
             return true;
         }
     }
