@@ -52,7 +52,8 @@ dotnet run -c Release --project testes/Retake.DeMentira
 Tudo fica em `dados/`, sem banco: uma pasta por jogador, com nome que não diz quem ele é. Dentro dela, as partidas
 comprimidas e o último relatório. Nick, tag, id e IP não vão para o log, e o nick não aparece em endereço nenhum. "Apagar
 meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco. Se o disco chega ao teto, um jogador novo toma o lugar
-de quem só veio uma vez e há mais tempo ou, sem ninguém assim, de quem voltou e não aparece há uma semana.
+de quem só veio uma vez e há mais tempo ou, sem ninguém assim, de quem voltou e não aparece há uma semana. Quem veio no
+último dia não sai.
 
 ### Como a busca funciona
 

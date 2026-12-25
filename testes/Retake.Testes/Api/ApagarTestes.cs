@@ -174,7 +174,7 @@ public class ApagarTestes
     }
 
     /// <summary>Faz o sistema recusar que o arquivo seja apagado: cada um tem o seu jeito.</summary>
-    private static IDisposable Prender(string arquivo) => OperatingSystem.IsWindows()
+    internal static IDisposable Prender(string arquivo) => OperatingSystem.IsWindows()
         ? new FileStream(arquivo, FileMode.Open, FileAccess.Read, FileShare.Read)
         : new PastaTrancada(Path.GetDirectoryName(arquivo)!);
 

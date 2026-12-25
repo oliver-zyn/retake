@@ -98,6 +98,16 @@ public class ReguasTestes
     }
 
     [Fact]
+    public void So_as_ranked_dizem_quem_joga_junto()
+    {
+        var ranked = UmaPorDia(20, (p, i) => (i < 18 ? p : p.ComAmigo("r2")).Round(Time.Red));
+        var unrated = Enumerable.Range(0, 10)
+            .Select(i => new PartidaFabricada().Em(Inicio.AddDays(30 + i)).ForaDaRanked().ComAmigo("r2").Round(Time.Red));
+
+        Assert.True(Historico([.. ranked, .. unrated]).Partidas[^1].EDesconhecido(1));
+    }
+
+    [Fact]
     public void Margem_contra_si_mesmo_exige_cinco_partidas_no_recorte_e_no_resto()
     {
         var resultado = Historico(UmaPorDia(20, (p, i) => p.No(i < 4 ? "Bind" : "Haven").Round(Time.Red))).Analisar();

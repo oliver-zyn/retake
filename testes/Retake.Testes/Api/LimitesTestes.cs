@@ -114,6 +114,41 @@ public class LimitesTestes
     }
 
     [Fact]
+    public async Task Um_pedido_so_conta_uma_vez_mesmo_que_a_conta_seja_achada_no_meio_dele()
+    {
+        await using var servidor = await Servidor.Abrir(new() { ["AUTORIZACOES_POR_HORA"] = "1" });
+        servidor.Henrik.CriarOco(Fulano, 3);
+        var solta = new TaskCompletionSource();
+        servidor.Henrik.Interferir = async (_, consulta) =>
+        {
+            if (consulta.Tipo == "conta")
+                await solta.Task;
+
+            return false;
+        };
+        var primeiro = servidor.Navegador().Analisar(Fulano);
+        var fila = servidor.Servico<Retake.Api.Jogadores.Fila>();
+        await Espera.Ate(() => fila.Quantas == 1, "a busca começar");
+        var busca = fila.De(Retake.Analise.Nick.Ler(Fulano)!)!;
+
+        // O limite pergunta a hora depois de ver o nick na fila: a fonte responde bem ali
+        servidor.Relogio.AoPerguntarem = () =>
+        {
+            if (!solta.Task.IsCompleted && Environment.StackTrace.Contains("LimitePorIp.Contar", StringComparison.Ordinal))
+            {
+                solta.SetResult();
+                busca.Respondida.Task.Wait(TimeSpan.FromSeconds(30));
+            }
+        };
+        var segundo = await servidor.Navegador().Analisar(Fulano);
+        servidor.Relogio.AoPerguntarem = null;
+
+        Assert.True(solta.Task.IsCompleted);
+        Assert.Equal(HttpStatusCode.OK, segundo.Codigo);
+        Assert.Equal(HttpStatusCode.OK, (await primeiro).Codigo);
+    }
+
+    [Fact]
     public async Task Fila_cheia_recusa_quem_chega_e_abre_quando_alguem_sai()
     {
         await using var servidor = await Servidor.Abrir(new() { ["TAMANHO_DA_FILA"] = "2" });

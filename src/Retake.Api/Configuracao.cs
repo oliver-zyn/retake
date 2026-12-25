@@ -72,7 +72,7 @@ internal sealed record Limites
     /// <summary>Por endereço de IP. Conta também o nick que não existe, porque ele gasta uma consulta.</summary>
     public int NicksNovosPorHora { get; init; } = 5;
 
-    /// <summary>Por endereço de IP: navegadores novos pedindo nicks que já estão guardados.</summary>
+    /// <summary>Por endereço de IP: navegadores novos pedindo nicks que já estão guardados ou na fila.</summary>
     public int AutorizacoesPorHora { get; init; } = 30;
 
     public int TamanhoDaFila { get; init; } = 20;

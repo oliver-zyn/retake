@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Retake.Analise;
 using Retake.Api;
 using Retake.Api.Jogadores;
 
@@ -63,6 +64,60 @@ public class EspacoTestes
         servidor.Relogio.Pular(TimeSpan.FromHours(25));
         Assert.Equal(HttpStatusCode.OK, (await servidor.Navegador().Analisar(Novo)).Codigo);
         Assert.Equal([Novo], Guardados(servidor));
+    }
+
+    [Theory]
+    [InlineData("o formulário")]
+    [InlineData("outro nick da mesma conta")]
+    public async Task Digitar_o_nick_outra_vez_mais_tarde_tambem_e_voltar(string por)
+    {
+        await using var servidor = await Abrir();
+        await Chegar(servidor, Fulano);
+        servidor.Relogio.Pular(TimeSpan.FromHours(2));
+        if (por != "o formulário")
+            servidor.Henrik.Achar(Nick.Ler(Fulano)!)!.Nick = Nick.Ler("Mudou de Nome#BR1")!;
+
+        var agora = por == "o formulário" ? Fulano : "Mudou de Nome#BR1";
+        await Chegar(servidor, agora);
+        servidor.Relogio.Pular(TimeSpan.FromDays(6));
+        await NoTeto(servidor);
+        Assert.Equal("semEspaco", (await servidor.Navegador().Analisar(Novo)).Erro);
+        Assert.Equal([agora], Guardados(servidor));
+
+        servidor.Relogio.Pular(TimeSpan.FromDays(2));
+        Assert.Equal(HttpStatusCode.OK, (await servidor.Navegador().Analisar(Novo)).Codigo);
+        Assert.Equal([Novo], Guardados(servidor));
+    }
+
+    [Fact]
+    public async Task Digitar_o_nick_de_novo_em_minutos_ainda_e_a_mesma_visita()
+    {
+        await using var servidor = await Abrir();
+        await Chegar(servidor, Fulano);
+        servidor.Relogio.Pular(TimeSpan.FromMinutes(10));
+        await Chegar(servidor, Fulano);
+        await NoTeto(servidor);
+        servidor.Relogio.Pular(TimeSpan.FromHours(25));
+
+        Assert.Equal(HttpStatusCode.OK, (await servidor.Navegador().Analisar(Novo)).Codigo);
+        Assert.Equal([Novo], Guardados(servidor));
+    }
+
+    [Fact]
+    public async Task Se_um_arquivo_nao_sai_vai_o_seguinte()
+    {
+        await using var servidor = await Abrir();
+        await Chegar(servidor, Fulano);
+        var arquivo = Path.Combine(servidor.Dados, servidor.Arquivos.First(a => a.EndsWith(".json.gz", StringComparison.Ordinal)));
+        servidor.Relogio.Pular(TimeSpan.FromHours(2));
+        await Chegar(servidor, Beltrano);
+        servidor.Relogio.Pular(TimeSpan.FromDays(2));
+        await NoTeto(servidor);
+
+        using (ApagarTestes.Prender(arquivo))
+            Assert.Equal(HttpStatusCode.OK, (await servidor.Navegador().Analisar(Novo)).Codigo);
+
+        Assert.Equal([Fulano, Novo], Guardados(servidor));
     }
 
     [Fact]
@@ -162,12 +217,23 @@ public class EspacoTestes
     {
         await using var servidor = await Abrir();
         await Chegar(servidor, Fulano);
-        var registro = servidor.Servico<Registro>();
+        await NoTeto(servidor);
+        servidor.Relogio.Pular(TimeSpan.FromDays(2));
+        var espaco = servidor.Servico<Espaco>();
+        var jogador = servidor.Servico<Registro>().Todos[0];
+        var (agora, linha, perguntas) = (servidor.Relogio.GetUtcNow(), Environment.CurrentManagedThreadId, 0);
 
-        Assert.False(registro.Apagar(registro.Todos[0], _ => false));
+        // A hora é vista uma vez para listar quem pode sair e outra na hora de apagar: a visita cai entre as duas
+        servidor.Relogio.AoPerguntarem = () =>
+        {
+            if (Environment.CurrentManagedThreadId == linha && ++perguntas == 2)
+                jogador.Mudar(f => f.Visitada(agora));
+        };
+        Assert.False(espaco.Abrir());
+        servidor.Relogio.AoPerguntarem = null;
+
         Assert.Equal([Fulano], Guardados(servidor));
-        Assert.True(registro.Apagar(registro.Todos[0], _ => true));
-        Assert.Empty(servidor.Arquivos);
+        Assert.Equal(3, servidor.Salvas());
     }
 
     private async Task<Servidor> Abrir(Dictionary<string, string?>? valores = null)

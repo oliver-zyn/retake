@@ -407,6 +407,20 @@ public class AvaliadorTestes
     }
 
     [Fact]
+    public void A_sorte_do_agente_tambem_conta_pessoas()
+    {
+        // Dez partidas com outra Jett, mas uma pessoa só, que faz igual a ele: a régua é a dos duelistas, e a Raze faz bem mais
+        var historico = PorDia(240, _ => 100, (p, i) => (i < 10 ? p.ComAmigo("b1") : p)
+            .Agente("eu", "Jett").Agente("b1", i < 10 ? "Jett" : "Sova").Agente("b2", "Raze")
+            .Round(Time.Red, r => r.Dano("eu", 100).Dano("b1", 100).Dano("b2", 180)));
+
+        var avaliacao = Avaliar(historico, Adr with { Regua = Regua.Agente });
+
+        Assert.InRange(avaliacao.Referencia, 125, 145);
+        Assert.Equal(Desfecho.Resistiu, avaliacao.Tentativa("Pode ser sorte").Desfecho);
+    }
+
+    [Fact]
     public void Custo_leva_a_diferenca_de_cada_round_para_dez_partidas()
     {
         // Com o round que PorDia já põe, são 21 por partida
