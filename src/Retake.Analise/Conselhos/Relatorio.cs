@@ -64,6 +64,7 @@ public sealed record Relatorio
 
     public required int FaltamParaConselhos { get; init; }
 
+    /// <summary>Duas frases, ou uma só, a do ponto forte, na fase dos números.</summary>
     public required string Resumo { get; init; }
 
     /// <summary>Até três, o que mais custa primeiro. Vazio na fase completa quer dizer nada a consertar.</summary>

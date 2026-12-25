@@ -13,7 +13,7 @@ export interface Relatorio {
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
   faltamParaConselhos: number;
-  /** Duas frases. */
+  /** Duas frases. Com menos de 100 partidas, uma só: a do ponto forte. */
   resumo: string;
   /** 0 a 3, o que mais custa primeiro. Vazio com fase completo = "nada a consertar". */
   consertar: Ponto[];

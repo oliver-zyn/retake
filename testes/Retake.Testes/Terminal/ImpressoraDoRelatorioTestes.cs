@@ -34,6 +34,20 @@ public class ImpressoraDoRelatorioTestes
         Assert.Contains(Frio.Resumo, UmaLinhaSo(Imprimir(Frio with { Consertar = [] })));
     }
 
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, "Falta 1 partida para os conselhos: com menos de 100, acaso e defeito se confundem. O resumo.")]
+    [InlineData(80, "Faltam 80 partidas para os conselhos: com menos de 100, acaso e defeito se confundem. O resumo.")]
+    public void Com_menos_de_cem_partidas_diz_quantas_faltam(int faltam, string? esperado)
+    {
+        var texto = UmaLinhaSo(Imprimir(Frio with { Consertar = [], FaltamParaConselhos = faltam, Resumo = "O resumo." }));
+
+        if (esperado is null)
+            Assert.DoesNotContain("para os conselhos", texto);
+        else
+            Assert.Contains(esperado, texto);
+    }
+
     [Fact]
     public void Cada_arma_aparece_uma_vez_com_os_duelos_e_o_hs()
     {

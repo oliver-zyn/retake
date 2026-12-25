@@ -32,6 +32,19 @@ public class ConselheiroTestes
         Assert.NotEmpty(relatorio.Numeros);
     }
 
+    /// <summary>Quem mostra o relatório já diz quantas faltam: no resumo, a conta apareceria duas vezes.</summary>
+    [Theory]
+    [InlineData(20)]
+    [InlineData(99)]
+    public void Com_menos_de_cem_partidas_o_resumo_so_fala_do_ponto_forte(int partidas)
+    {
+        var semForte = Relatar(PorDia(partidas, _ => 100));
+        var comForte = Relatorios.De(semente: 1, partidas: 99, new Perfil { QuedaNaPrimeira = 2, Habilidade = 1 });
+
+        Assert.Equal("Nenhum ponto forte se separou do acaso ainda.", semForte.Resumo);
+        Assert.Matches("^(O que você faz de melhor|O seu primeiro ponto forte|Um ponto a seu favor) é [^.]+\\.$", comForte.Resumo);
+    }
+
     [Fact]
     public void Com_menos_de_cem_partidas_nao_ha_conselho_e_so_fica_o_ponto_forte_de_certeza_alta()
     {
@@ -102,6 +115,19 @@ public class ConselheiroTestes
         Assert.DoesNotContain("palpite", ponto.Causa.Ressalva);
         Assert.NotNull(ponto.Treino);
         Assert.Null(ponto.PorQueNaoMais);
+    }
+
+    /// <summary>A caixa da causa abre com "É um palpite", e o texto dela não repete.</summary>
+    [Fact]
+    public void Nenhuma_causa_repete_que_e_palpite()
+    {
+        var consertos = Candidatos.Para(PorDia(20, _ => 100, (p, _) => p.Agente("eu", "Jett")))
+            .Where(c => c.Fraco is not null)
+            .SelectMany(c => (Conserto[])[c.Fraco!(AlgunsFatos), c.Fraco(AlgunsFatos with { Partidas = 84 })])
+            .ToArray();
+
+        Assert.True(consertos.Length > 40);
+        Assert.All(consertos, c => Assert.DoesNotContain("palpite", c.Palpite + c.Ressalva, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
