@@ -75,6 +75,80 @@ public class LimitesTestes
     }
 
     [Fact]
+    public async Task Navegadores_novos_contam_tambem_enquanto_o_nick_espera_a_fonte()
+    {
+        const string ip = "203.0.113.9";
+        await using var servidor = await Servidor.Abrir(new() { ["AUTORIZACOES_POR_HORA"] = "2", ["TRUST_PROXY"] = "1" });
+        servidor.Henrik.CriarOco(Fulano, 3);
+        var solta = new TaskCompletionSource();
+        servidor.Henrik.Interferir = async (_, consulta) =>
+        {
+            if (consulta.Tipo == "conta")
+                await solta.Task;
+
+            return false;
+        };
+        var primeiro = servidor.Navegador(ip);
+        var primeira = primeiro.Analisar(Fulano);
+        await Espera.Ate(() => servidor.Henrik.Consultas.Count == 1, "a consulta da conta");
+        servidor.Relogio.Pular(TimeSpan.FromSeconds(9));
+        Assert.Equal("buscando", (await primeira).Situacao);
+
+        // Seis de uma vez, e só dois cabem no limite
+        var pedidos = Enumerable.Range(0, 6).Select(_ => servidor.Navegador(ip).Analisar(Fulano)).ToArray();
+        await Espera.Ate(() => pedidos.Count(p => p.IsCompleted) == 4, "as recusas");
+        foreach (var recusado in pedidos.Where(p => p.IsCompleted))
+        {
+            var recusa = await recusado;
+            Assert.Equal((HttpStatusCode.TooManyRequests, "muitosPedidos"), (recusa.Codigo, recusa.Erro));
+        }
+
+        // Quem já está na busca pode perguntar de novo, e outro endereço não paga por este
+        Task<Resposta>[] aceitos =
+            [primeiro.Analisar(Fulano), servidor.Navegador("203.0.113.8").Analisar(Fulano), .. pedidos.Where(p => !p.IsCompleted)];
+        solta.SetResult();
+        Assert.All(await Task.WhenAll(aceitos), r => Assert.Equal(HttpStatusCode.OK, r.Codigo));
+
+        await primeiro.EsperarPronto(Fulano);
+        Assert.Equal(4, servidor.Servico<Retake.Api.Jogadores.Registro>().Todos[0].Ficha.Autorizacoes.Count);
+    }
+
+    [Fact]
+    public async Task Um_pedido_so_conta_uma_vez_mesmo_que_a_conta_seja_achada_no_meio_dele()
+    {
+        await using var servidor = await Servidor.Abrir(new() { ["AUTORIZACOES_POR_HORA"] = "1" });
+        servidor.Henrik.CriarOco(Fulano, 3);
+        var solta = new TaskCompletionSource();
+        servidor.Henrik.Interferir = async (_, consulta) =>
+        {
+            if (consulta.Tipo == "conta")
+                await solta.Task;
+
+            return false;
+        };
+        var primeiro = servidor.Navegador().Analisar(Fulano);
+        var fila = servidor.Servico<Retake.Api.Jogadores.Fila>();
+        await Espera.Ate(() => fila.Quantas == 1, "a busca começar");
+        var busca = fila.De(Retake.Analise.Nick.Ler(Fulano)!)!;
+
+        // O limite pergunta a hora depois de ver o nick na fila: a fonte responde bem ali
+        servidor.Relogio.AoPerguntarem = () =>
+        {
+            if (!solta.Task.IsCompleted && Environment.StackTrace.Contains("LimitePorIp.Contar", StringComparison.Ordinal))
+            {
+                solta.SetResult();
+                busca.Respondida.Task.Wait(TimeSpan.FromSeconds(30));
+            }
+        };
+        var segundo = await servidor.Navegador().Analisar(Fulano);
+        servidor.Relogio.AoPerguntarem = null;
+
+        Assert.True(solta.Task.IsCompleted);
+        Assert.Equal(HttpStatusCode.OK, segundo.Codigo);
+        Assert.Equal(HttpStatusCode.OK, (await primeiro).Codigo);
+    }
+
+    [Fact]
     public async Task Fila_cheia_recusa_quem_chega_e_abre_quando_alguem_sai()
     {
         await using var servidor = await Servidor.Abrir(new() { ["TAMANHO_DA_FILA"] = "2" });

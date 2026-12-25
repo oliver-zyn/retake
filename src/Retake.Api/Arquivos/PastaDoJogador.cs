@@ -65,6 +65,11 @@ internal sealed partial class PastaDoJogador(string pasta, Disco disco)
         disco.Apagar(ArquivoDaPartida(nome, SemComprimir));
     }
 
+    /// <summary>Em bytes, o que sai do disco com ele.</summary>
+    public long Tamanho() => Directory.Exists(pasta)
+        ? new DirectoryInfo(pasta).EnumerateFiles("*", SearchOption.AllDirectories).Sum(a => a.Length)
+        : 0;
+
     /// <summary>
     /// A ficha sai por último: enquanto ela existe, também depois de reiniciar, dá para achar o jogador e terminar de apagar.
     /// </summary>

@@ -39,6 +39,25 @@ public sealed record Perfil
     public double TradesPerdidos { get; init; }
 
     public IReadOnlyList<string> Agentes { get; init; } = ["Jett", "Neon", "Phoenix", "Clove", "Chamber"];
+
+    /// <summary>Quem joga sempre no time dele, até quatro. Os outros da mesa são gente nova a cada partida.</summary>
+    public IReadOnlyList<Amigo> Amigos { get; init; } = [];
+}
+
+/// <summary>Joga no mesmo time e no mesmo elo dele. Sem nada, joga como qualquer desconhecido.</summary>
+public sealed record Amigo
+{
+    /// <summary>Em que parte das partidas ele está.</summary>
+    public double Presenca { get; init; } = 0.8;
+
+    /// <summary>Nulo para jogar com o que faltar no time.</summary>
+    public string? Agente { get; init; }
+
+    /// <summary>Em pontos: 0,1 leva 30% de HS para 40%. Negativo para quem mira mal.</summary>
+    public double HeadshotsAMais { get; init; }
+
+    /// <summary>0,5 é usar metade a mais das habilidades.</summary>
+    public double HabilidadesAMais { get; init; }
 }
 
 /// <summary>
@@ -95,9 +114,16 @@ public sealed class Simulador
     private Partida Jogar(string id, DateTimeOffset inicio, int posicaoNaSessao)
     {
         var agentes = Comp(_perfil.Agentes[_acaso.Next(_perfil.Agentes.Count)]).Concat(Comp(null)).ToArray();
+        var amigos = _perfil.Amigos.Select(a => _acaso.NextDouble() < a.Presenca ? a : null).ToArray();
+        foreach (var (i, amigo) in amigos.Index())
+        {
+            if (amigo?.Agente is { } dele)
+                Escolher(agentes, 1 + i, dele);
+        }
+
         var mesa = Enumerable.Range(0, 10).Select(i => new Boneco
         {
-            Id = i == 0 ? Eu : new JogadorId($"j{i}"),
+            Id = i == 0 ? Eu : new JogadorId($"{id}-j{i}"),
             Time = i < 5 ? Time.Red : Time.Blue,
             Agente = agentes[i],
             Elo = 1 + _acaso.Next(3),
@@ -107,6 +133,16 @@ public sealed class Simulador
         }).ToArray();
 
         var eu = mesa[0];
+        foreach (var (i, amigo) in amigos.Index())
+        {
+            if (amigo is null)
+                continue;
+
+            var lugar = mesa[1 + i];
+            (lugar.Id, lugar.Elo, lugar.Amigo) = (new JogadorId($"amigo{i}"), eu.Elo, amigo);
+            lugar.MiraDoDia += amigo.HeadshotsAMais;
+        }
+
         eu.Forca += _perfil.Habilidade
             - (posicaoNaSessao == 1 ? _perfil.QuedaNaPrimeira : 0)
             - (posicaoNaSessao >= 4 ? _perfil.QuedaDaQuartaEmDiante : 0)
@@ -140,7 +176,7 @@ public sealed class Simulador
                     Agente = b.Agente,
                     Elo = new Elo(20 + b.Elo, Elos[b.Elo]),
                     HabilidadesUsadas = (int)(rounds.Count * Math.Max(0.5, 2.2 + 0.4 * Normal())
-                        * (b == eu ? 1 - _perfil.HabilidadesAMenos : 1)),
+                        * (b == eu ? 1 - _perfil.HabilidadesAMenos : 1 + (b.Amigo?.HabilidadesAMais ?? 0))),
                 }),
             ],
         };
@@ -332,6 +368,21 @@ public sealed class Simulador
         return [.. comp.OrderBy(_ => _acaso.Next())];
     }
 
+    /// <summary>Troca de lugar com quem já está com o agente ou, sem ninguém, toma o lugar de quem é da mesma função.</summary>
+    private static void Escolher(string[] agentes, int lugar, string agente)
+    {
+        var doTime = agentes.AsSpan(0, 5);
+        if (doTime[0] == agente)
+            return;
+
+        var troca = doTime.IndexOf(agente);
+        for (var i = 1; i < doTime.Length && troca < 0; i++)
+            troca = Agentes.FuncaoDe(doTime[i]) == Agentes.FuncaoDe(agente) ? i : -1;
+
+        troca = troca < 0 ? lugar : troca;
+        (doTime[troca], doTime[lugar]) = (doTime[lugar], agente);
+    }
+
     private Boneco Sortear(Boneco[] bonecos, Func<Boneco, double> peso)
     {
         var sorteado = _acaso.NextDouble() * bonecos.Sum(peso);
@@ -354,17 +405,19 @@ public sealed class Simulador
 
     private sealed class Boneco
     {
-        public required JogadorId Id { get; init; }
+        public required JogadorId Id { get; set; }
 
         public required Time Time { get; init; }
 
         public required string Agente { get; init; }
 
-        public required int Elo { get; init; }
+        public required int Elo { get; set; }
 
         public required bool Duelista { get; init; }
 
-        public required double MiraDoDia { get; init; }
+        public required double MiraDoDia { get; set; }
+
+        public Amigo? Amigo { get; set; }
 
         public double Forca { get; set; }
 

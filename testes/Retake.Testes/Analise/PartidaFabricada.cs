@@ -4,7 +4,8 @@ namespace Retake.Testes.Analise;
 
 /// <summary>
 /// Monta uma partida para teste. No Red jogam "eu" e "r2" a "r5"; no Blue, "b1" a "b5". O Red começa no ataque. Quem o
-/// teste não menciona fica parado na origem do mapa, com full buy e sem dano.
+/// teste não menciona fica parado na origem do mapa, com full buy e sem dano. Fora "eu" e os amigos, "b1" é outra pessoa em
+/// cada partida.
 /// </summary>
 public sealed class PartidaFabricada
 {
@@ -16,6 +17,7 @@ public sealed class PartidaFabricada
     private readonly Dictionary<string, string?> _agentes = [];
     private readonly Dictionary<string, int> _habilidades = [];
     private readonly Dictionary<string, Elo> _elos = [];
+    private readonly HashSet<string> _amigos = [];
     private readonly List<Round> _rounds = [];
     private string _id = Guid.NewGuid().ToString();
     private DateTimeOffset _inicio = new(2026, 1, 10, 20, 0, 0, TimeSpan.Zero);
@@ -37,6 +39,9 @@ public sealed class PartidaFabricada
     public PartidaFabricada SemMim() => Com(() => _semMim = true);
 
     public PartidaFabricada Agente(string jogador, string? agente) => Com(() => _agentes[jogador] = agente);
+
+    /// <summary>A mesma pessoa em todas as partidas em que é declarado.</summary>
+    public PartidaFabricada ComAmigo(string jogador) => Com(() => _amigos.Add(jogador));
 
     /// <summary>Quem não é mencionado fica sem elo.</summary>
     public PartidaFabricada Elo(string jogador, int ordem) =>
@@ -72,12 +77,31 @@ public sealed class PartidaFabricada
         Ranked = _ranked,
         Vencedor = _vencedor,
         Jogadores = [.. Red.Where(j => !_semMim || j != "eu").Select(j => Jogador(j, Time.Red)), .. Blue.Select(j => Jogador(j, Time.Blue))],
-        Rounds = _rounds,
+        Rounds = [.. _rounds.Select(ComOsIds)],
+    };
+
+    private JogadorId Id(string jogador) => new(jogador == "eu" || _amigos.Contains(jogador) ? jogador : $"{jogador}-{_id}");
+
+    private JogadorId Id(JogadorId jogador) => Id(jogador.Valor);
+
+    private Round ComOsIds(Round round) => round with
+    {
+        Atuacoes = [.. round.Atuacoes.Select(a => a with { Jogador = Id(a.Jogador) })],
+        Kills =
+        [
+            .. round.Kills.Select(k => k with
+            {
+                Autor = k.Autor is { } autor ? Id(autor) : null,
+                Vitima = Id(k.Vitima),
+                Assistentes = [.. k.Assistentes.Select(Id)],
+                Posicoes = k.Posicoes.ToDictionary(p => Id(p.Key), p => p.Value),
+            }),
+        ],
     };
 
     private Jogador Jogador(string id, Time time) => new()
     {
-        Id = new JogadorId(id),
+        Id = Id(id),
         Time = time,
         Agente = _agentes.GetValueOrDefault(id, "Sova"),
         HabilidadesUsadas = _habilidades.TryGetValue(id, out var total) ? total : null,

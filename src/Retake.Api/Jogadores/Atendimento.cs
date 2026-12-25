@@ -11,15 +11,13 @@ internal sealed class Atendimento(
     Fila fila,
     Buscador buscador,
     Analista analista,
-    Disco disco,
+    Espaco espaco,
     IFonteDePartidas fonte,
     Configuracao configuracao,
     TimeProvider relogio)
 {
     /// <summary>Quase sempre dá para dizer na hora se o nick existe. Se a fonte demora, a tela de busca assume.</summary>
     private static readonly TimeSpan EsperaPelaConta = TimeSpan.FromSeconds(8);
-
-    private static readonly TimeSpan EntreAnotacoesDeVisita = TimeSpan.FromHours(1);
 
     private static readonly TimeSpan EsperaPelaFila = TimeSpan.FromMinutes(2);
 
@@ -36,12 +34,13 @@ internal sealed class Atendimento(
     /// <summary>Guarda a autorização e começa a busca, se for hora.</summary>
     public async Task<Painel> Analisar(Nick nick, string navegador, IPAddress ip, CancellationToken cancelar)
     {
+        var contada = false;
         while (true)
         {
             if (registro.Achar(nick, out var jogador))
             {
-                if (!jogador.Ficha.AutorizadaPor(navegador) && Autorizacoes.Contar(ip) is { } falta)
-                    throw RecusaException.MuitosPedidos(falta);
+                if (!jogador.Ficha.AutorizadaPor(navegador))
+                    ContarAutorizacao();
 
                 if (Autorizar(jogador, navegador))
                     return Montar(jogador, navegador);
@@ -55,12 +54,21 @@ internal sealed class Atendimento(
             if (buscador.SemConta.Tem(nick))
                 return new Painel(new NaoEncontrado());
 
-            if (EntrarNaFila(nick, ip) is not { } busca || !busca.Autorizar(navegador, relogio.GetUtcNow()))
+            if (EntrarNaFila(nick, navegador, ip, ContarAutorizacao) is not { } busca || !busca.Autorizar(navegador, relogio.GetUtcNow()))
                 continue;
 
             await Task.WhenAny(busca.Respondida.Task, Task.Delay(EsperaPelaConta, relogio, cancelar));
             cancelar.ThrowIfCancellationRequested();
             return Consultar(nick, navegador);
+        }
+
+        // Uma volta a mais ali em cima não é outra autorização
+        void ContarAutorizacao()
+        {
+            if (!contada && Autorizacoes.Contar(ip) is { } falta)
+                throw RecusaException.MuitosPedidos(falta);
+
+            contada = true;
         }
     }
 
@@ -126,19 +134,24 @@ internal sealed class Atendimento(
     }
 
     /// <returns>Nula quando a fonte acabou de dizer de quem é o nick: não há mais o que esperar na fila.</returns>
-    private Busca? EntrarNaFila(Nick nick, IPAddress ip)
+    private Busca? EntrarNaFila(Nick nick, string navegador, IPAddress ip, Action contarAutorizacao)
     {
         // Dois pedidos seguidos do mesmo nick entram na mesma busca
         lock (_entrada)
         {
             if (fila.De(nick) is { } jaPedida)
+            {
+                if (!jaPedida.AutorizadaPor(navegador))
+                    contarAutorizacao();
+
                 return jaPedida;
+            }
 
             // A busca que havia pode ter achado a conta, ou não, depois que este pedido olhou
             if (registro.Achar(nick, out _) || buscador.SemConta.Tem(nick))
                 return null;
 
-            if (disco.Usado + configuracao.Limites.EspacoPorJogador * (fila.QuantosNovos() + 1) > configuracao.Limites.TetoDeDisco)
+            if (!espaco.Pode())
                 throw RecusaException.SemEspaco();
 
             if (fila.Quantas >= configuracao.Limites.TamanhoDaFila)
@@ -146,6 +159,10 @@ internal sealed class Atendimento(
 
             if (NicksNovos.Contar(ip) is { } falta)
                 throw RecusaException.MuitosNicks(falta);
+
+            // Só depois de todas as recusas: ninguém sai por causa de um pedido que não vai ser atendido
+            if (!espaco.Abrir())
+                throw RecusaException.SemEspaco();
 
             var busca = new Busca(nick, null);
             return fila.Entrar(busca) ? busca : throw RecusaException.FilaCheia(EsperaPelaFila);
@@ -160,9 +177,8 @@ internal sealed class Atendimento(
                 return false;
 
             var agora = relogio.GetUtcNow();
-            jogador.Mudar(f => f with
+            jogador.Mudar(f => f.Visitada(agora) with
             {
-                VisitadoEm = agora,
                 Autorizacoes = [.. f.Autorizacoes.Where(a => a.Navegador != navegador), new Autorizacao(navegador, agora)],
             });
             return true;
@@ -182,8 +198,8 @@ internal sealed class Atendimento(
                 throw RecusaException.SemAutorizacao();
 
             var agora = relogio.GetUtcNow();
-            if (agora - jogador.Ficha.VisitadoEm > EntreAnotacoesDeVisita)
-                jogador.Mudar(f => f with { VisitadoEm = agora });
+            if (agora - jogador.Ficha.VisitadoEm > Ficha.EntreVisitas)
+                jogador.Mudar(f => f.Visitada(agora));
 
             // Sem lugar na fila, a visita vê o que já há: a próxima consulta da tela tenta outra vez
             if (BuscaLigada && fila.De(jogador) is null && FaltaParaBuscar(jogador) is null)

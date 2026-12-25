@@ -7,6 +7,9 @@ namespace Retake.Api.Arquivos;
 /// <summary>O <c>jogador.json</c>: quem é, quem autorizou e em que pé está a busca.</summary>
 internal sealed record Ficha
 {
+    /// <summary>Com menos que isto entre uma vinda e outra, ainda é a mesma visita.</summary>
+    public static readonly TimeSpan EntreVisitas = TimeSpan.FromHours(1);
+
     public required string Puuid { get; init; }
 
     /// <summary>Como a fonte escreve, com a tag.</summary>
@@ -24,6 +27,12 @@ internal sealed record Ficha
 
     public required DateTimeOffset VisitadoEm { get; init; }
 
+    /// <summary>
+    /// Ninguém voltou depois da primeira visita. Falso também na ficha escrita antes de isto existir: sem saber, vale como quem
+    /// voltou.
+    /// </summary>
+    public bool SoUmaVisita { get; init; }
+
     public required IReadOnlyList<Autorizacao> Autorizacoes { get; init; }
 
     public Andamento Busca { get; init; } = new();
@@ -32,6 +41,12 @@ internal sealed record Ficha
     public Conta Conta => new(new JogadorId(Puuid), Analise.Nick.Ler(Nick)!, Regiao, Plataforma);
 
     public bool AutorizadaPor(string navegador) => Autorizacoes.Any(a => a.Navegador == navegador);
+
+    public Ficha Visitada(DateTimeOffset agora) => this with
+    {
+        VisitadoEm = agora,
+        SoUmaVisita = SoUmaVisita && agora - VisitadoEm <= EntreVisitas,
+    };
 }
 
 /// <param name="Navegador">O identificador do navegador já embaralhado: quem lê o disco não consegue se passar por ele.</param>

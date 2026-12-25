@@ -32,9 +32,9 @@ public class ReguasTestes
     }
 
     [Fact]
-    public void Sem_dez_partidas_do_mesmo_agente_vale_a_mesma_funcao()
+    public void Sem_dez_pessoas_com_o_mesmo_agente_vale_a_mesma_funcao()
     {
-        // Jett em nove partidas não basta; Raze, também duelista, completa a régua
+        // Nove pessoas de Jett não bastam; Raze, também duelista, completa a régua
         var partidas = UmaPorDia(10, (p, i) => p
             .Agente("eu", "Jett").Agente("b1", i < 9 ? "Jett" : "Raze")
             .Round(Time.Red, r => r.Dano("eu", 100).Dano("b1", i < 9 ? 100 : 200)));
@@ -61,7 +61,7 @@ public class ReguasTestes
     }
 
     [Fact]
-    public void Regua_do_agente_exige_dez_partidas_dentro_do_subconjunto()
+    public void Regua_do_agente_exige_dez_pessoas_dentro_do_subconjunto()
     {
         var historico = Historico(UmaPorDia(12, (p, _) => p
             .Agente("eu", "Jett").Agente("b1", "Jett").Round(Time.Red)));
@@ -69,6 +69,42 @@ public class ReguasTestes
         Assert.NotNull(historico.Analisar().Medicao(Metricas.Adr, Recorte.Geral)!.ContraOAgente);
         Assert.Null(historico.Analisar(p => p.Inicio < Inicio.AddDays(9))
             .Medicao(Metricas.Adr, Recorte.Geral)!.ContraOAgente);
+    }
+
+    [Fact]
+    public void Quem_joga_sempre_junto_nao_e_regua_do_agente()
+    {
+        var partidas = UmaPorDia(20, (p, _) => p
+            .Agente("eu", "Jett").Agente("b1", "Jett").Agente("r2", "Jett").ComAmigo("r2")
+            .Round(Time.Red, r => r.Dano("eu", 100).Dano("b1", 100).Dano("r2", 300)));
+
+        var adr = Historico(partidas).Analisar().Medicao(Metricas.Adr, Recorte.Geral)!;
+
+        Assert.Equal((100, 20), (adr.ContraOAgente!.Referencia, adr.ContraOAgente.AmostraDaReferencia));
+    }
+
+    [Theory]
+    [InlineData(200, 9, true)]
+    [InlineData(200, 10, false)] // 5% das partidas
+    [InlineData(20, 2, true)] // em um histórico curto, encontrar de novo ainda é coincidência
+    [InlineData(20, 3, false)]
+    public void Quem_esta_em_uma_de_cada_vinte_partidas_joga_junto(int partidas, int com, bool desconhecido)
+    {
+        var historico = Historico(UmaPorDia(partidas, (p, i) => (i < partidas - com ? p : p.ComAmigo("r2")).Round(Time.Red)));
+
+        Assert.Equal(desconhecido, historico.Partidas[^1].EDesconhecido(1));
+        Assert.True(historico.Partidas[^1].EDesconhecido(2));
+        Assert.False(historico.Partidas[^1].EDesconhecido(0));
+    }
+
+    [Fact]
+    public void So_as_ranked_dizem_quem_joga_junto()
+    {
+        var ranked = UmaPorDia(20, (p, i) => (i < 18 ? p : p.ComAmigo("r2")).Round(Time.Red));
+        var unrated = Enumerable.Range(0, 10)
+            .Select(i => new PartidaFabricada().Em(Inicio.AddDays(30 + i)).ForaDaRanked().ComAmigo("r2").Round(Time.Red));
+
+        Assert.True(Historico([.. ranked, .. unrated]).Partidas[^1].EDesconhecido(1));
     }
 
     [Fact]

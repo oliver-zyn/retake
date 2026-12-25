@@ -16,10 +16,16 @@ internal sealed class Embaralhamento(Historico historico)
         ? ChanceTrocandoComQuemJogaIgual(serie, vezes)
         : ChanceTrocandoNaPartida(serie, regua == Regua.MesmoElo, vezes);
 
-    /// <summary>Em cada partida, sorteia um dos dez.</summary>
+    /// <summary>Em cada partida, sorteia um dos dez. Na régua do elo, quem joga sempre com ele não entra em lado nenhum.</summary>
     private double ChanceTrocandoNaPartida(Serie serie, bool soMesmoElo, int vezes)
     {
-        var conta = ContaNaPartida(serie, soMesmoElo);
+        int[][] candidatos =
+        [
+            .. historico.Partidas.Select(p => Enumerable.Range(0, p.Dados.Jogadores.Count)
+                .Where(lugar => !soMesmoElo || lugar == p.Lugar || p.EDesconhecido(lugar))
+                .ToArray()),
+        ];
+        var conta = ContaNaPartida(serie, soMesmoElo, candidatos);
         var observada = conta([.. historico.Partidas.Select(p => p.Lugar)]);
 
         var acaso = new Random(Semente);
@@ -28,7 +34,7 @@ internal sealed class Embaralhamento(Historico historico)
         for (var v = 0; v < vezes; v++)
         {
             for (var i = 0; i < lugares.Length; i++)
-                lugares[i] = acaso.Next(historico.Partidas[i].Dados.Jogadores.Count);
+                lugares[i] = candidatos[i][acaso.Next(candidatos[i].Length)];
 
             sorteadas[v] = conta(lugares);
         }
@@ -99,16 +105,16 @@ internal sealed class Embaralhamento(Historico historico)
         return (1.0 + sorteadas.Count(s => Math.Abs(s - centro) >= distancia)) / (1 + sorteadas.Length);
     }
 
-    private Func<int[], double> ContaNaPartida(Serie serie, bool soMesmoElo)
+    private Func<int[], double> ContaNaPartida(Serie serie, bool soMesmoElo, int[][] candidatos)
     {
         var lugares = historico.Lugares;
         var outros = new Razao[historico.Partidas.Count * lugares];
         for (var i = 0; i < historico.Partidas.Count; i++)
         {
             var jogadores = historico.Partidas[i].Dados.Jogadores;
-            for (var a = 0; a < jogadores.Count; a++)
+            foreach (var a in candidatos[i])
             {
-                for (var b = 0; b < jogadores.Count; b++)
+                foreach (var b in candidatos[i])
                 {
                     if (a != b && (!soMesmoElo || (jogadores[a].Elo is { } elo && elo == jogadores[b].Elo)))
                         outros[i * lugares + a] += serie.De(i, b);
@@ -185,7 +191,7 @@ internal sealed class Embaralhamento(Historico historico)
         }
     }
 
-    /// <summary>O mesmo critério da régua: quem jogou com o agente ou, com poucas partidas, na mesma função.</summary>
+    /// <summary>O mesmo critério da régua: desconhecidos com o agente ou, se são poucos, na mesma função.</summary>
     private Razao[]? OutrosComo(string agente, Serie serie)
     {
         return Com(outro => outro == agente)
@@ -194,20 +200,20 @@ internal sealed class Embaralhamento(Historico historico)
         Razao[]? Com(Func<string?, bool> serve)
         {
             var atuacoes = new List<Razao>();
-            var partidas = 0;
+            var gente = new GenteDaRegua();
             foreach (var (i, partida) in historico.Partidas.Index())
             {
-                var antes = atuacoes.Count;
                 foreach (var (lugar, jogador) in partida.Dados.Jogadores.Index())
                 {
-                    if (lugar != partida.Lugar && serve(jogador.Agente) && serie.De(i, lugar) is { Amostra: > 0 } razao)
-                        atuacoes.Add(razao);
-                }
+                    if (!partida.EDesconhecido(lugar) || !serve(jogador.Agente) || serie.De(i, lugar) is not { Amostra: > 0 } razao)
+                        continue;
 
-                partidas += atuacoes.Count > antes ? 1 : 0;
+                    atuacoes.Add(razao);
+                    gente.Contar(i, jogador.Id);
+                }
             }
 
-            return partidas >= Reguas.MinimoDeReferencia ? [.. atuacoes] : null;
+            return gente.Basta ? [.. atuacoes] : null;
         }
     }
 }

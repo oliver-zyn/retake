@@ -11,6 +11,9 @@ réguas, com margem de erro:
 2. **o agente:** quem joga com o mesmo agente ou, sem amostra, na mesma função;
 3. **você mesmo:** um recorte (mapa, lado, agente, posição na sessão, placar, pistol) contra o resto do seu jogo.
 
+Contra o agente e contra o elo só valem desconhecidos: quem joga sempre com você pesaria em todas as partidas, e a média
+seria a dele.
+
 Uma régua só engana. Usar menos habilidades que os outros parece defeito até a comparação ser com quem joga o mesmo
 agente.
 
@@ -48,7 +51,9 @@ dotnet run -c Release --project testes/Retake.DeMentira
 
 Tudo fica em `dados/`, sem banco: uma pasta por jogador, com nome que não diz quem ele é. Dentro dela, as partidas
 comprimidas e o último relatório. Nick, tag, id e IP não vão para o log, e o nick não aparece em endereço nenhum. "Apagar
-meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco.
+meus dados" tira tudo. Quem passa 30 dias sem voltar sai do disco. Se o disco chega ao teto, um jogador novo toma o lugar
+de quem só veio uma vez e há mais tempo ou, sem ninguém assim, de quem voltou e não aparece há uma semana. Quem veio no
+último dia não sai.
 
 ### Como a busca funciona
 
@@ -170,7 +175,7 @@ se confundem.
 
 - **As contas são as mesmas**, com os mesmos mínimos. O que não chega ao mínimo no corte diz que faltam partidas, sem taxa.
   O resultado é o de analisar só aquelas partidas, menos no que depende do histórico inteiro: a tabela de chances de vencer
-  o round e a posição da partida na sessão.
+  o round, a posição da partida na sessão e quem joga junto.
 - **"Melhorou" e "piorou"** só aparecem quando a margem de 95% da diferença para todas as partidas não passa pelo zero e
   há pelo menos dez partidas fora do corte, e se a diferença aparece no número escrito, do mesmo lado. A FB e a FD são
   escritas por partida, mas comparadas por round: partida mais longa não vira piora. No resto, "igual ao de sempre". As
@@ -207,8 +212,11 @@ entra no repositório. Os das telas, e os que abrem o navegador, estão no [READ
 - **A margem de 95%** sorteia partidas inteiras, porque os rounds da mesma partida não são independentes. A semente é
   fixa: a mesma entrada dá sempre a mesma saída.
 - **O HS% por arma** conta como o Tracker: dos tiros que acertaram quem o jogador matou com a arma, quantos foram na
-  cabeça. O jogo não diz de que arma saiu cada tiro, só de que arma foi a kill. A média é a de quem estava no mesmo elo. O
-  HS% geral conta todos os tiros, e é dele que sai quanto vale um ponto de mira.
+  cabeça. O jogo não diz de que arma saiu cada tiro, só de que arma foi a kill. A média é a dos
+  desconhecidos que estavam no mesmo elo. O HS% geral conta todos os tiros, e é dele que sai quanto vale um ponto de mira.
+- **Quem joga junto** é quem está em 5% das partidas ou mais, com o mínimo de três. Fica fora da régua do elo e da do
+  agente, que pedem dez pessoas diferentes. Sem elas, a do agente passa para a função, e a do elo, para os outros nove, e o
+  relatório diz isso. Nos outros nove da partida entra todo mundo.
 - **O relatório** segue um contrato com as telas, `web/src/dados/contrato.ts`. Um teste compara o JSON com ele, campo a campo.
 - **As partidas são somadas uma vez só.** `Historico.Analisar(filtro)` refaz valores, réguas e margens com qualquer
   subconjunto delas.

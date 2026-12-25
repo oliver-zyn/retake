@@ -6,10 +6,10 @@ internal enum Regua
     /// <summary>Os outros nove das mesmas partidas.</summary>
     Partida,
 
-    /// <summary>Quem joga com os mesmos agentes. Para o que muda com a função: abrir, usar habilidade, andar junto.</summary>
+    /// <summary>Desconhecidos que jogam com os mesmos agentes. Para o que muda com a função: abrir, usar habilidade, andar junto.</summary>
     Agente,
 
-    /// <summary>Quem estava no mesmo elo na partida ou, sem amostra, os outros nove.</summary>
+    /// <summary>Desconhecidos que estavam no mesmo elo na partida ou, sem gente bastante, os outros nove.</summary>
     MesmoElo,
 
     /// <summary>O resto do jogo dele. Só vale para recortes feitos de partidas inteiras.</summary>

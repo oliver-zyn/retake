@@ -1,3 +1,4 @@
+using Retake.Analise;
 using Retake.Analise.Conselhos;
 
 namespace Retake.Testes.Conselhos;
@@ -45,6 +46,49 @@ public class SimulacaoTestes
 
         Assert.InRange(certezas.Count(c => c.Contains(Certeza.Alta)), 0, historicos * 5 / 100);
         Assert.InRange(certezas.Count(c => c.Contains(Certeza.Media)), 0, historicos * 10 / 100);
+    }
+
+    [Fact]
+    public void Amigos_de_mira_boa_nao_mandam_treinar_uma_mira_que_esta_na_media()
+    {
+        var perfil = new Perfil { Amigos = [new Amigo { HeadshotsAMais = 0.07 }, new Amigo { HeadshotsAMais = 0.07 }] };
+        var miras = Enumerable.Range(0, 24)
+            .AsParallel()
+            .SelectMany(semente => MirasDe(Simulador.Historico(semente, partidas: 200, perfil)))
+            .Where(a => !a.Forte && a.Certeza is not null)
+            .Select(a => a.Certeza!.Value)
+            .ToArray();
+
+        // Sem amigo nenhum, a certeza baixa também aparece em alguns
+        Assert.DoesNotContain(Certeza.Alta, miras);
+        Assert.DoesNotContain(Certeza.Media, miras);
+        Assert.InRange(miras.Length, 0, 2);
+
+        static IEnumerable<Avaliacao> MirasDe(Historico historico) => new Avaliador(new Banca(historico, TimeZoneInfo.Utc))
+            .Avaliar(Candidatos.Para(historico), c => c.Regua == Regua.MesmoElo);
+    }
+
+    [Theory]
+    [InlineData(0.1)]
+    [InlineData(-0.09)] // eles miram tão mal quanto ele
+    public void Mira_ruim_continua_a_aparecer_com_amigos_de_sempre(double aMais)
+    {
+        var amigo = new Amigo { HeadshotsAMais = aMais };
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, new Perfil { HeadshotsAMenos = 0.09, Amigos = [amigo, amigo] });
+
+        Assert.Contains(relatorio.Consertar, p => (p.Id, p.Certeza) == ("mira-vandal", Certeza.Alta));
+    }
+
+    [Fact]
+    public void Amigo_que_so_joga_de_um_agente_nao_vira_a_media_do_agente()
+    {
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, new Perfil
+        {
+            Agentes = ["Omen", "Jett", "Neon", "Phoenix", "Chamber"],
+            Amigos = [new Amigo { Agente = "Omen", HabilidadesAMais = 0.5 }],
+        });
+
+        Assert.DoesNotContain(relatorio.Consertar, p => p.Id == "habilidades");
     }
 
     [Theory]

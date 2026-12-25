@@ -26,7 +26,7 @@ internal sealed class Serie(int partidas, int lugares)
     /// <summary>Os outros nove juntos.</summary>
     public Razao[] Outros { get; } = new Razao[partidas];
 
-    /// <summary>Só os outros que estavam no mesmo elo do jogador naquela partida.</summary>
+    /// <summary>Só os desconhecidos que estavam no mesmo elo do jogador naquela partida.</summary>
     public Razao[] OutrosDoMesmoElo { get; } = new Razao[partidas];
 
     private int Lugares => lugares;

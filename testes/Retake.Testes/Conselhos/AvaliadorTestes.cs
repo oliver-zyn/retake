@@ -335,7 +335,7 @@ public class AvaliadorTestes
     [Theory]
     [InlineData(9, "Partida")]
     [InlineData(10, "MesmoElo")]
-    public void A_regua_do_elo_pede_dez_partidas_com_alguem_do_mesmo_elo(int comMesmoElo, string esperada)
+    public void A_regua_do_elo_pede_dez_pessoas_do_mesmo_elo(int comMesmoElo, string esperada)
     {
         // b1 está no elo dele e causa 150; os outros, em outro elo, causam 100
         var historico = PorDia(30, _ => 100, (p, i) => p
@@ -350,6 +350,49 @@ public class AvaliadorTestes
     }
 
     [Fact]
+    public void A_mesma_pessoa_em_dez_partidas_nao_vale_por_dez()
+    {
+        // Dez em 240 são poucas para jogar junto, mas é uma pessoa só
+        var historico = PorDia(240, _ => 100, (p, i) => i < 10 ? p.Elo("eu", 20).Elo("b1", 20).ComAmigo("b1") : p.Elo("eu", 20));
+
+        Assert.True(historico.Partidas[0].EDesconhecido(5));
+        Assert.Equal(Regua.Partida, Avaliar(historico, Adr with { Regua = Regua.MesmoElo }).Regua);
+    }
+
+    [Theory]
+    [InlineData(4, "Partida")]
+    [InlineData(5, "MesmoElo")]
+    public void Dez_pessoas_em_menos_de_cinco_partidas_nao_dao_margem(int partidas, string esperada)
+    {
+        var historico = PorDia(30, _ => 100, (p, i) => i < partidas
+            ? p.Elo("eu", 20).Elo("b1", 20).Elo("b2", 20).Elo("b3", 20)
+            : p.Elo("eu", 20));
+
+        Assert.Equal(esperada, Avaliar(historico, Adr with { Regua = Regua.MesmoElo }).Regua.ToString());
+    }
+
+    [Theory]
+    [InlineData("MesmoElo")]
+    [InlineData("Agente")]
+    public void O_que_o_amigo_de_sempre_faz_nao_muda_a_comparacao_nem_a_sorte(string regua)
+    {
+        var fraco = Com(danoDoAmigo: 50);
+        var forte = Com(danoDoAmigo: 400);
+
+        Assert.InRange(fraco.Referencia, 95, 105);
+        Assert.NotEmpty(fraco.Tentativas);
+        Assert.Equal((fraco.Comparacao, fraco.Certeza), (forte.Comparacao, forte.Certeza));
+        Assert.Equal(fraco.Tentativas, forte.Tentativas);
+
+        Avaliacao Com(int danoDoAmigo) => Avaliar(
+            PorDia(40, _ => 108, (p, _) => p
+                .ComAmigo("r2").Elo("eu", 20).Elo("r2", 20).Elo("b1", 20).Elo("b2", 20)
+                .Agente("eu", "Jett").Agente("r2", "Jett").Agente("b1", "Jett")
+                .Round(Time.Red, r => r.Dano("eu", 108).Dano("r2", danoDoAmigo).Dano("b1", 100).Dano("b2", 100))),
+            Adr with { Regua = Enum.Parse<Regua>(regua) });
+    }
+
+    [Fact]
     public void A_sorte_usa_a_mesma_regua_do_agente_que_a_comparacao()
     {
         // Só nove partidas com outra Jett, que faz igual a ele: a régua é a dos duelistas, e a Raze faz bem mais
@@ -360,6 +403,20 @@ public class AvaliadorTestes
         var avaliacao = Avaliar(historico, Adr with { Regua = Regua.Agente });
 
         Assert.InRange(avaliacao.Referencia, 125, 140);
+        Assert.Equal(Desfecho.Resistiu, avaliacao.Tentativa("Pode ser sorte").Desfecho);
+    }
+
+    [Fact]
+    public void A_sorte_do_agente_tambem_conta_pessoas()
+    {
+        // Dez partidas com outra Jett, mas uma pessoa só, que faz igual a ele: a régua é a dos duelistas, e a Raze faz bem mais
+        var historico = PorDia(240, _ => 100, (p, i) => (i < 10 ? p.ComAmigo("b1") : p)
+            .Agente("eu", "Jett").Agente("b1", i < 10 ? "Jett" : "Sova").Agente("b2", "Raze")
+            .Round(Time.Red, r => r.Dano("eu", 100).Dano("b1", 100).Dano("b2", 180)));
+
+        var avaliacao = Avaliar(historico, Adr with { Regua = Regua.Agente });
+
+        Assert.InRange(avaliacao.Referencia, 125, 145);
         Assert.Equal(Desfecho.Resistiu, avaliacao.Tentativa("Pode ser sorte").Desfecho);
     }
 
