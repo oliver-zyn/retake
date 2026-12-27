@@ -54,6 +54,7 @@ public static class Conselheiro
             Resumo = Resumos.EmDuasFrases(consertar, manter, avaliacoes, faltam, testados),
             Consertar = aConsertar,
             Manter = aManter,
+            Lugares = fase == Fase.Completo ? LugaresDoMapa.Montar(historico) : [],
             Numeros = numeros,
             MelhorArma = EscolhaDeArma.Montar(banca, mira),
             Mira = mira,
@@ -182,7 +183,7 @@ public static class Conselheiro
             Frase = frase,
             Sinal = a.Sinal,
             Certeza = a.Certeza!.Value,
-            PorQueNaoMais = PorQueNaoMais(a),
+            PorQueNaoMais = PorQueNaoMais(a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta)),
             Valor = a.Valor,
             Referencia = a.Referencia,
             RotuloReferencia = a.RotuloDaReferencia,
@@ -206,14 +207,9 @@ public static class Conselheiro
         };
     }
 
-    private static string? PorQueNaoMais(Avaliacao a)
-    {
-        if (a.Certeza == Certeza.Alta)
-            return null;
-
-        var faltas = a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta);
-        return $"Não é mais certo porque {string.Join("; e porque ", faltas)}.";
-    }
+    /// <returns>Nula sem faltas, que é a certeza alta.</returns>
+    internal static string? PorQueNaoMais(IEnumerable<string> faltas) =>
+        string.Join("; e porque ", faltas) is { Length: > 0 } todas ? $"Não é mais certo porque {todas}." : null;
 }
 
 /// <summary>Não há partidas bastantes nem para mostrar os números.</summary>

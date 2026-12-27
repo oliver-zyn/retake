@@ -29,6 +29,10 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
     /// <summary>Contra os desconhecidos que estavam no mesmo elo do jogador em cada partida.</summary>
     public Comparacao? ContraOElo(Serie serie) => Comparar(serie.Jogador, serie.OutrosDoMesmoElo);
 
+    /// <summary>Contra todos os desconhecidos das partidas, seja qual for o elo. Nula sem gente bastante.</summary>
+    public Comparacao? ContraDesconhecidos(Serie serie) =>
+        SomarQuem(serie, (partida, lugar) => partida.EDesconhecido(lugar)) is { } outros ? Comparar(serie.Jogador, outros) : null;
+
     public Comparacao? ContraSiMesmo(Serie recorte, Serie geral)
     {
         var dentro = new Razao[partidas.Count];

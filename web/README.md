@@ -31,6 +31,7 @@ Só no `npm run dev`: junte `?estado=` ao endereço. O estado vale até recarreg
 | `relatorio-vazio`                                   | `/relatorio`                | um ponto só, com listas vazias e campos nulos |
 | `relatorio-so-de-olho`                              | `/relatorio`                | só um ponto, de certeza baixa                 |
 | `nada`, `nada-vazio`                                | `/relatorio`                | nada a consertar                              |
+| `nada-com-lugar`                                    | `/relatorio`                | nada a consertar, com um lugar para rever     |
 | `atualizando`, `relatorio-api-fora`                 | `/relatorio`                | partidas novas chegando; a fonte fora         |
 | `poucas`, `menos-de-20`                             | `/relatorio`                | ainda sem conselho; ainda sem números         |
 | `carregando`, `carregando-inicio`, `carregando-100` | `/relatorio`                | busca parada em 64, 3 e 120 partidas          |

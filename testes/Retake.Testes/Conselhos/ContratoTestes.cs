@@ -40,12 +40,22 @@ public class ContratoTestes
     }
 
     [Fact]
+    public void Lugar_com_o_desenho_do_mapa_cumpre_o_contrato()
+    {
+        var lugares = LugaresDoMapa.Montar(LugaresDoMapaTestes.ComLugarRuim());
+
+        Assert.NotEmpty(Assert.Single(lugares).Desenho.Sites);
+        Assert.Empty(Contrato.Conferir("Relatorio", RelatorioEmJson.Escrever(Cheio with { Lugares = lugares })));
+    }
+
+    [Fact]
     public void Relatorio_com_todos_os_nulos_e_listas_vazias_cumpre_o_contrato()
     {
         var vazio = Cheio with
         {
             Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Apoio = [] }],
             Manter = [],
+            Lugares = [],
             MelhorArma = new MelhorArma("", "", null, [new ArmaNoDuelo("Vandal", 3, null, null)], null),
             Mira = Cheio.Mira with { Armas = [] },
             Mapas = new Mapas([], null, null, null),
@@ -91,7 +101,7 @@ public class ContratoTestes
         { "opcao", "Relatorio.fase não é nenhuma das opções" },
         { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
         { "dentro", "falta Relatorio.consertar[0].treino.titulo" },
-        { "versao", "Relatorio.versao devia ser 5" },
+        { "versao", "Relatorio.versao devia ser 6" },
     };
 
     [Theory]

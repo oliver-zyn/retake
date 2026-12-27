@@ -23,6 +23,7 @@ export const TELAS = {
   poucas: '/relatorio?estado=poucas',
   'menos-de-20': '/relatorio?estado=menos-de-20',
   nada: '/relatorio?estado=nada',
+  'nada-com-lugar': '/relatorio?estado=nada-com-lugar',
   'api-fora': '/relatorio?estado=api-fora',
   'sem-resposta': '/relatorio?estado=falha',
 } as const;

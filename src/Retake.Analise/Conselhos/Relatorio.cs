@@ -54,7 +54,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 5;
+    public int Versao { get; } = 6;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -70,6 +70,9 @@ public sealed record Relatorio
 
     /// <summary>Até quatro.</summary>
     public required IReadOnlyList<Ponto> Manter { get; init; }
+
+    /// <summary>Até dois, o mais certo primeiro. Vazio quando nenhum lugar passa em tudo, e aí a seção não existe.</summary>
+    public required IReadOnlyList<LugarParaRever> Lugares { get; init; }
 
     public required IReadOnlyList<Numero> Numeros { get; init; }
 
@@ -198,6 +201,41 @@ public sealed record Causa(string Palpite, string Ressalva);
 /// <param name="Frase">O treino inteiro, para a prova.</param>
 /// <param name="Curta">O principal dele, para caber junto do conselho no celular.</param>
 public sealed record Treino(string Titulo, string Frase, string Curta);
+
+/// <summary>Um lugar do mapa em que ele morre fora do normal. Fica fora do que consertar: vale para um lado de um mapa.</summary>
+/// <param name="Id">O mesmo em todo relatório: "abyss-ataque-a-main".</param>
+/// <param name="Titulo">Onde: "A Main, no ataque da Abyss".</param>
+/// <param name="Frase">O que acontece ali, com a taxa dele e a dos outros.</param>
+/// <param name="Certeza">Alta ou média.</param>
+/// <param name="PorQueNaoMais">Nulo na certeza alta.</param>
+/// <param name="Rever">O que olhar no replay, com o palpite da causa.</param>
+/// <param name="Desenho">O mapa, com as mortes dele.</param>
+public sealed record LugarParaRever(
+    string Id, string Titulo, string Frase, Certeza Certeza, string? PorQueNaoMais, string Rever, DesenhoDoMapa Desenho);
+
+/// <summary>
+/// O mapa visto de cima, em traços de SVG já prontos: um só para cada parte, por mais mortes que haja. Dos outros jogadores só
+/// sai o chão, que é a soma de por onde todos passaram.
+/// </summary>
+/// <param name="Descricao">Para quem não vê o desenho.</param>
+/// <param name="Legenda">O que são os pontos.</param>
+/// <param name="Largura">A da área do desenho, na unidade dos traços.</param>
+/// <param name="Altura">A da área do desenho.</param>
+/// <param name="Chao">O contorno do mapa, para preencher.</param>
+/// <param name="Mortes">Um ponto em cada morte de que a frase fala.</param>
+/// <param name="Outras">Um ponto em cada outra morte dele no mesmo lado do mapa.</param>
+/// <param name="Sites">Onde escrever as letras deles.</param>
+public sealed record DesenhoDoMapa(
+    string Descricao,
+    string Legenda,
+    int Largura,
+    int Altura,
+    string Chao,
+    string Mortes,
+    string Outras,
+    IReadOnlyList<SiteNoDesenho> Sites);
+
+public sealed record SiteNoDesenho(string Nome, double X, double Y);
 
 /// <param name="Id">Também o da explicação dele.</param>
 /// <param name="Nome">Como o jogo e os sites de stats o chamam.</param>

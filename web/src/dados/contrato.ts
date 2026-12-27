@@ -8,7 +8,7 @@ export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 5;
+  versao: 6;
   amostra: Amostra;
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
@@ -19,6 +19,8 @@ export interface Relatorio {
   consertar: Ponto[];
   /** 0 a 4. */
   manter: Ponto[];
+  /** 0 a 2, o mais certo primeiro. Vazio, a seção não existe. */
+  lugares: Lugar[];
   numeros: Numero[];
   melhorArma: MelhorArma;
   mira: Mira;
@@ -99,6 +101,40 @@ export interface Ponto {
   causa: { palpite: string; ressalva: string } | null;
   /** A curta é o principal dele, para caber junto do conselho no celular. */
   treino: { titulo: string; frase: string; curta: string } | null;
+}
+
+/** Um lugar do mapa em que ele morre fora do normal. Não entra em consertar: vale para um lado de um mapa. */
+export interface Lugar {
+  /** Estável entre relatórios: "abyss-ataque-a-main". */
+  id: string;
+  /** "A Main, no ataque da Abyss". */
+  titulo: string;
+  frase: string;
+  certeza: 'alta' | 'media';
+  /** Nulo na certeza alta. */
+  porQueNaoMais: string | null;
+  /** O que olhar no replay, com o palpite da causa. */
+  rever: string;
+  desenho: Desenho;
+}
+
+/** O mapa visto de cima. Os traços são o "d" de um path de SVG, prontos: um por parte, por mais mortes que haja. */
+export interface Desenho {
+  /** Para quem não vê o desenho. */
+  descricao: string;
+  /** O que são os pontos. */
+  legenda: string;
+  /** A área do desenho, na unidade dos traços. */
+  largura: number;
+  altura: number;
+  /** O contorno, para preencher. */
+  chao: string;
+  /** Um ponto em cada morte de que a frase fala: linhas de tamanho zero, que só aparecem com a ponta redonda. */
+  mortes: string;
+  /** O mesmo, para as outras mortes dele no mesmo lado do mapa. */
+  outras: string;
+  /** Onde escrever a letra de cada site. */
+  sites: { nome: string; x: number; y: number }[];
 }
 
 /**
