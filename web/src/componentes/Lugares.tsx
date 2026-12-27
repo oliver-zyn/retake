@@ -6,7 +6,7 @@ import estilo from './Lugares.module.css';
 const NOTA =
   'Onde você morre fora do normal, já descontado o quanto você vai a cada lugar. O motivo é palpite: as partidas mostram onde, não por quê.';
 
-/** Quase todo relatório não tem nenhum, e aí a seção não existe. */
+/** Sem nenhum, a seção não existe: nem título, nem aviso. */
 export function Lugares({ lugares }: { lugares: Lugar[] }) {
   if (lugares.length === 0) return null;
   return (

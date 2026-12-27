@@ -19,7 +19,7 @@ export interface Relatorio {
   consertar: Ponto[];
   /** 0 a 4. */
   manter: Ponto[];
-  /** 0 a 2, o mais certo primeiro. Quase sempre vazio, e aí a seção não existe. */
+  /** 0 a 2, o mais certo primeiro. Vazio, a seção não existe. */
   lugares: Lugar[];
   numeros: Numero[];
   melhorArma: MelhorArma;

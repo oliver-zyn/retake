@@ -71,7 +71,7 @@ public sealed record Relatorio
     /// <summary>Até quatro.</summary>
     public required IReadOnlyList<Ponto> Manter { get; init; }
 
-    /// <summary>Até dois, o mais certo primeiro. Vazio quase sempre: morrer fora do normal em um lugar é raro.</summary>
+    /// <summary>Até dois, o mais certo primeiro. Vazio quando nenhum lugar passa em tudo, e aí a seção não existe.</summary>
     public required IReadOnlyList<LugarParaRever> Lugares { get; init; }
 
     public required IReadOnlyList<Numero> Numeros { get; init; }

@@ -149,7 +149,7 @@ todo. Para aparecer, a diferença tem de:
 3. ir para o mesmo lado na metade antiga e na nova;
 4. sobrar contra quem joga com os mesmos agentes.
 
-A certeza é alta quando nada disso ficou no limite. Quase sempre nenhum lugar passa, e aí a seção não existe. Em
+A certeza é alta quando nada disso ficou no limite. Muitas vezes nenhum lugar passa, e aí a seção não existe. Em
 históricos inventados de 200 partidas:
 
 | O lugar | Quantos históricos o mostram |
