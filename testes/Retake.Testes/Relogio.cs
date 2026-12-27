@@ -15,11 +15,20 @@ internal sealed class Relogio : TimeProvider
     /// <summary>Roda antes de cada resposta, na linha de quem pergunta a hora: para um teste parar o código bem ali.</summary>
     public Action? AoPerguntarem { get; set; }
 
+    /// <summary>
+    /// Só segundos inteiros. No JSON, os zeros do fim da fração somem: a mesma data ocupa oito bytes a menos, e quase nunca por
+    /// acaso.
+    /// </summary>
+    public bool SemFracao { get; set; }
+
     public override DateTimeOffset GetUtcNow()
     {
         AoPerguntarem?.Invoke();
         lock (_trava)
-            return System.GetUtcNow() + _salto;
+        {
+            var agora = System.GetUtcNow() + _salto;
+            return SemFracao ? agora.AddTicks(-(agora.Ticks % TimeSpan.TicksPerSecond)) : agora;
+        }
     }
 
     public override long GetTimestamp()

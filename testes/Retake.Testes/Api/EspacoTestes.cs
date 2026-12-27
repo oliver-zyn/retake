@@ -14,6 +14,12 @@ public class EspacoTestes
     private const string Beltrano = "Beltrano#0001";
     private const string Sicrano = "Sicrano#0001";
 
+    /// <summary>
+    /// Mais do que uma ficha encolhe quando as datas dela mudam, até oito bytes em cada uma, e menos do que qualquer jogador
+    /// ocupa.
+    /// </summary>
+    private const int Folga = 200;
+
     private long _teto = long.MaxValue;
 
     [Fact]
@@ -120,12 +126,15 @@ public class EspacoTestes
         Assert.Equal([Fulano, Novo], Guardados(servidor));
     }
 
-    [Fact]
-    public async Task Quem_esta_na_fila_nao_sai()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Quem_esta_na_fila_nao_sai(bool fichaEncolhe)
     {
         await using var servidor = await Abrir();
         var navegador = await Chegar(servidor, Fulano);
         await NoTeto(servidor);
+        servidor.Relogio.SemFracao = fichaEncolhe;
         servidor.Relogio.Pular(TimeSpan.FromHours(2));
         servidor.Henrik.Interferir = async (contexto, _) =>
         {
@@ -236,6 +245,32 @@ public class EspacoTestes
         Assert.Equal(3, servidor.Salvas());
     }
 
+    [Fact]
+    public async Task Quem_entra_na_fila_enquanto_se_decide_nao_e_apagado()
+    {
+        await using var servidor = await Abrir();
+        await Chegar(servidor, Fulano);
+        await NoTeto(servidor);
+        servidor.Henrik.ForaDoAr = true;
+        servidor.Relogio.Pular(TimeSpan.FromDays(2));
+        var (espaco, fila) = (servidor.Servico<Espaco>(), servidor.Servico<Fila>());
+        var jogador = servidor.Servico<Registro>().Todos[0];
+        var (linha, perguntas) = (Environment.CurrentManagedThreadId, 0);
+
+        // Sem a visita, para só a fila o segurar. Entra depois da lista de quem pode sair e antes de apagar
+        servidor.Relogio.AoPerguntarem = () =>
+        {
+            if (Environment.CurrentManagedThreadId == linha && ++perguntas == 2)
+                Assert.True(fila.Entrar(new Busca(jogador.Ficha.Conta.Nick, jogador)));
+        };
+        Assert.False(espaco.Abrir());
+        servidor.Relogio.AoPerguntarem = null;
+
+        Assert.NotNull(fila.De(jogador));
+        Assert.Equal([Fulano], Guardados(servidor));
+        Assert.Equal(3, servidor.Salvas());
+    }
+
     private async Task<Servidor> Abrir(Dictionary<string, string?>? valores = null)
     {
         var servidor = await Servidor.Abrir(valores, l => l with { TetoDeDisco = _teto, EspacoPorJogador = Limites.Mega });
@@ -253,7 +288,7 @@ public class EspacoTestes
     }
 
     /// <summary>Reinicia com um teto em que mais um jogador passa por estes bytes.</summary>
-    private async Task NoTeto(Servidor servidor, int passa = 1)
+    private async Task NoTeto(Servidor servidor, int passa = Folga)
     {
         await Sossegar(servidor);
         await servidor.Desligar();
