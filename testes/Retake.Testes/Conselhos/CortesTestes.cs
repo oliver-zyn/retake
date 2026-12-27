@@ -203,7 +203,7 @@ public class CortesTestes
         var corte = Assert.Single(relatorio.Filtro.Cortes);
 
         Assert.Equal((Fase.Numeros, 20, 20), (relatorio.Fase, corte.Partidas, corte.Amostra.Partidas));
-        Assert.StartsWith("Vale daqui para baixo", relatorio.Filtro.Nota);
+        Assert.StartsWith("O filtro de partidas vale", relatorio.Filtro.Nota);
         Assert.EndsWith("Os pontos fortes usam sempre todas as suas partidas.", relatorio.Filtro.Nota);
         Assert.All(corte.Numeros, n => Assert.NotNull(n.Sempre));
         Assert.All(corte.MelhorArma.Armas, a => Assert.Equal(a.Duelos >= 100, a.Taxa is not null));
@@ -374,7 +374,7 @@ public class CortesTestes
         Assert.NotEmpty(Frio.Consertar);
         Assert.DoesNotContain(typeof(Corte).GetProperties(), p => p.PropertyType == typeof(IReadOnlyList<Ponto>));
         Assert.Equal(
-            "Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.", Frio.Filtro.Nota);
+            "O filtro de partidas vale para os números, as armas e os mapas. Os conselhos usam sempre todas as suas partidas.", Frio.Filtro.Nota);
         Assert.All(Frio.Numeros, n => Assert.Null(n.Sempre));
     }
 
