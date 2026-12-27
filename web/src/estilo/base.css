@@ -7,7 +7,6 @@
 html {
   background: var(--cor-fundo);
   color: var(--cor-texto);
-  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -122,17 +121,74 @@ main:focus {
   display: none !important;
 }
 
-.dentro {
-  padding-right: var(--margem);
-  padding-left: var(--margem);
+.preta,
+.branca {
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+/* A página ocupa a janela inteira: numa tela curta, quem cresce é o branco, e o rodapé encosta embaixo. */
+#raiz {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.faixa {
+  padding: var(--e-secao) var(--margem);
 }
 
 .abertura {
   padding-top: var(--e-topo);
 }
 
-.secao {
-  padding: var(--e-secao) var(--margem) 0;
+/* Faixas seguidas da mesma cor são uma só. */
+.faixa:not(.preta) + .faixa:not(.preta),
+.preta + .faixa.preta {
+  padding-top: 0;
+}
+
+.faixa > :first-child {
+  margin-top: 0;
+}
+
+/*
+ * O canto cortado da faixa preta fica onde a cor troca. Ele é pintado por cima do fundo, sem recorte: nada do que
+ * está na faixa some. A distância do degradê é a altura do triângulo, o canto dividido pela raiz de 2.
+ */
+.preta {
+  --distancia: calc(var(--canto) * 0.7071);
+  --corte-no-alto: linear-gradient(
+    135deg,
+    var(--cor-branca) var(--distancia),
+    transparent calc(var(--distancia) + 0.7px)
+  );
+  --corte-embaixo: linear-gradient(
+    -45deg,
+    var(--cor-branca) var(--distancia),
+    transparent calc(var(--distancia) + 0.7px)
+  );
+  background-image: var(--no-alto, none), var(--embaixo, none);
+}
+
+/* O :where deixa a tela que precisa trocar a folga fazer isso com uma classe só. */
+:where(main) > .preta:where(:not(:has(+ .preta))) {
+  --embaixo: var(--corte-embaixo);
+  padding-bottom: var(--folga-do-canto);
+}
+
+:where(main > :not(.preta), main) + .preta {
+  --no-alto: var(--corte-no-alto);
+  padding-top: var(--folga-do-canto);
+}
+
+/* Sozinha na tela, a abertura segura o lugar do relatório que vem vindo. */
+.abertura:only-child {
+  min-height: 70dvh;
 }
 
 .lead {
