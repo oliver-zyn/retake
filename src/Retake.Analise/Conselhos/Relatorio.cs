@@ -54,7 +54,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 6;
+    public int Versao { get; } = 7;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -280,13 +280,23 @@ public sealed record Explicacao(string Id, string Nome, string OQueE, string Exe
 /// <param name="Recomendada">Nula no empate e com poucos duelos.</param>
 /// <param name="Armas">Da mais usada para a menos. Vandal, Phantom e as que têm HS% em <see cref="Mira"/> sempre estão.</param>
 /// <param name="Conta">A diferença entre as duas e a margem dela. Nula com poucos duelos.</param>
+/// <param name="Distancia">Se ele ganha mais de perto ou de longe com as duas. Nula com poucos duelos em uma das distâncias.</param>
 public sealed record MelhorArma(
-    string Titulo, string Frase, string? Recomendada, IReadOnlyList<ArmaNoDuelo> Armas, string? Conta)
+    string Titulo,
+    string Frase,
+    string? Recomendada,
+    IReadOnlyList<ArmaNoDuelo> Armas,
+    string? Conta,
+    DueloPorDistancia? Distancia)
 {
     public string ComoContamos { get; } =
         "Duelo aqui é kill com a arma ou morte com ela na mão, contra quem estava de arma forte, como Vandal, Phantom ou "
         + "Operator. A arma na mão é a que você comprou; o round em que você matou com outra não entra.";
 }
+
+/// <param name="Frase">As duas taxas. Só diz que uma distância está na frente quando a margem da diferença não passa pelo zero.</param>
+/// <param name="Conta">Que duelos entram, quantos são e a margem da diferença.</param>
+public sealed record DueloPorDistancia(string Frase, string Conta);
 
 /// <param name="Arma">O nome dela.</param>
 /// <param name="Duelos">Quantos ele teve contra arma forte.</param>

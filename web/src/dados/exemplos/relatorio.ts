@@ -432,6 +432,11 @@ const melhorArma: MelhorArma = {
     { arma: 'Guardian', duelos: 58, taxa: null, outros: null },
   ],
   conta: 'A Vandal menos a Phantom fica entre +2,4 e +10,9 pontos. O zero fica de fora, e por isso dá para escolher.',
+  distancia: {
+    frase: 'Você ganha 47% dos duelos de perto, até 10 m, e 52% de longe, a mais de 25 m. A diferença pode ser acaso.',
+    conta:
+      'Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: 443 de perto e 630 de longe. De perto menos de longe fica entre -11,2 e +1,4 pontos.',
+  },
   comoContamos:
     'Duelo aqui é kill com a arma ou morte com ela na mão, contra quem estava de arma forte, como Vandal, Phantom ou Operator. A arma na mão é a que você comprou; o round em que você matou com outra não entra.',
 };
@@ -447,6 +452,7 @@ const poucosDuelos: MelhorArma = {
     { arma: 'Phantom', duelos: 64, taxa: null, outros: null },
   ],
   conta: null,
+  distancia: null,
 };
 
 const explicacoes: Explicacao[] = [
@@ -677,7 +683,7 @@ const NOTA_DO_FILTRO =
   'Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.';
 
 export const completo: Relatorio = {
-  versao: 6,
+  versao: 7,
   amostra: {
     partidas: 180,
     rounds: 3874,

@@ -23,6 +23,7 @@ public class ContratoTestes
         Assert.NotEmpty(Cheio.Mira.Armas);
         Assert.NotNull(Cheio.Mapas.Melhor);
         Assert.NotNull(Cheio.MelhorArma.Conta);
+        Assert.NotNull(Cheio.MelhorArma.Distancia);
         Assert.NotEmpty(ponto.Termos);
         Assert.Equal([100, 50, 20], Cheio.Filtro.Cortes.Select(c => c.Partidas));
         Assert.All(Cheio.Filtro.Cortes, c => Assert.NotNull(c.Numeros[0].Sempre));
@@ -56,7 +57,7 @@ public class ContratoTestes
             Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Apoio = [] }],
             Manter = [],
             Lugares = [],
-            MelhorArma = new MelhorArma("", "", null, [new ArmaNoDuelo("Vandal", 3, null, null)], null),
+            MelhorArma = new MelhorArma("", "", null, [new ArmaNoDuelo("Vandal", 3, null, null)], null, null),
             Mira = Cheio.Mira with { Armas = [] },
             Mapas = new Mapas([], null, null, null),
             Filtro = Cheio.Filtro with
@@ -101,7 +102,7 @@ public class ContratoTestes
         { "opcao", "Relatorio.fase não é nenhuma das opções" },
         { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
         { "dentro", "falta Relatorio.consertar[0].treino.titulo" },
-        { "versao", "Relatorio.versao devia ser 6" },
+        { "versao", "Relatorio.versao devia ser 7" },
     };
 
     [Theory]

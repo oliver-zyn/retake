@@ -14,6 +14,11 @@ internal enum Regua
 
     /// <summary>O resto do jogo dele. Só vale para recortes feitos de partidas inteiras.</summary>
     SiMesmo,
+
+    /// <summary>
+    /// Ele mesmo em outra situação das mesmas partidas, a de <see cref="Candidato.Contra"/>: de perto contra de longe.
+    /// </summary>
+    OutraSituacao,
 }
 
 /// <summary>
@@ -39,9 +44,18 @@ internal sealed record Candidato
     /// </summary>
     public bool PodeSeSeparar { get; init; }
 
+    /// <summary>
+    /// Os achados de outra história que, ao lado deste, diriam o mesmo ou o contrário. Dos dois fica um: a consertar, o mais
+    /// certo e que mais custa; entre consertar e manter, o a consertar.
+    /// </summary>
+    public Func<Avaliacao, bool> NaoCabeCom { get; init; } = _ => false;
+
     public required Metrica Metrica { get; init; }
 
     public Recorte Recorte { get; init; } = Recorte.Geral;
+
+    /// <summary>A outra situação, na régua <see cref="Regua.OutraSituacao"/>. Nas outras réguas, nula.</summary>
+    public Metrica? Contra { get; init; }
 
     public required Regua Regua { get; init; }
 
@@ -58,7 +72,7 @@ internal sealed record Candidato
     /// <summary>Como chamar o valor do jogador ao lado da referência.</summary>
     public string RotuloDoValor { get; init; } = "você";
 
-    /// <summary>Como chamar o resto do jogo dele na régua <see cref="Regua.SiMesmo"/>.</summary>
+    /// <summary>Como chamar o resto do jogo dele nas réguas em que ele é comparado com ele mesmo.</summary>
     public string RotuloDoResto { get; init; } = "nas outras";
 
     public Func<Banca, Candidato, Grafico?> Grafico { get; init; } = (_, _) => null;

@@ -31,8 +31,8 @@ public class CortesTestes
         Assert.Equal((soAquelas.Mapas.Melhor, soAquelas.Mapas.Pior), (corte.Mapas.Melhor, corte.Mapas.Pior));
         Assert.Equal(soAquelas.MelhorArma.Armas, corte.MelhorArma.Armas);
         Assert.Equal(
-            (soAquelas.MelhorArma.Titulo, soAquelas.MelhorArma.Frase, soAquelas.MelhorArma.Conta),
-            (corte.MelhorArma.Titulo, corte.MelhorArma.Frase, corte.MelhorArma.Conta));
+            (soAquelas.MelhorArma.Titulo, soAquelas.MelhorArma.Frase, soAquelas.MelhorArma.Conta, soAquelas.MelhorArma.Distancia),
+            (corte.MelhorArma.Titulo, corte.MelhorArma.Frase, corte.MelhorArma.Conta, corte.MelhorArma.Distancia));
         Assert.Equal(soAquelas.Mira.ComoContamos, corte.Mira.ComoContamos);
         Assert.Equal(soAquelas.Mira.Armas.Select(SemOLado), corte.Mira.Armas.Select(SemOLado));
 

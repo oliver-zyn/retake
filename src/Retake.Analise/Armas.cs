@@ -6,6 +6,9 @@ internal static class Armas
     public const string Vandal = "Vandal";
     public const string Phantom = "Phantom";
 
+    /// <summary>As duas que custam o mesmo e servem para o mesmo.</summary>
+    public static readonly IReadOnlyList<string> Rifles = [Vandal, Phantom];
+
     /// <summary>
     /// As de quem está de full buy. Vencer quem está de pistola é fácil com qualquer arma: comparar armas só faz sentido contra
     /// estas.

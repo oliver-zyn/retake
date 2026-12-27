@@ -45,16 +45,27 @@ internal sealed class Banca
     };
 
     /// <summary>Com margem de erro. Nula sem amostra.</summary>
-    public Comparacao? Comparar(Metrica metrica, Recorte recorte, Regua regua) =>
-        Comparar(_reguas, metrica, recorte, regua);
+    /// <param name="metrica">O que medir.</param>
+    /// <param name="recorte">Em que parte do jogo.</param>
+    /// <param name="regua">Contra quem.</param>
+    /// <param name="contra">
+    /// A outra situação dele. Com ela, a régua do agente diz se a distância entre as duas também existe em quem joga igual.
+    /// </param>
+    public Comparacao? Comparar(Metrica metrica, Recorte recorte, Regua regua, Metrica? contra = null) =>
+        Comparar(_reguas, metrica, recorte, regua, contra);
 
     /// <summary>Ele com ele mesmo: uma medida contra a outra, no jogo todo.</summary>
     public Comparacao? CompararEntreSi(Metrica uma, Metrica outra) =>
         Serie(uma, Recorte.Geral) is { } a && Serie(outra, Recorte.Geral) is { } b ? _reguas.Comparar(a.Jogador, b.Jogador) : null;
 
+    /// <summary>Uma medida dele contra a outra só entre casos parecidos: em cada par, as duas são do mesmo grupo.</summary>
+    public Comparacao? CompararDentro(IEnumerable<(Serie? Uma, Serie? Outra)> grupos) => _reguas.DentroDosGrupos(
+        [.. grupos.Where(g => g is { Uma: not null, Outra: not null }).Select(g => (g.Uma!.Jogador, g.Outra!.Jogador))]);
+
     /// <summary>Só o valor, em uma parte das partidas.</summary>
-    public Comparacao? CompararSo(Func<int, bool> partidas, Metrica metrica, Recorte recorte, Regua regua) =>
-        Comparar(ReguasCom(partidas, sorteios: 0), metrica, recorte, regua);
+    public Comparacao? CompararSo(
+        Func<int, bool> partidas, Metrica metrica, Recorte recorte, Regua regua, Metrica? contra = null) =>
+        Comparar(ReguasCom(partidas, sorteios: 0), metrica, recorte, regua, contra);
 
     /// <summary>
     /// Ele nas últimas partidas contra ele em todas. O sorteio é um só para os dois lados: as últimas também estão no todo, e a
@@ -92,7 +103,9 @@ internal sealed class Banca
     {
         var noRecorte = PartidasCom(candidato.Metrica, candidato.Recorte).Length;
         var noResto = PartidasCom(candidato.Metrica, Recorte.Geral).Length - noRecorte;
-        return noRecorte >= MinimoDePartidas && (candidato.Regua != Regua.SiMesmo || noResto >= MinimoDePartidas);
+        return noRecorte >= MinimoDePartidas
+            && (candidato.Regua != Regua.SiMesmo || noResto >= MinimoDePartidas)
+            && (candidato.Contra is not { } contra || PartidasCom(contra, candidato.Recorte).Length >= MinimoDePartidas);
     }
 
     /// <summary>
@@ -108,7 +121,7 @@ internal sealed class Banca
         var tiradas = PartidasCom(outro.Metrica, outro.Recorte).ToHashSet();
         var noResto = PartidasCom(c.Metrica, Recorte.Geral).Except(PartidasCom(c.Metrica, c.Recorte)).Except(tiradas).Count();
         return noResto < MinimoDePartidas
-            || Comparar(ReguasCom(i => !tiradas.Contains(i), Sorteio.Sorteios), c.Metrica, c.Recorte, Regua.SiMesmo)
+            || Comparar(ReguasCom(i => !tiradas.Contains(i), Sorteio.Sorteios), c.Metrica, c.Recorte, Regua.SiMesmo, contra: null)
                 is not { Margem.SeparaDoAcaso: true } semElas
             || semElas.Diferenca > 0 != achado.Diferenca > 0;
     }
@@ -121,10 +134,17 @@ internal sealed class Banca
         return new Reguas(Historico.Partidas, new Sorteio(escolhidas, Historico.Partidas.Count, sorteios));
     }
 
-    private Comparacao? Comparar(Reguas reguas, Metrica metrica, Recorte recorte, Regua regua)
+    private Comparacao? Comparar(Reguas reguas, Metrica metrica, Recorte recorte, Regua regua, Metrica? contra)
     {
         if (Serie(metrica, recorte) is not { } serie || Serie(metrica, Recorte.Geral) is not { } geral)
             return null;
+
+        if (contra is not null)
+        {
+            return Serie(contra, recorte) is not { } outra ? null
+                : regua == Regua.Agente ? reguas.EntreSiContraOAgente(serie, outra)
+                : reguas.Comparar(serie.Jogador, outra.Jogador);
+        }
 
         return regua switch
         {

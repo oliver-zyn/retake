@@ -45,6 +45,33 @@ internal sealed class Embaralhamento(Historico historico)
         return ChanceDe(observada, 0, sorteadas);
     }
 
+    /// <summary>
+    /// Em cada partida, joga uma moeda para trocar uma situação pela outra. Se as duas dão no mesmo para ele, a troca não muda
+    /// nada. O que ele fez a partida inteira não se separa: kills do mesmo round não são sortes diferentes.
+    /// </summary>
+    public static double ChanceTrocandoAsSituacoes(Razao[] uma, Razao[] outra, int vezes)
+    {
+        var (naUma, naOutra) = (uma.Aggregate((a, b) => a + b), outra.Aggregate((a, b) => a + b));
+        var media = (naUma + naOutra).Valor;
+
+        // O tanto que cada partida puxa a diferença. A soma de todas é a diferença inteira.
+        double[] puxadas =
+        [
+            .. uma.Zip(outra, (a, b) =>
+                (a.Soma - media * a.Amostra) / naUma.Amostra - (b.Soma - media * b.Amostra) / naOutra.Amostra),
+        ];
+
+        var acaso = new Random(Semente);
+        var sorteadas = new double[vezes];
+        for (var v = 0; v < vezes; v++)
+        {
+            foreach (var puxada in puxadas)
+                sorteadas[v] += acaso.Next(2) == 0 ? puxada : -puxada;
+        }
+
+        return ChanceDe(puxadas.Sum(), 0, sorteadas);
+    }
+
     /// <summary>Embaralha quais partidas são do recorte.</summary>
     /// <param name="porPartida">O que o jogador fez além dos outros nove em cada partida.</param>
     /// <param name="doRecorte">Quais partidas são do recorte.</param>

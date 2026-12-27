@@ -2,7 +2,8 @@ namespace Retake.Analise.Conselhos;
 
 /// <summary>
 /// Com que arma ele ganha mais duelos. Só para ler: não entra na ordem do que consertar. A escolha é só entre Vandal e Phantom,
-/// que custam o mesmo e servem para o mesmo; as outras aparecem para dar a medida.
+/// que custam o mesmo e servem para o mesmo; as outras aparecem para dar a medida. Com essas duas, diz também se ele ganha
+/// mais de perto ou de longe.
 /// </summary>
 internal static class EscolhaDeArma
 {
@@ -33,7 +34,8 @@ internal static class EscolhaDeArma
                 + $"{Escala.Numero(vandal.Duelos, 0)} com a Vandal e {Escala.Numero(phantom.Duelos, 0)} com a Phantom.",
                 null,
                 armas,
-                null);
+                null,
+                PorDistancia(banca));
         }
 
         var taxas = $"você ganha {Porcento(vandal.Taxa.Value)} dos duelos com a Vandal e {Porcento(phantom.Taxa.Value)} com a Phantom";
@@ -44,7 +46,8 @@ internal static class EscolhaDeArma
                 $"Contra arma forte, {taxas}. A diferença pode ser acaso.",
                 null,
                 armas,
-                $"A Vandal menos a Phantom fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos. Como o zero está no meio, nenhuma das duas está na frente.");
+                $"A Vandal menos a Phantom fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos. Como o zero está no meio, nenhuma das duas está na frente.",
+                PorDistancia(banca));
         }
 
         var melhor = comparacao.Diferenca > 0 ? Armas.Vandal : Armas.Phantom;
@@ -53,7 +56,36 @@ internal static class EscolhaDeArma
             $"Contra arma forte, {taxas}.",
             melhor,
             armas,
-            $"A Vandal menos a Phantom fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos. O zero fica de fora, e por isso dá para escolher.");
+            $"A Vandal menos a Phantom fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos. O zero fica de fora, e por isso dá para escolher.",
+            PorDistancia(banca));
+    }
+
+    /// <summary>Os duelos de Vandal e Phantom dele, de perto e de longe. Nulo sem o mínimo em cada distância.</summary>
+    public static (Razao Perto, Razao Longe)? DuelosDeRifle(Historico historico)
+    {
+        var perto = Somar(historico.SerieDe(Metricas.RiflePerto, Recorte.Geral)?.Jogador);
+        var longe = Somar(historico.SerieDe(Metricas.RifleLonge, Recorte.Geral)?.Jogador);
+        return perto.Amostra >= MinimoDeDuelos && longe.Amostra >= MinimoDeDuelos ? (perto, longe) : null;
+    }
+
+    private static DueloPorDistancia? PorDistancia(Banca banca)
+    {
+        if (DuelosDeRifle(banca.Historico) is not { } duelos
+            || banca.CompararEntreSi(Metricas.RiflePerto, Metricas.RifleLonge) is not { Margem: { } margem } comparacao)
+        {
+            return null;
+        }
+
+        var (perto, longe) = (Porcento(100 * duelos.Perto.Valor), Porcento(100 * duelos.Longe.Valor));
+        return new DueloPorDistancia(
+            !margem.SeparaDoAcaso
+                ? $"Você ganha {perto} dos duelos de perto, até 10 m, e {longe} de longe, a mais de 25 m. A diferença pode ser acaso."
+                : comparacao.Diferenca > 0
+                    ? $"Você ganha mais duelos de perto: {perto} até 10 m, contra {longe} de longe, a mais de 25 m."
+                    : $"Você ganha mais duelos de longe: {longe} a mais de 25 m, contra {perto} de perto, até 10 m.",
+            "Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: "
+            + $"{Escala.Numero(duelos.Perto.Amostra, 0)} de perto e {Escala.Numero(duelos.Longe.Amostra, 0)} de longe. "
+            + $"De perto menos de longe fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos.");
     }
 
     private static ArmaNoDuelo Medir(Banca banca, string arma)

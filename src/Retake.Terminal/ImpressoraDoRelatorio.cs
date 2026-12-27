@@ -184,10 +184,19 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
         if (mira.Faltam is not null)
             Paragrafo(mira.Faltam, "");
 
+        if (escolha.Distancia is { } distancia)
+        {
+            saida.WriteLine();
+            Paragrafo(distancia.Frase, "");
+        }
+
         saida.WriteLine();
         Paragrafo(escolha.ComoContamos, "");
         if (escolha.Conta is { } conta)
             Paragrafo(conta, "");
+
+        if (escolha.Distancia is not null)
+            Paragrafo(escolha.Distancia.Conta, "");
 
         if (mira.Armas.Count > 0)
             Paragrafo(mira.ComoContamos, "");
