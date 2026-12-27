@@ -55,6 +55,31 @@ public class CurtasTestes
     public void O_que_sai_por_partida_continua_com_a_casa() =>
         Assert.Equal(("3,5", "2,8"), UnidadeNaTela.PorPartida.EscreverCurto(3.5, 2.8));
 
+    [Theory]
+    [InlineData(-3.2, "3 rounds")]
+    [InlineData(1.4, "1 round")]
+    [InlineData(0.2, "menos de 1 round")]
+    public void Rounds_na_frase_curta_saem_sem_cerca_de(double quantos, string escrito) =>
+        Assert.Equal(escrito, Escala.RoundsEmPoucasPalavras(quantos));
+
+    [Fact]
+    public void O_relatorio_leva_a_frase_curta_de_cada_ponto_e_nao_a_inteira()
+    {
+        var relatorio = Relatorios.De(semente: 1, partidas: 200, Relatorios.FrioNaPrimeira);
+        Ponto[] pontos = [.. relatorio.Consertar, .. relatorio.Manter];
+
+        Assert.Contains(pontos, p => p.Frase.Contains("cerca de", StringComparison.Ordinal));
+        Assert.Matches(
+            @"^A cada 10 primeiras partidas, \d+ rounds a menos que nas outras\.$",
+            relatorio.Consertar.Single(p => p.Id == "primeira-da-sessao").Curta);
+        Assert.All(pontos, p =>
+        {
+            Assert.NotEqual(p.Frase, p.Curta);
+            Assert.InRange(p.Curta.Length, 10, CabeEmDuasLinhasNoCelular);
+            Assert.DoesNotContain("cerca de", p.Curta);
+        });
+    }
+
     [Fact]
     public void O_ponto_do_agente_diz_de_quem_fala_e_os_outros_nao()
     {
@@ -91,6 +116,7 @@ public class CurtasTestes
         var lugar = Assert.Single(LugaresDoMapa.Montar(LugaresDoMapaTestes.ComLugarRuim()));
 
         Assert.Equal("Abyss, ataque: cuidado no A Main", lugar.Chamada);
+        Assert.Matches(@"^Em 80 de 240 kills ali, quem morre é você\. O normal: \d+\.$", lugar.Curta);
         Assert.Equal("A Main", lugar.Desenho.Lugar.Nome);
         Assert.InRange(lugar.Desenho.Lugar.X, 0, lugar.Desenho.Largura);
         Assert.InRange(lugar.Desenho.Lugar.Y, 0, lugar.Desenho.Altura);
