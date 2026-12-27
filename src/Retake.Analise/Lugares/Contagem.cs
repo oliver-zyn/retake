@@ -83,13 +83,14 @@ internal sealed class Contagem
             {
                 var linha = new LinhaDoTempo(round, partida.Times);
                 if (linha.Baixas.FirstOrDefault(b => b.Kill.Vitima == eu.Id) is not { PorInimigo: true, Kill.LocalDaVitima: { } onde } morte
-                    || EstavaAfk(round, eu.Id))
+                    || EstavaAfk(round, eu.Id)
+                    || Callouts.MaisPerto(callouts, onde) is not { } lugar)
                 {
                     continue;
                 }
 
                 yield return new MorteNoLugar(
-                    callouts[Callouts.MaisPerto(callouts, onde)].Nome,
+                    callouts[lugar].Nome,
                     onde,
                     FirstDeath: morte == linha.AberturaDoRound,
                     SemTrade: TinhaAliadoVivo(round, morte) && linha.TradeDe(morte) is null);
@@ -127,11 +128,15 @@ internal sealed class Contagem
 
                 void Contar(JogadorId quem, Posicao onde, bool morreu)
                 {
-                    if (afk.Contains(quem) || !lugares.TryGetValue(quem, out var jogador))
+                    if (afk.Contains(quem)
+                        || !lugares.TryGetValue(quem, out var jogador)
+                        || Callouts.MaisPerto(callouts, onde) is not { } perto)
+                    {
                         return;
+                    }
 
                     var lado = Array.IndexOf(Lados, round.LadoDe(jogadores[jogador].Time));
-                    var lugar = (lado * callouts.Count) + Callouts.MaisPerto(callouts, onde);
+                    var lugar = (lado * callouts.Count) + perto;
                     contas[jogador][Indice(lugar, Medida.Morte)] += Razao.Uma(morreu);
                     if (baixa == linha.AberturaDoRound)
                         contas[jogador][Indice(lugar, Medida.FirstDeath)] += Razao.Uma(morreu);

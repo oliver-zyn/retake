@@ -135,7 +135,8 @@ A causa é sempre um palpite: os números mostram onde se perde, não por quê.
 ### Os lugares para rever
 
 Cada kill do round diz onde estava cada vivo. O nome do lugar é o do centro mais próximo em `Callouts.cs`; mapa que não
-está nessa tabela fica sem lugares. Em cada lugar, de cada lado de cada mapa, são três contas:
+está nessa tabela fica sem lugares, e quem está a mais de 40 m de todos, como na arena da ult do Iso, não conta. Em cada
+lugar, de cada lado de cada mapa, são três contas:
 
 - **mortes:** de cada 100 kills com você ali, em quantas quem morre é você. Ir muito a um lugar não conta contra;
 - **sem trade:** das suas mortes ali com aliado vivo, quantas ninguém trocou;

@@ -17,10 +17,16 @@ internal static class Callouts
     /// <summary>Vazio para mapa lançado depois desta tabela: ele fica sem lugares, sem derrubar nada.</summary>
     public static IReadOnlyList<Callout> De(string mapa) => PorMapa.GetValueOrDefault(mapa, []);
 
-    /// <returns>O índice do lugar em <see cref="De"/>.</returns>
-    public static int MaisPerto(IReadOnlyList<Callout> lugares, Posicao posicao)
+    /// <summary>
+    /// Em metros. Quem pisa no mapa está sempre mais perto que isto de algum centro; além, é a arena da ult do Iso ou uma queda.
+    /// </summary>
+    private const double ForaDoMapa = 40;
+
+    /// <returns>O índice do lugar em <see cref="De"/>. Nulo para quem está fora do mapa.</returns>
+    public static int? MaisPerto(IReadOnlyList<Callout> lugares, Posicao posicao)
     {
-        var (melhor, menor) = (0, double.PositiveInfinity);
+        int? melhor = null;
+        var menor = ForaDoMapa * ForaDoMapa;
         for (var i = 0; i < lugares.Count; i++)
         {
             var (x, y) = (lugares[i].Centro.X - posicao.X, lugares[i].Centro.Y - posicao.Y);
@@ -145,7 +151,7 @@ internal static class Callouts
             new("B Site", 58, -28.5), new("B Tower", 85.33, -28.51), new("B Tunnel", 89.73, -21.55),
             new("Defender Side Records", 89.73, -14.7), new("Defender Side Spawn", 110.92, 3.79),
             new("Defender Side Water", 78.08, 18), new("Mid Connector", 60.47, 18), new("Mid Doors", 47.01, 5.97),
-            new("Mid Plaza", 27.5, -3.25), new("Mid Shops", 8, -14.5), new("Mid Top", 20.75, 7.25),
+            new("Mid Plaza", 27.5, -3.25), new("Mid Top", 20.75, 7.25),
         ],
         ["Split"] =
         [

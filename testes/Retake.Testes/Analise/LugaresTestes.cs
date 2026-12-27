@@ -66,6 +66,19 @@ public class LugaresTestes
     }
 
     [Fact]
+    public void Quem_esta_fora_do_mapa_nao_esta_em_lugar_nenhum()
+    {
+        // A ult do Iso leva os dois para uma arena a meio quilômetro do mapa
+        var arena = new Posicao(-500, 10);
+        var contagem = Contar(r => r.Em("eu", arena).Em("b1", arena).Kill(10, "b1", "eu"));
+
+        Assert.Empty(contagem.MortesEm("Abyss", Lado.Ataque));
+        Assert.All(
+            Enumerable.Range(0, contagem.Lugares.Count),
+            lugar => Assert.Equal(0, contagem.De(0, 0, Contagem.Indice(lugar, Medida.Morte)).Amostra));
+    }
+
+    [Fact]
     public void Os_lados_nao_se_misturam()
     {
         var contagem = new Contagem(Contas.Historico(new PartidaFabricada().No("Abyss")
@@ -123,7 +136,7 @@ public class LugaresTestes
     }
 
     [Fact]
-    public void Todo_mapa_da_tabela_tem_os_sites_e_nenhum_nome_repetido()
+    public void Todo_mapa_da_tabela_tem_os_sites_e_nenhum_nome_ou_centro_repetido()
     {
         foreach (var mapa in (string[])["Abyss", "Ascent", "Bind", "Breeze", "Corrode", "Fracture", "Haven", "Icebox", "Lotus", "Pearl", "Split", "Summit", "Sunset"])
         {
@@ -131,6 +144,7 @@ public class LugaresTestes
             Assert.Contains("A Site", nomes);
             Assert.Contains("B Site", nomes);
             Assert.Equal(nomes.Length, nomes.Distinct().Count());
+            Assert.Equal(nomes.Length, Callouts.De(mapa).Select(c => c.Centro).Distinct().Count());
         }
 
         Assert.Empty(Callouts.De("Mapa Novo"));
