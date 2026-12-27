@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import type { Ponto } from '../src/dados';
-import { duelosNaDefesa } from '../src/dados/exemplos/estados';
+import { maiorConselho } from '../src/dados/exemplos/estados';
 import { completo, dueloDePerto } from '../src/dados/exemplos/relatorio';
 import { TELAS } from './telas';
 import { expect, test } from './teste';
@@ -282,8 +282,8 @@ test('os pontos dos mapas começam todos no mesmo lugar e têm o mesmo tamanho',
 
 for (const [tela, ponto] of [
   ['relatorio', completo.consertar[0] as Ponto],
-  ['relatorio-maior-conselho', duelosNaDefesa],
-  ['sessao-8-maior-conselho', duelosNaDefesa],
+  ['relatorio-maior-conselho', maiorConselho],
+  ['sessao-8-maior-conselho', maiorConselho],
 ] as const) {
   for (const [width, height] of [
     [360, 740],

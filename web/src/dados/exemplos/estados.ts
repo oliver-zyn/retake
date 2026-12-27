@@ -66,6 +66,9 @@ const CHAVES_DE_TEXTO = new Set([
   'numerosQueFaltam',
 ]);
 
+/** O resultado de uma partida tem a mesma chave que o de um teste, mas não é texto. */
+const RESULTADOS = new Set(['vitoria', 'derrota', 'empate']);
+
 /** Alonga só o que a análise escreve; número, id e nome de mapa ou arma ficam como estão. */
 export function comTextoLongo<T>(objeto: T): T {
   if (Array.isArray(objeto)) return objeto.map(comTextoLongo) as T;
@@ -73,7 +76,7 @@ export function comTextoLongo<T>(objeto: T): T {
   return Object.fromEntries(
     Object.entries(objeto).map(([chave, v]) => [
       chave,
-      typeof v === 'string' && CHAVES_DE_TEXTO.has(chave) ? alongar(v) : comTextoLongo(v),
+      typeof v === 'string' && CHAVES_DE_TEXTO.has(chave) && !RESULTADOS.has(v) ? alongar(v) : comTextoLongo(v),
     ]),
   ) as T;
 }
@@ -101,18 +104,22 @@ const vazio: Relatorio = {
 };
 
 /** O conselho que mais ocupa a primeira tela, com os textos que a análise escreve. */
-export const duelosNaDefesa: Ponto = {
+export const maiorConselho: Ponto = {
   ...primeiraDaSessao,
-  id: 'fb-defesa',
-  titulo: 'Na defesa, pegue o primeiro duelo',
-  frase: 'Você faz a FB em 43,2% dos rounds de defesa. Quem joga com os mesmos agentes, em 50,6%.',
-  curta: 'Você faz a FB em 43% dos rounds. Os outros, em 51%.',
-  efeito: 'Custa cerca de 11 rounds a cada 10 partidas.',
+  id: 'agente-brimstone',
+  agente: 'Brimstone',
+  certeza: 'baixa',
+  porQueNaoMais: 'A diferença ainda pode ser acaso.',
+  titulo: 'Troque Brimstone por outro agente quando der',
+  frase:
+    'Em 24 partidas com Brimstone, você rendeu menos que com os seus outros agentes: cerca de 11 rounds a menos a cada 10 dessas partidas, mas ainda acima dos outros da partida.',
+  curta: 'A cada 10 partidas de Brimstone, 11 rounds a menos que com os outros agentes.',
+  efeito: 'Custa cerca de 1 round a cada 10 partidas.',
   treino: {
-    titulo: '15 minutos de DM procurando o duelo',
+    titulo: '15 minutos revendo uma derrota com Brimstone',
     frase:
-      'Não segure ângulo: ande até o próximo inimigo, pare e atire primeiro. Conte só as kills em que você viu antes.',
-    curta: 'Ande até o inimigo, pare e atire primeiro.',
+      'Olhe só as suas mortes: onde você estava e que habilidade ainda tinha. Escolha uma coisa para mudar na próxima.',
+    curta: 'Olhe só as suas mortes e escolha uma coisa para mudar.',
   },
 };
 
@@ -127,6 +134,7 @@ export const PARTIDAS = {
   rendicao: partida('Pearl', 'Brimstone', 'defesa', 'ppGppppGpppp'),
   // Rendeu-se na frente no placar: quem diz o resultado é a fonte
   rendicaoNaFrente: partida('Icebox', 'Sage', 'defesa', 'GGpGGpGG', 'derrota'),
+  rendicaoEmpatada: partida('Abyss', 'Jett', 'ataque', 'GpGGppGpGp', 'vitoria'),
   semAgente: partida('Fracture', null, 'ataque', 'GpGpppGpppGpppGppGp'),
 };
 
@@ -149,7 +157,7 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   relatorio: () => pronta(completo),
   'relatorio-longo': () => pronta(comTextoLongo(completo)),
   'relatorio-vazio': () => pronta(vazio),
-  'relatorio-maior-conselho': () => pronta({ ...completo, consertar: [duelosNaDefesa] }),
+  'relatorio-maior-conselho': () => pronta({ ...completo, consertar: [maiorConselho] }),
   // O mesmo conteúdo do desenho aprovado
   'relatorio-um-lugar': () => pronta({ ...completo, lugares: completo.lugares.slice(0, 1) }),
   'sessao-1': () => comSessao([curta]),
@@ -157,10 +165,11 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   'sessao-8-maior-conselho': () =>
     pronta({
       ...completo,
-      consertar: [duelosNaDefesa],
+      consertar: [maiorConselho],
       ultimaSessao: { ...completo.ultimaSessao, partidas: oitoPartidas },
     }),
-  'sessao-casos': () => comSessao(Object.values(PARTIDAS).slice(0, 4)),
+  'sessao-casos': () =>
+    comSessao([PARTIDAS.empate, PARTIDAS.prorrogacao, PARTIDAS.rendicaoNaFrente, PARTIDAS.rendicaoEmpatada]),
   'relatorio-duelos': () => pronta({ ...completo, consertar: [dueloDePerto] }),
   'relatorio-duelos-longo': () => pronta(comTextoLongo({ ...completo, consertar: [dueloDePerto] })),
   'fortes-com-grafico': () =>
@@ -179,6 +188,7 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   'relatorio-api-fora': () => pronta(completo, { em: haHoras(24), emAndamento: true, foraDesde: haHoras(2) }),
   nada: () => pronta(semDefeito),
   'nada-com-lugar': () => pronta({ ...semDefeito, lugares: completo.lugares.slice(0, 1) }),
+  'nada-com-lugares': () => pronta({ ...semDefeito, lugares: completo.lugares.slice(0, 2) }),
   'nada-vazio': () => pronta({ ...vazio, consertar: [], manter: manter.slice(0, 0) }),
   'nao-encontrado': () => ({ consulta: { situacao: 'naoEncontrado' } }),
   'api-fora': () => foraDoAr({ em: haHoras(24), relatorio: completo }),

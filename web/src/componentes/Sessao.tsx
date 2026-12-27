@@ -15,6 +15,15 @@ const PARA_GANHAR = 13;
 const acabouEmRendicao = ({ resultado, ganhos, perdidos }: PartidaDaSessao) =>
   resultado !== 'empate' && Math.max(ganhos, perdidos) < PARA_GANHAR;
 
+/** O que o placar sozinho não diz: quem se rende perde também empatado ou na frente. */
+function notaDe(partida: PartidaDaSessao): string | null {
+  const { resultado, ganhos, perdidos } = partida;
+  if (resultado === 'empate') return 'empate';
+  if (!acabouEmRendicao(partida)) return null;
+  const placarDiz = resultado === 'vitoria' ? ganhos > perdidos : ganhos < perdidos;
+  return placarDiz ? 'rendição' : `${RESULTADO[resultado]} por rendição`;
+}
+
 /** As ranked da última vez em que ele jogou, com quem ganhou cada round. */
 export function Sessao({ sessao: { em, partidas } }: { sessao: UltimaSessao }) {
   const largura = Math.max(...partidas.map(p => larguraDe(p.rounds)));
@@ -42,7 +51,6 @@ export function Sessao({ sessao: { em, partidas } }: { sessao: UltimaSessao }) {
 function Partida({ partida, ordem, largura }: { partida: PartidaDaSessao; ordem: number; largura: number }) {
   const { mapa, agente, resultado, ganhos, perdidos, rounds } = partida;
   const rendicao = acabouEmRendicao(partida);
-  const nota = resultado === 'empate' ? 'empate' : rendicao ? 'rendição' : null;
   return (
     <>
       <p className="so-leitor">
@@ -54,7 +62,7 @@ function Partida({ partida, ordem, largura }: { partida: PartidaDaSessao; ordem:
         <span className={estilo.ordem}>{ordem}ª</span>
         <Rosto agente={agente} className={estilo.rosto} />
         <span className={estilo.nome}>
-          <b>{mapa}</b> <span>{[agente, nota].filter(Boolean).join(', ')}</span>
+          <b>{mapa}</b> <span>{[agente, notaDe(partida)].filter(Boolean).join(', ')}</span>
         </span>
         <span className={estilo.placar}>
           {ganhos}

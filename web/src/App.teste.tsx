@@ -305,6 +305,12 @@ describe('relatório', () => {
     expect(screen.queryByText(/nada se separou do acaso/)).not.toBeInTheDocument();
   });
 
+  it('com dois lugares para rever, a abertura fala dos dois', async () => {
+    const { consulta } = await abrir('nada-com-lugares');
+    await abrirEm('/relatorio', fonteCom(consulta));
+    expect(screen.getByText(/O que vale rever são só os lugares do mapa, mais abaixo\./)).toBeVisible();
+  });
+
   it('certeza baixa em primeiro lugar não se passa por certa', async () => {
     const { consulta } = await abrir('relatorio-so-de-olho');
     await abrirEm('/relatorio', fonteCom(consulta));
@@ -382,6 +388,7 @@ describe('última sessão', () => {
       'Bind, Raze, vitória por 10 a 2, com rendição',
       'Pearl, Brimstone, derrota por 2 a 10, com rendição',
       'Icebox, Sage, derrota por 6 a 2, com rendição',
+      'Abyss, Jett, vitória por 5 a 5, com rendição',
       'Fracture, derrota por 6 a 13',
     ]);
     expect(lista.map(li => li.querySelector('.nome span')?.textContent)).toEqual([
@@ -389,7 +396,9 @@ describe('última sessão', () => {
       'KAY/O',
       'Raze, rendição',
       'Brimstone, rendição',
-      'Sage, rendição',
+      // O placar sozinho diria o contrário, ou nada
+      'Sage, derrota por rendição',
+      'Jett, vitória por rendição',
       '',
     ]);
   });

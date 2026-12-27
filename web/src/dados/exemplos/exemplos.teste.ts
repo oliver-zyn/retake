@@ -44,6 +44,7 @@ it('o texto longo tem pelo menos 50% a mais e não mexe em id nem número', () =
   expect(longo.consertar[0]?.id).toBe('primeira-da-sessao');
   expect(longo.amostra).toEqual(completo.amostra);
   expect(longo.consertar[0]?.titulo).not.toBe(completo.consertar[0]?.titulo);
+  expect(longo.ultimaSessao).toEqual(completo.ultimaSessao);
 });
 
 it('cada partida da sessão tem um round para cada ponto do placar', () => {
