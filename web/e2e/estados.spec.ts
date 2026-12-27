@@ -327,6 +327,36 @@ for (const width of [360, 1280]) {
   });
 }
 
+for (const width of [360, 1280]) {
+  test(`${width} px: no desenho do lugar, os pontos e as letras dos sites se enxergam`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await abrir(page, TELAS.relatorio);
+    const desenhos = page.getByRole('region', { name: 'Lugares para rever' }).getByRole('img');
+    await expect(desenhos).toHaveCount(completo.lugares.length);
+    for (const medidas of await desenhos.evaluateAll(svgs =>
+      svgs.map(svg => {
+        const escala = (svg as SVGSVGElement).getScreenCTM()?.a ?? 0;
+        const ponto = (qual: string) =>
+          escala * parseFloat(getComputedStyle(svg.querySelector(`[class*="${qual}"]`) as Element).strokeWidth);
+        const letra = svg.querySelector('text') as SVGTextElement;
+        return {
+          mortes: ponto('mortes'),
+          outras: ponto('outras'),
+          letra: escala * parseFloat(getComputedStyle(letra).fontSize),
+          altura: svg.getBoundingClientRect().height,
+        };
+      }),
+    )) {
+      expect(medidas.mortes).toBeGreaterThanOrEqual(7);
+      expect(medidas.outras).toBeGreaterThanOrEqual(3);
+      expect(medidas.mortes).toBeGreaterThan(1.8 * medidas.outras);
+      expect(medidas.letra).toBeGreaterThanOrEqual(16);
+      // O mapa inteiro cabe na tela
+      expect(medidas.altura).toBeLessThanOrEqual(600);
+    }
+  });
+}
+
 test('nas armas, cada medida fica na mesma coluna, abra a linha ou não', async ({ page }) => {
   await abrir(page, TELAS.relatorio);
   for (const width of [360, 1280]) {

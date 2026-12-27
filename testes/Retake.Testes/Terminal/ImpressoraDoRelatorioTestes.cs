@@ -29,6 +29,23 @@ public class ImpressoraDoRelatorioTestes
     }
 
     [Fact]
+    public void Lugar_para_rever_sai_com_a_frase_o_que_olhar_e_a_certeza()
+    {
+        var lugar = Assert.Single(LugaresDoMapa.Montar(LugaresDoMapaTestes.ComLugarRuim()));
+
+        var texto = UmaLinhaSo(Imprimir(Frio with { Lugares = [lugar] }));
+
+        Assert.Contains($"{lugar.Titulo} {lugar.Frase} {lugar.Rever} Certeza alta.", texto);
+        Assert.DoesNotContain(lugar.Desenho.Chao, texto);
+    }
+
+    [Fact]
+    public void Sem_lugar_para_rever_a_secao_nao_existe()
+    {
+        Assert.DoesNotContain("lugar", Imprimir(Frio with { Lugares = [] }), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void O_resumo_so_sai_quando_nao_ha_o_que_consertar()
     {
         Assert.DoesNotContain(Frio.Resumo, UmaLinhaSo(Imprimir(Frio)));

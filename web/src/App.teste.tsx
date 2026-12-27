@@ -152,6 +152,7 @@ describe('relatório', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
       'Depois disso',
       'Continue fazendo',
+      'Lugares para rever',
       'Escolha as partidas',
       'Números principais',
       'Armas',
@@ -216,6 +217,42 @@ describe('relatório', () => {
     await abrirEm('/relatorio', fonteCom(consulta));
     expect(titulos()).toEqual(['Aqueça antes da primeira', 'Armas', 'Vandal ou Phantom? Ainda não dá para dizer']);
     expect(document.querySelector('figure, table, ul:empty')).toBeNull();
+  });
+
+  it('cada lugar para rever diz a frase, o que olhar e a certeza, com o mapa descrito', async () => {
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    const secao = within(screen.getByRole('region', { name: 'Lugares para rever' }));
+    expect(secao.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(
+      completo.lugares.map(l => l.titulo),
+    );
+    for (const { frase, rever, desenho } of completo.lugares) {
+      expect(secao.getByText(frase)).toBeVisible();
+      expect(secao.getByText(rever)).toBeVisible();
+      const mapa = secao.getByRole('img', { name: desenho.descricao });
+      expect(mapa).toHaveAttribute('viewBox', `0 0 ${desenho.largura} ${desenho.altura}`);
+      expect(mapa.querySelector('.mortes')).toHaveAttribute('d', desenho.mortes);
+      expect(secao.getByText(desenho.legenda)).toBeVisible();
+    }
+    expect(secao.getAllByText(/^Certeza (alta|média)$/)).toHaveLength(2);
+    expect(secao.getByText(completo.lugares[0]?.porQueNaoMais ?? '?')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['com conselhos', completo],
+    ['sem nada a consertar', semDefeito],
+    ['com poucas partidas', poucas],
+  ])('sem lugar fora do normal, não há seção nem aviso, %s', async (_, relatorio) => {
+    await abrirEm('/relatorio', fonteCom(pronta({ ...relatorio, lugares: [] })));
+    expect(screen.queryByRole('heading', { name: /lugar/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/lugares? para rever|fora do normal/i)).not.toBeInTheDocument();
+  });
+
+  it('sem nada a consertar mas com um lugar, a abertura não diz que não achou nada', async () => {
+    const { consulta } = await abrir('nada-com-lugar');
+    await abrirEm('/relatorio', fonteCom(consulta));
+    expect(screen.getByRole('region', { name: 'Lugares para rever' })).toBeVisible();
+    expect(screen.getByText(/O que vale rever é só o que está em/)).toBeVisible();
+    expect(screen.queryByText(/nada se separou do acaso/)).not.toBeInTheDocument();
   });
 
   it('certeza baixa em primeiro lugar não vira ordem', async () => {

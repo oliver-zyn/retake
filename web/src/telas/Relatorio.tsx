@@ -3,6 +3,7 @@ import { LinkBotao } from '../componentes/Botao';
 import { Termos, termosNovos } from '../componentes/Explica';
 import { Grafico } from '../componentes/Grafico';
 import { Selo } from '../componentes/Icones';
+import { Lugares } from '../componentes/Lugares';
 import { ParaLer } from '../componentes/ParaLer';
 import { Plano } from '../componentes/Plano';
 import { Pontos } from '../componentes/Pontos';
@@ -25,6 +26,7 @@ export function Relatorio({ relatorio }: { relatorio: Dados }) {
       {primeiro && <Ordem ponto={primeiro} termos={termos[primeiro.id]} />}
       <Pontos titulo="Depois disso" pontos={outros} termos={termos} />
       <Pontos titulo="Continue fazendo" pontos={manter} termos={termos} />
+      <Lugares lugares={relatorio.lugares} />
       <ParaLer relatorio={relatorio} />
     </>
   );

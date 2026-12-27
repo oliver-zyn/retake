@@ -27,6 +27,7 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
             Pontos("CONSERTE PRIMEIRO", relatorio.Consertar, "Nada a consertar.");
 
         Pontos("CONTINUE FAZENDO", relatorio.Manter, "Nada se separou do acaso ainda.");
+        Lugares(relatorio.Lugares);
         if (corte is not null)
         {
             Secao($"ÚLTIMAS {corte.Partidas} PARTIDAS");
@@ -69,6 +70,25 @@ internal sealed class ImpressoraDoRelatorio(TextWriter saida)
                 saida.WriteLine();
 
             Escrever(i + 1, ponto);
+        }
+    }
+
+    /// <summary>O desenho do mapa fica para as telas.</summary>
+    private void Lugares(IReadOnlyList<LugarParaRever> lugares)
+    {
+        if (lugares.Count == 0)
+            return;
+
+        Secao("LUGARES PARA REVER");
+        foreach (var (i, lugar) in lugares.Index())
+        {
+            if (i > 0)
+                saida.WriteLine();
+
+            saida.WriteLine(lugar.Titulo);
+            Paragrafo(lugar.Frase);
+            Paragrafo(lugar.Rever);
+            Paragrafo($"Certeza {Nome(lugar.Certeza)}. {lugar.PorQueNaoMais}".TrimEnd());
         }
     }
 

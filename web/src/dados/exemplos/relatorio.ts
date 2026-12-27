@@ -1,5 +1,17 @@
 // Tudo aqui é inventado: não vem de nenhum jogador nem de nenhuma partida.
-import type { Corte, Explicacao, Margem, Mapas, MelhorArma, Mira, Numero, Ponto, Relatorio, Sinal } from '../contrato';
+import type {
+  Corte,
+  Explicacao,
+  Lugar,
+  Margem,
+  Mapas,
+  MelhorArma,
+  Mira,
+  Numero,
+  Ponto,
+  Relatorio,
+  Sinal,
+} from '../contrato';
 
 const SALDO = 'Rounds a mais ou a menos que os outros nove da partida, a cada 10 partidas de cada tipo.';
 
@@ -606,11 +618,66 @@ const ultimas20 = (): Corte =>
     },
   });
 
+/** Tantos pontos em volta de um lugar, espalhados sempre do mesmo jeito. */
+const pontos = (quantos: number, x: number, y: number, raio: number) =>
+  Array.from({ length: quantos }, (_, i) => {
+    const [longe, giro] = [raio * Math.sqrt((i + 0.5) / quantos), i * 2.4];
+    return `M${(x + longe * Math.cos(giro)).toFixed(1)} ${(y + longe * Math.sin(giro)).toFixed(1)}h0`;
+  }).join('');
+
+const mainDaAbyss: Lugar = {
+  id: 'abyss-ataque-a-main',
+  titulo: 'A Main, no ataque da Abyss',
+  frase:
+    'No ataque da Abyss, você é o first death no A Main três vezes mais que os outros: 27% das vezes em que o round abre com você ali, contra 9%.',
+  certeza: 'media',
+  porQueNaoMais: 'Não é mais certo porque procuramos em 160 lugares, e uma diferença assim ainda pode sair por sorte.',
+  rever: 'Reveja os rounds em que você abre por ali. Palpite: você entra antes da flash ou da smoke.',
+  desenho: {
+    descricao: 'A Abyss vista de cima, com as suas 14 first deaths no A Main marcadas.',
+    legenda: 'Em destaque, as suas 14 first deaths no A Main. Os pontos menores são as suas outras mortes no ataque.',
+    largura: 94,
+    altura: 108,
+    // Um mapa inventado: só precisa ter corredor, sala e buraco.
+    chao: 'M30 4h28v12h14v10h16v22h-10v14h8v20h-22v18h-34v-12h-14v-20h-10v-26h12v-14h12zM40 26v16h12v-16zM36 58v14h20v-14z',
+    mortes: pontos(14, 74, 34, 6),
+    outras: pontos(40, 44, 12, 7) + pontos(50, 27, 48, 8) + pontos(50, 46, 88, 9) + pontos(30, 70, 66, 7),
+    sites: [
+      { nome: 'A', x: 44, y: 14 },
+      { nome: 'B', x: 40, y: 92 },
+    ],
+  },
+};
+
+const pocketDaCorrode: Lugar = {
+  id: 'corrode-defesa-a-pocket',
+  titulo: 'A Pocket, na defesa da Corrode',
+  frase:
+    'Na defesa da Corrode, você morre no A Pocket duas vezes mais que os outros: a cada 100 kills com você ali, em 24 quem morre é você. Com os outros ali, em 11.',
+  certeza: 'alta',
+  porQueNaoMais: null,
+  rever:
+    'Reveja as suas mortes ali. Palpite: você continua no lugar depois de ser visto, em vez de recuar ou trocar de ângulo.',
+  desenho: {
+    descricao: 'A Corrode vista de cima, com as suas 37 mortes no A Pocket marcadas.',
+    legenda: 'Em destaque, as suas 37 mortes no A Pocket. Os pontos menores são as suas outras mortes na defesa.',
+    largura: 104,
+    altura: 86,
+    chao: 'M8 20h20v-14h30v10h18v-8h20v30h-8v18h8v22h-28v-8h-22v12h-30v-20h-8zM34 24v18h16v-18zM62 36v16h14v-16z',
+    mortes: pontos(37, 84, 24, 7),
+    outras: pontos(60, 40, 13, 6) + pontos(50, 22, 56, 9) + pontos(40, 80, 64, 8),
+    sites: [
+      { nome: 'A', x: 66, y: 24 },
+      { nome: 'B', x: 34, y: 64 },
+    ],
+  },
+};
+
 const NOTA_DO_FILTRO =
   'Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.';
 
 export const completo: Relatorio = {
-  versao: 5,
+  versao: 6,
   amostra: {
     partidas: 180,
     rounds: 3874,
@@ -626,6 +693,7 @@ export const completo: Relatorio = {
     'Você joga acima da partida: 149 de ADR contra 138 dos outros nove. O que mais te custa round é a primeira partida da sessão, em que quase toda essa vantagem some.',
   consertar: [primeiraDaSessao, agenteYoru, posPlant],
   manter,
+  lugares: [mainDaAbyss, pocketDaCorrode],
   numeros,
   melhorArma,
   mira: miraDele,
@@ -642,6 +710,7 @@ export const semDefeito: Relatorio = {
   resumo:
     'Testamos as suas 180 partidas e nenhum defeito passou. O que mais te rende round é o dano: 149 de ADR contra 138 dos outros nove.',
   consertar: [],
+  lugares: [],
 };
 
 /** Menos partidas, margem mais larga em volta da mesma diferença. */
@@ -659,6 +728,7 @@ export const parcial: Relatorio = {
   resumo:
     'Seu dano está acima da partida: 151 de ADR contra 139 dos outros nove. Ainda é cedo para dizer o que consertar.',
   consertar: [],
+  lugares: [],
   manter: manter
     .slice(0, 1)
     .map(ponto => ({ ...ponto, certeza: 'media' as const, porQueNaoMais: 'São só 60 partidas.' })),
@@ -685,6 +755,7 @@ export const poucas: Relatorio = {
   resumo:
     'Seu ACS está acima da partida: 231 contra 204 dos outros nove. Com 24 partidas, quase todo o resto ainda pode ser acaso.',
   consertar: [],
+  lugares: [],
   manter: [
     {
       ...forte('acs', 'ACS acima da partida', 'Você faz 231 de ACS. Os outros da partida, 204.', {

@@ -1,0 +1,86 @@
+.lugares {
+  display: grid;
+  gap: var(--e-6);
+}
+
+.lugares li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: var(--e-5) var(--e-8);
+  padding-top: var(--e-4);
+  border-top: 2px solid var(--cor-contorno);
+}
+
+.lugares h3 {
+  margin-bottom: var(--e-2);
+}
+
+.lugares p {
+  max-width: 62ch;
+}
+
+.rever {
+  margin-top: var(--e-2);
+  color: var(--cor-texto-2);
+}
+
+.desenho svg {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+}
+
+.desenho figcaption {
+  margin-top: var(--e-3);
+  color: var(--cor-texto-2);
+  font-size: var(--t-menor);
+}
+
+/* As medidas daqui para baixo são do desenho, em que cada unidade é um quadrado de 1,25 m. */
+.chao {
+  fill: var(--cor-plano-alto);
+  stroke: var(--cor-contorno);
+  stroke-width: 0.6;
+}
+
+/* Cada ponto é uma linha de tamanho zero: quem o desenha é a ponta redonda. */
+.outras,
+.borda,
+.mortes {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.outras {
+  stroke: var(--cor-contorno);
+  stroke-width: 1.3;
+}
+
+.borda {
+  stroke: var(--cor-fundo);
+  stroke-width: 3.6;
+}
+
+.mortes {
+  stroke: var(--cor-fraco);
+  stroke-width: 2.6;
+}
+
+.desenho text {
+  fill: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: 8px;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+@media (max-width: 1000px) {
+  .lugares li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desenho {
+    max-width: 480px;
+  }
+}
