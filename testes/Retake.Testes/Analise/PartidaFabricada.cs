@@ -130,9 +130,12 @@ public sealed class RoundFabricado(int numero, Time vencedor, string[] jogadores
     private double? _defuse;
 
     /// <summary>Põe o jogador a tantos metros da origem, da próxima kill em diante.</summary>
-    public RoundFabricado Longe(string jogador, double metros)
+    public RoundFabricado Longe(string jogador, double metros) => Em(jogador, new Posicao(metros, 0));
+
+    /// <summary>O mesmo, em um ponto qualquer do mapa.</summary>
+    public RoundFabricado Em(string jogador, Posicao onde)
     {
-        _vivos[new JogadorId(jogador)] = new Posicao(metros, 0);
+        _vivos[new JogadorId(jogador)] = onde;
         return this;
     }
 
