@@ -18,12 +18,12 @@ export function Corpo({ relatorio, children, tituloDoManter = 'Continue assim' }
   const outros = consertar.slice(1);
   return (
     <>
-      <div className={`dentro abertura ${estilo.abertura}`}>
+      <div className={`faixa preta abertura ${estilo.abertura}`}>
         <div className={estilo.chamada}>{children}</div>
         <Sessao sessao={ultimaSessao} />
       </div>
       {outros.length + manter.length > 0 && (
-        <div className={`secao ${outros.length > 0 && manter.length > 0 ? estilo.pontos : ''}`}>
+        <div className={`faixa ${outros.length > 0 && manter.length > 0 ? estilo.pontos : ''}`}>
           <Pontos titulo="Depois, olhe" pontos={outros} marcado />
           <Pontos titulo={tituloDoManter} pontos={manter} />
         </div>

@@ -1,5 +1,5 @@
 .trilha {
-  --fundo: var(--cor-linha);
+  --fundo: var(--cor-apagado);
   position: relative;
   height: 28px;
   margin-top: 32px;
@@ -27,5 +27,11 @@
   .trilha,
   .trilha i {
     background: var(--fundo);
+  }
+}
+
+@media (forced-colors: active) {
+  .trilha {
+    forced-color-adjust: none;
   }
 }

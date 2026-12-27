@@ -19,3 +19,9 @@
 .dica span {
   display: block;
 }
+
+@media (forced-colors: active) {
+  .dica {
+    forced-color-adjust: none;
+  }
+}

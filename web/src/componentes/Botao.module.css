@@ -48,6 +48,19 @@
   cursor: progress;
 }
 
+@media (forced-colors: active) {
+  .botao {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .botao:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
 @media (max-width: 700px) {
   .botao {
     width: 100%;

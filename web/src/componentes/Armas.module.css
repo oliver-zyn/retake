@@ -51,6 +51,7 @@
   height: 24px;
   object-fit: contain;
   object-position: left;
+  filter: var(--filtro-da-arma);
 }
 
 .distancia {

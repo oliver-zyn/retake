@@ -50,7 +50,7 @@ function Painel({ titulo, aoFechar, children }: { titulo: string; aoFechar: () =
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={painel}
-      className={estilo.painel}
+      className={`branca ${estilo.painel}`}
       aria-labelledby={id}
       onClose={aoFechar}
       onClick={evento => evento.target === evento.currentTarget && painel.current?.close()}

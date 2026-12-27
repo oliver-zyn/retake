@@ -27,27 +27,31 @@ export function ForaDoAr({ desde, recusa = null, salvo, respostas, aoTentar, aoA
   }
 
   return (
-    <div className="dentro abertura">
-      <h1>{desde ? 'A fonte das partidas caiu' : recusa ? 'Agora não dá para abrir' : 'O Retake não respondeu'}</h1>
-      <p className="lead respiro">
-        O problema não é o seu nick.{' '}
-        {desde
-          ? `O serviço que entrega as partidas não responde desde ${desdeQuando(desde)}.`
-          : (recusa ?? 'Pode ser a sua conexão ou o nosso servidor.')}{' '}
-        Tentamos de novo sozinhos em <Contagem key={respostas} /> s, e nada do que já foi baixado se perde.
-      </p>
-      <div className="acoes">
-        <Botao disabled={tentando} onClick={() => void tentar()}>
-          Tentar agora
-        </Botao>
-        {salvo && (
-          <Botao tipo="secundario" onClick={() => aoAbrir(salvo.relatorio)}>
-            Abrir o relatório {deQuando(salvo.em)}
-          </Botao>
-        )}
-        <p role="status">{respostas > aoChegar && !tentando && 'Tentamos agora: ainda sem resposta.'}</p>
+    <>
+      <div className="faixa preta abertura">
+        <h1>{desde ? 'A fonte das partidas caiu' : recusa ? 'Agora não dá para abrir' : 'O Retake não respondeu'}</h1>
+        <p className="lead respiro">
+          O problema não é o seu nick.{' '}
+          {desde
+            ? `O serviço que entrega as partidas não responde desde ${desdeQuando(desde)}.`
+            : (recusa ?? 'Pode ser a sua conexão ou o nosso servidor.')}{' '}
+          Tentamos de novo sozinhos em <Contagem key={respostas} /> s, e nada do que já foi baixado se perde.
+        </p>
       </div>
-    </div>
+      <div className="faixa">
+        <div className="acoes">
+          <Botao disabled={tentando} onClick={() => void tentar()}>
+            Tentar agora
+          </Botao>
+          {salvo && (
+            <Botao tipo="secundario" onClick={() => aoAbrir(salvo.relatorio)}>
+              Abrir o relatório {deQuando(salvo.em)}
+            </Botao>
+          )}
+          <p role="status">{respostas > aoChegar && !tentando && 'Tentamos agora: ainda sem resposta.'}</p>
+        </div>
+      </div>
+    </>
   );
 }
 

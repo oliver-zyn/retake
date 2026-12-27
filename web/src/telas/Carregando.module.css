@@ -3,7 +3,6 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 20px 5vw;
   align-items: end;
-  padding-top: var(--e-topo);
 }
 
 .conta h1 {

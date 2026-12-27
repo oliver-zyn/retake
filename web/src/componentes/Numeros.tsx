@@ -36,7 +36,7 @@ interface Props {
 export function Numeros({ titulo, numeros, faltam = null, filtro, nota }: Props) {
   if (numeros.length === 0 && !faltam && !filtro) return null;
   return (
-    <section className={`secao ${estilo.numeros}`} aria-label={titulo}>
+    <section className={`faixa ${estilo.numeros}`} aria-label={titulo}>
       <div className={estilo.cabeca}>
         <h2>{titulo}</h2>
         {filtro}

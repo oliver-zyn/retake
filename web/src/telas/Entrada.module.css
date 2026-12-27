@@ -3,7 +3,9 @@
   grid-template-columns: 7fr 5fr;
   gap: 5vw;
   align-items: end;
-  padding: 16px var(--margem) 0;
+  /* Sem nada branco embaixo, a faixa preta encostaria no rodapé. */
+  margin-bottom: 40px;
+  padding: 16px var(--margem) var(--folga-do-canto);
 }
 
 .chamada {
@@ -29,7 +31,6 @@
 
 .formulario {
   padding: 40px 36px;
-  background: var(--cor-painel);
   clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, 0 100%, 0 var(--corte));
 }
 
@@ -45,7 +46,7 @@
   padding: 0 16px;
   border: 2px solid var(--cor-apagado);
   border-radius: 0;
-  background: var(--cor-fundo);
+  background: var(--cor-painel);
   font-size: 1.375rem;
 }
 
@@ -82,7 +83,7 @@
   height: 32px;
   margin: 0;
   border: 2px solid var(--cor-apagado);
-  background: var(--cor-fundo);
+  background: var(--cor-painel);
   appearance: none;
   cursor: pointer;
   place-items: center;
@@ -130,32 +131,35 @@
   place-items: center;
 }
 
+/* Um embaixo do outro, o formulário deixa de ser um cartão no preto e vira a faixa branca. */
 @media (max-width: 1000px) {
   .entrada {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    --embaixo: none;
+    display: block;
+    margin-bottom: 0;
+    padding: 0;
   }
 
   .chamada {
     gap: 20px;
+    padding: 16px var(--margem) var(--folga-do-canto);
+    background: var(--corte-embaixo);
+  }
+
+  .formulario {
+    padding: var(--e-secao) var(--margem);
+    clip-path: none;
   }
 }
 
 @media (max-width: 700px) {
-  .entrada {
-    padding-top: 6px;
-  }
-
   .chamada {
     gap: 8px;
+    padding-top: 6px;
   }
 
   .chamada h1 {
     font-size: var(--t-gigante);
-  }
-
-  .formulario {
-    padding: 28px 20px;
   }
 
   .formulario .aceite {

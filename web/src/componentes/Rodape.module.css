@@ -1,6 +1,5 @@
 .rodape {
-  padding: 80px var(--margem) 44px;
-  color: var(--cor-texto-2);
+  padding: var(--folga-do-canto) var(--margem) 44px;
   font-size: var(--t-menor);
 }
 
@@ -13,7 +12,6 @@
 .links button {
   min-width: 44px;
   min-height: 44px;
-  color: var(--cor-texto);
 }
 
 .rodape p {
@@ -23,7 +21,6 @@
 
 @media (max-width: 700px) {
   .rodape {
-    padding-top: 36px;
     padding-bottom: 28px;
     font-size: 0.875rem;
   }

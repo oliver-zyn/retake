@@ -47,8 +47,7 @@
 }
 
 @media (forced-colors: active) {
-  .meio,
-  .faixa {
+  .regua {
     forced-color-adjust: none;
   }
 }

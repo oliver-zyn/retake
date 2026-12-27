@@ -18,7 +18,7 @@ interface Props {
 
 export function Rodape({ conta, relatorio, ocupado, aoApagar }: Props) {
   return (
-    <footer className={estilo.rodape}>
+    <footer className={`preta ${estilo.rodape}`}>
       <div className={estilo.links}>
         {relatorio && (
           <Abre titulo="Como contamos" detalhe={<ComoContamos relatorio={relatorio} />}>
