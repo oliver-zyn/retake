@@ -508,6 +508,18 @@ describe('armas', () => {
     expect(como).toHaveTextContent(completo.mira.comoContamos);
   });
 
+  it('diz em uma linha se ele ganha mais de perto ou de longe, e some quando não há duelos bastantes', async () => {
+    const distancia = completo.melhorArma.distancia;
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    expect(secao().getByText(distancia?.frase ?? '?')).toBeVisible();
+    expect(secao().getByText('Como contamos').parentElement).toHaveTextContent(distancia?.conta ?? '?');
+
+    // Nas últimas 20 faltam duelos
+    await userEvent.click(screen.getByRole('radio', { name: 'Últimas 20' }));
+    expect(secao().queryByText(/até 10 m/)).not.toBeInTheDocument();
+    expect(secao().queryByText(/Na distância/)).not.toBeInTheDocument();
+  });
+
   it('cada arma tem uma linha só, e o HS% vem com o veredito e abre a margem', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
     const nomes = secao()

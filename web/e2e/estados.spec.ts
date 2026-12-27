@@ -375,6 +375,22 @@ test('nas armas, cada medida fica na mesma coluna, abra a linha ou não', async 
   }
 });
 
+test('a frase da distância cabe em 360 px, em até três linhas', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await abrir(page, TELAS.relatorio);
+  const frase = page.getByRole('region', { name: 'Armas' }).getByText(completo.melhorArma.distancia?.frase ?? '?');
+  const medidas = await frase.evaluate(p => {
+    const texto = document.createRange();
+    texto.selectNodeContents(p);
+    const { left, right } = texto.getBoundingClientRect();
+    const linhas = new Set([...texto.getClientRects()].map(r => Math.round(r.top)));
+    return { left, right, linhas: linhas.size };
+  });
+  expect(medidas.left).toBeGreaterThanOrEqual(0);
+  expect(medidas.right).toBeLessThanOrEqual(360);
+  expect(medidas.linhas).toBeLessThanOrEqual(3);
+});
+
 test('o nome do mapa não quebra no meio em 360 px, nem com empate no placar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await abrir(page, TELAS.relatorio);
