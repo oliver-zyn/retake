@@ -1,4 +1,5 @@
 using Retake.Analise;
+using Retake.Analise.Lugares;
 
 namespace Retake.DeMentira;
 
@@ -42,6 +43,24 @@ public sealed record Perfil
 
     /// <summary>Quem joga sempre no time dele, até quatro. Os outros da mesa são gente nova a cada partida.</summary>
     public IReadOnlyList<Amigo> Amigos { get; init; } = [];
+
+    /// <summary>Nulo para partidas sem mapa: quem morre está sempre no mesmo ponto, e os outros, em volta dele.</summary>
+    public PerfilDeLugares? Lugares { get; init; }
+}
+
+/// <summary>
+/// Põe os dez para andar pelos lugares de cada mapa. Há lugares mais cheios e mais perigosos que outros, iguais para todos.
+/// </summary>
+public sealed record PerfilDeLugares
+{
+    /// <summary>Quantas vezes mais que os outros ele escolhe ir ao lugar preferido, um em cada lado de cada mapa.</summary>
+    public double Preferencia { get; init; } = 1;
+
+    /// <summary>O lugar preferido dele na defesa da Corrode, no lugar do sorteado.</summary>
+    public string? NaDefesaDaCorrode { get; init; }
+
+    /// <summary>Quantas vezes mais que os outros ele entra em duelo naquele lugar da Corrode, e os perde quase todos.</summary>
+    public double Risco { get; init; } = 1;
 }
 
 /// <summary>Joga no mesmo time e no mesmo elo dele. Sem nada, joga como qualquer desconhecido.</summary>
@@ -69,8 +88,12 @@ public sealed class Simulador
     public static readonly JogadorId Eu = new("eu");
 
     private const double FormaDoDia = 0.35;
+    private const double QuedaNoLugarRuim = 1;
 
     private static readonly string[] Mapas = ["Abyss", "Bind", "Haven", "Lotus"];
+    private static readonly string[] MapasComLugares =
+        ["Abyss", "Ascent", "Bind", "Corrode", "Haven", "Icebox", "Lotus", "Split", "Sunset"];
+
     private static readonly string[] Elos = ["Diamond 3", "Ascendant 1", "Ascendant 2", "Ascendant 3", "Immortal 1"];
 
     private static readonly string[][] AgentesPorFuncao =
@@ -154,11 +177,12 @@ public sealed class Simulador
 
         // Quem começa atacando é sorteado: atacar é mais difícil aqui, e ele não pode pegar sempre o mesmo lado
         var primeiroAtaque = _acaso.Next(2) == 0 ? Time.Red : Time.Blue;
+        var mapa = _perfil.Lugares is null ? null : MapasComLugares[_acaso.Next(MapasComLugares.Length)];
         var rounds = new List<Round>();
         int red = 0, blue = 0;
         while (Math.Max(red, blue) < 13 || Math.Abs(red - blue) < 2)
         {
-            rounds.Add(JogarRound(rounds.Count, mesa, primeiroAtaque));
+            rounds.Add(JogarRound(rounds.Count, mesa, primeiroAtaque, mapa));
             _ = rounds[^1].Vencedor == Time.Red ? red++ : blue++;
         }
 
@@ -167,7 +191,7 @@ public sealed class Simulador
             Id = id,
             Inicio = inicio,
             Duracao = TimeSpan.FromMinutes(1.7 * rounds.Count),
-            Mapa = Mapas[_acaso.Next(Mapas.Length)],
+            Mapa = mapa ?? Mapas[_acaso.Next(Mapas.Length)],
             Ranked = true,
             Vencedor = red > blue ? Time.Red : Time.Blue,
             Rounds = rounds,
@@ -186,7 +210,7 @@ public sealed class Simulador
         };
     }
 
-    private Round JogarRound(int numero, Boneco[] mesa, Time primeiroAtaque)
+    private Round JogarRound(int numero, Boneco[] mesa, Time primeiroAtaque, string? mapa)
     {
         var ataque = numero < 12 || (numero >= 24 && numero % 2 == 0) ? primeiroAtaque : Adversario(primeiroAtaque);
         Comprar(numero, mesa);
@@ -200,6 +224,9 @@ public sealed class Simulador
 
         while (true)
         {
+            if (mapa is not null)
+                Andar(vivos, mapa, ataque, comeco: kills.Count == 0);
+
             var atacantes = vivos.Where(b => b.Time == ataque).ToArray();
             var defensores = vivos.Where(b => b.Time != ataque).ToArray();
             if (plantado is null && segundo > plantEm && atacantes.Length > 0)
@@ -235,13 +262,16 @@ public sealed class Simulador
         Boneco[] atacantes, Boneco[] defensores, Time ataque, bool plantado, List<Kill> kills, List<Boneco> vivos, ref double segundo)
     {
         var distancia = 4 + 32 * _acaso.NextDouble();
-        var atacante = Sortear(atacantes, b => b.Duelista ? 1.5 : 1);
-        var defensor = Sortear(defensores, b => b.Duelista ? 1.2 : 1);
+        var atacante = Sortear(atacantes, b => (b.Duelista ? 1.5 : 1) * b.Perigo);
+        var defensor = Sortear(defensores, b => (b.Duelista ? 1.2 : 1) * b.Perigo);
 
         var euNoAtaque = Array.Find(atacantes, b => b.Id == Eu);
         var entrouSozinho = kills.Count == 0 && euNoAtaque is not null && _acaso.NextDouble() < _perfil.EntradasPerdidas;
         if (entrouSozinho)
             atacante = euNoAtaque!;
+
+        if (_perfil.Lugares is not null)
+            distancia = atacante.Onde.DistanciaAte(defensor.Onde);
 
         var vantagem = ForcaEm(atacante, ataque, plantado, distancia) - ForcaEm(defensor, ataque, plantado, distancia);
         var atacanteVence = !entrouSozinho && _acaso.NextDouble() < 1 / (1 + Math.Exp(-vantagem));
@@ -254,7 +284,7 @@ public sealed class Simulador
         // Quem está perto tenta o trade, em ordem sorteada: o primeiro da lista não pode ter mais chance
         foreach (var aliado in vivos.Where(b => b.Time == vitima.Time).OrderBy(_ => _acaso.Next()).ToArray())
         {
-            if (morte.Posicoes[aliado.Id].DistanciaAte(default) > 20
+            if (morte.Posicoes[aliado.Id].DistanciaAte(morte.LocalDaVitima!.Value) > (_perfil.Lugares is null ? 20 : 40)
                 || _acaso.NextDouble() > 0.17 * (aliado.Id == Eu ? 1 - _perfil.TradesPerdidos : 1))
             {
                 continue;
@@ -273,19 +303,40 @@ public sealed class Simulador
         {
             forca -= plantado && b.Time != ataque ? _perfil.QuedaNoRetake : 0;
             forca -= distancia >= 25 ? _perfil.QuedaDeLonge : 0;
+            forca -= b.NoLugarRuim ? QuedaNoLugarRuim : 0;
         }
 
         // Arma pior perde mais
         return forca + (b.Compra < 2500 ? -0.8 : 0);
     }
 
-    /// <summary>A vítima fica na origem do mapa; os outros, em volta dela.</summary>
+    /// <summary>Cada um vai a um lugar no começo do round e, entre uma kill e outra, às vezes muda.</summary>
+    private void Andar(List<Boneco> vivos, string mapa, Time ataque, bool comeco)
+    {
+        var callouts = Callouts.De(mapa);
+        foreach (var b in vivos.Where(_ => comeco || _acaso.NextDouble() < 0.35))
+        {
+            var lado = b.Time == ataque ? Lado.Ataque : Lado.Defesa;
+            var (movimento, perigo) = MapasInventados.De(mapa, lado);
+            var ruim = lado == Lado.Defesa && mapa == "Corrode" ? _perfil.Lugares!.NaDefesaDaCorrode : null;
+            var preferido = ruim is null ? movimento.Length / 2 : callouts.Index().First(c => c.Item.Nome == ruim).Index;
+            var lugar = Sortear(
+                [.. Enumerable.Range(0, movimento.Length)],
+                i => movimento[i] * (b.Id == Eu && i == preferido ? _perfil.Lugares!.Preferencia : 1));
+
+            b.NoLugarRuim = b.Id == Eu && ruim is not null && lugar == preferido && _perfil.Lugares!.Risco > 1;
+            b.Perigo = perigo[lugar] * (b.NoLugarRuim ? _perfil.Lugares!.Risco : 1);
+            b.Onde = new Posicao(callouts[lugar].Centro.X + 2 * Normal(), callouts[lugar].Centro.Y + 2 * Normal());
+        }
+    }
+
+    /// <summary>Sem lugares, a vítima fica na origem do mapa e os outros, em volta dela.</summary>
     private Kill Matar(Boneco autor, Boneco vitima, double distancia, bool isolado, double segundo, List<Boneco> vivos)
     {
         vivos.Remove(vitima);
-        var posicoes = new Dictionary<JogadorId, Posicao>();
+        var posicoes = _perfil.Lugares is null ? [] : vivos.ToDictionary(b => b.Id, b => b.Onde);
         var primeiroAliado = true;
-        foreach (var b in vivos.OrderBy(_ => _acaso.Next()))
+        foreach (var b in vivos.Where(_ => _perfil.Lugares is null).OrderBy(_ => _acaso.Next()))
         {
             var longe = b == autor ? distancia
                 : b.Time != vitima.Time ? 10 + 40 * _acaso.NextDouble()
@@ -302,7 +353,7 @@ public sealed class Simulador
             Autor = autor.Id,
             Vitima = vitima.Id,
             Arma = _acaso.NextDouble() < 0.95 ? autor.Arma : "Classic",
-            LocalDaVitima = default(Posicao),
+            LocalDaVitima = _perfil.Lugares is null ? default : vitima.Onde,
             Posicoes = posicoes,
         };
     }
@@ -387,17 +438,17 @@ public sealed class Simulador
         (doTime[troca], doTime[lugar]) = (doTime[lugar], agente);
     }
 
-    private Boneco Sortear(Boneco[] bonecos, Func<Boneco, double> peso)
+    private T Sortear<T>(T[] opcoes, Func<T, double> peso)
     {
-        var sorteado = _acaso.NextDouble() * bonecos.Sum(peso);
-        foreach (var b in bonecos)
+        var sorteado = _acaso.NextDouble() * opcoes.Sum(peso);
+        foreach (var opcao in opcoes)
         {
-            sorteado -= peso(b);
+            sorteado -= peso(opcao);
             if (sorteado <= 0)
-                return b;
+                return opcao;
         }
 
-        return bonecos[^1];
+        return opcoes[^1];
     }
 
     private string Um(params string[] opcoes) => opcoes[_acaso.Next(opcoes.Length)];
@@ -428,5 +479,27 @@ public sealed class Simulador
         public string Arma { get; set; } = "";
 
         public int Compra { get; set; }
+
+        public Posicao Onde { get; set; }
+
+        /// <summary>Quanto o lugar em que está pesa no sorteio de quem duela.</summary>
+        public double Perigo { get; set; } = 1;
+
+        public bool NoLugarRuim { get; set; }
+    }
+
+    /// <summary>Quanto cada lugar atrai e quanto é perigoso, em cada lado de cada mapa. O mesmo para todo mundo.</summary>
+    private static class MapasInventados
+    {
+        private static readonly Dictionary<(string, Lado), (double[] Movimento, double[] Perigo)> Prontos =
+            MapasComLugares.Index()
+                .SelectMany(m => Enum.GetValues<Lado>().Select(lado => (Mapa: m.Item, Lado: lado, Semente: (2 * m.Index) + (int)lado)))
+                .ToDictionary(m => (m.Mapa, m.Lado), m => Inventar(Callouts.De(m.Mapa).Count, new Random(m.Semente)));
+
+        public static (double[] Movimento, double[] Perigo) De(string mapa, Lado lado) => Prontos[(mapa, lado)];
+
+        private static (double[] Movimento, double[] Perigo) Inventar(int lugares, Random acaso) => (
+            [.. Enumerable.Range(0, lugares).Select(_ => Math.Exp(2 * acaso.NextDouble()))],
+            [.. Enumerable.Range(0, lugares).Select(_ => 0.6 + acaso.NextDouble())]);
     }
 }
