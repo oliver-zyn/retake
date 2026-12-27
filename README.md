@@ -19,7 +19,8 @@ agente.
 
 O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, os números principais,
 os duelos e o HS% de cada arma e as vitórias por mapa. Cada número se explica ali mesmo, com um
-exemplo feito do seu. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e diz o
+exemplo feito do seu. Quando há um lugar do mapa em que você morre fora do normal, ele aparece com o desenho das mortes
+ali. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e diz o
 que melhorou ou piorou.
 
 ## Rodar o site
@@ -130,6 +131,36 @@ em 100. A partida cujos rounds não batem com o placar fica de fora, com aviso.
 de 5% dos históricos; com um defeito plantado, ele vai para o primeiro lugar. Os testes conferem as duas coisas.
 
 A causa é sempre um palpite: os números mostram onde se perde, não por quê.
+
+### Os lugares para rever
+
+Cada kill do round diz onde estava cada vivo. O nome do lugar é o do centro mais próximo em `Callouts.cs`; mapa que não
+está nessa tabela fica sem lugares. Em cada lugar, de cada lado de cada mapa, são três contas:
+
+- **mortes:** de cada 100 kills com você ali, em quantas quem morre é você. Ir muito a um lugar não conta contra;
+- **sem trade:** das suas mortes ali com aliado vivo, quantas ninguém trocou;
+- **first death:** das vezes em que o round abre com você ali, em quantas o primeiro a morrer é você.
+
+A comparação é com os desconhecidos que estiveram ali, descontado o quanto você já morre mais, ou menos, que eles no jogo
+todo. Para aparecer, a diferença tem de:
+
+1. ter até 7% de chance de sair por sorte em algum dos lugares procurados, que passam de 100;
+2. ficar fora do zero na margem de 95% que sorteia partidas inteiras;
+3. ir para o mesmo lado na metade antiga e na nova;
+4. sobrar contra quem joga com os mesmos agentes.
+
+A certeza é alta quando nada disso ficou no limite. Quase sempre nenhum lugar passa, e aí a seção não existe. Em
+históricos inventados de 200 partidas:
+
+| O lugar | Quantos históricos o mostram |
+| --- | --- |
+| nenhum lugar ruim | 4 em 100 mostram algum |
+| você morre em 24% das kills ali; os outros, em 11% | 4 em 10 |
+| 28% contra 11% | 7 em 10 |
+| 33% contra 11% | 9 em 10 |
+
+O desenho sai só das posições dos jogadores nas suas partidas: os quadrados que alguém pisou viram o chão, sem dizer quem
+foi. As mortes marcadas são as suas.
 
 ### O veredito de cada número
 
