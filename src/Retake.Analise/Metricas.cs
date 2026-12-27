@@ -155,9 +155,6 @@ public static class Metricas
 
     internal static readonly Metrica RiflePerto = RifleEntre("Duelo de rifle ganho perto (até 10 m)", 0, MetrosDeDueloMedio);
 
-    internal static readonly Metrica RifleMedio =
-        RifleEntre("Duelo de rifle ganho médio (10 a 25 m)", MetrosDeDueloMedio, MetrosDeDueloLongo, soNoGeral: true);
-
     internal static readonly Metrica RifleLonge =
         RifleEntre("Duelo de rifle ganho longe (25 m ou mais)", MetrosDeDueloLongo, double.PositiveInfinity);
 
@@ -185,7 +182,6 @@ public static class Metricas
         .. KillsComArma.Values,
         .. DuelosPorArma.Values,
         RiflePerto,
-        RifleMedio,
         RifleLonge,
         .. RiflesPorArmas.SelectMany(m => new[] { m.Perto, m.Longe }),
     ];

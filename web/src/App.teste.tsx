@@ -695,6 +695,26 @@ describe('prova de um ponto', () => {
     expect(screen.getByText(/^Em rounds a cada 10 partidas\. Com a margem de erro/)).toBeVisible();
   });
 
+  it('de perto contra de longe, a prova traz as duas taxas dele e a margem entre elas', async () => {
+    const rifle = {
+      ...primeiraDaSessao,
+      id: 'rifle-perto',
+      unidade: 'porcento' as const,
+      valor: 50.1,
+      referencia: 60,
+      rotuloValor: 'de perto',
+      rotuloReferencia: 'de longe',
+      margemDaDiferenca: [-15.2, -4.3] as [number, number],
+      grafico: null,
+      apoio: [],
+    };
+    await abrirEm('/ponto/rifle-perto', fonteCom(pronta({ ...completo, consertar: [rifle] })));
+    const prova = within(screen.getByRole('region', { name: 'A prova' }));
+    expect(prova.getByText('50,1%').parentElement).toHaveTextContent('50,1% de perto');
+    expect(prova.getByText('60,0%').parentElement).toHaveTextContent('60,0% de longe');
+    expect(prova.getByText(/a diferença vai de −15,2 a −4,3/)).toBeVisible();
+  });
+
   it('número por partida sem gráfico diz que é por partida', async () => {
     const eco = {
       ...(manter[0] as Ponto),

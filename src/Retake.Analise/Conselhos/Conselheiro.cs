@@ -200,6 +200,7 @@ public static class Conselheiro
             PorQueNaoMais = PorQueNaoMais(a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta)),
             Valor = a.Valor,
             Referencia = a.Referencia,
+            RotuloValor = a.RotuloDoValor,
             RotuloReferencia = a.RotuloDaReferencia,
             Unidade = a.Unidade,
             MargemDaDiferenca = a.MargemNaTela,

@@ -60,9 +60,9 @@ public class DistanciaDoRifleTestes
     {
         var historico = Dias(1, p => Duelos(p, 1, 0, metros));
 
-        Metrica[] deRifle = [Metricas.RiflePerto, Metricas.RifleMedio, Metricas.RifleLonge];
+        Metrica[] deRifle = [Metricas.RiflePerto, Metricas.RifleLonge];
         Metrica[] todos = [Metricas.DueloPerto, Metricas.DueloMedio, Metricas.DueloLonge];
-        Assert.Equal([perto, medio, longe], deRifle.Select(m => SomaDe(historico, m).Amostra));
+        Assert.Equal([perto, longe], deRifle.Select(m => SomaDe(historico, m).Amostra));
         Assert.Equal([perto, medio, longe], todos.Select(m => SomaDe(historico, m).Amostra));
     }
 
@@ -156,6 +156,99 @@ public class DistanciaDoRifleTestes
         var avaliacao = Avaliar(historico, Rifle(historico));
 
         Assert.Equal((null, Desfecho.Derrubou), (avaliacao.Certeza, avaliacao.Tentativa("É por causa do agente").Desfecho));
+    }
+
+    [Fact]
+    public void Jogar_melhor_com_o_agente_que_duela_mais_de_longe_nao_vira_conselho()
+    {
+        // Com cada agente ele ganha o mesmo de perto e de longe: 6 em 10 de Jett, que duela mais de longe, e 4 em 10 de Sova
+        var historico = Dias(40, (p, i) =>
+        {
+            var agente = i % 2 == 0 ? "Jett" : "Sova";
+            p.Agente("eu", agente).Agente("b1", agente);
+            Duelos(Duelos(p, 5, 5, metros: 5, eu: "b1", inimigo: "r2", vencedor: Time.Blue), 5, 5, metros: 30, eu: "b1", inimigo: "r2", vencedor: Time.Blue);
+            return i % 2 == 0
+                ? Duelos(Duelos(p, 3, 2, metros: 5, inimigo: "b2"), 9, 6, metros: 30, inimigo: "b2")
+                : Duelos(Duelos(p, 6, 9, metros: 5, inimigo: "b2"), 2, 3, metros: 30, inimigo: "b2");
+        });
+
+        var avaliacao = Avaliar(historico, Rifle(historico));
+
+        Assert.True(avaliacao.Margem.SeparaDoAcaso);
+        Assert.Equal((null, Desfecho.Derrubou), (avaliacao.Certeza, avaliacao.Tentativa("É por causa do agente").Desfecho));
+    }
+
+    [Theory]
+    [InlineData("É o lado")]
+    [InlineData("É a arma")]
+    public void Uma_partida_com_as_duas_distancias_nao_responde_pelas_outras(string teste)
+    {
+        // Tudo o que é de perto é no ataque e de Phantom; de longe, na defesa e de Vandal. Só na Bind os dois se misturam
+        var historico = Dias(41, (p, i) => i == 40
+            ? Duelos(Duelos(p.No("Bind"), 0, 1, metros: 5, minha: "Phantom"), 1, 0, metros: 30, minha: "Phantom")
+            : Duelos(
+                Duelos(Duelos(p, 4, 6, metros: 5, minha: "Phantom").Rounds(1, Time.Red), 6, 4, metros: 30),
+                1, 1, metros: 5, eu: "r3", inimigo: "b3"));
+
+        var avaliacao = Avaliar(historico, Rifle(historico));
+
+        Assert.Equal(Desfecho.NaoFechou, avaliacao.Tentativa(teste).Desfecho);
+        Assert.StartsWith("Não há duelos bastantes", avaliacao.Tentativa(teste).Resultado);
+        Assert.NotEqual(Certeza.Alta, avaliacao.Certeza);
+    }
+
+    [Fact]
+    public void O_custo_conta_os_duelos_da_distancia_em_que_ele_vai_pior()
+    {
+        var historico = Dias(20, p => Duelos(Duelos(p, 2, 4, metros: 5), 9, 6, metros: 30));
+        var custos = new Custos(historico);
+
+        Assert.Equal(6.0 / 22, custos.CasosPorRound(Metricas.RiflePerto, Recorte.Geral), 9);
+        Assert.Equal(6.0 / 22 * custos.Duelo, Rifle(historico).Peso(custos), 9);
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(9, false)]
+    public void A_outra_distancia_tambem_precisa_estar_em_dez_partidas(int comLonge, bool ha)
+    {
+        var historico = Dias(20, (p, i) =>
+        {
+            Duelos(p, 4, 6, metros: 5);
+            return i < comLonge ? Duelos(p, 9, 6, metros: 30) : p;
+        });
+
+        Assert.Equal("rifle-perto", Rifle(historico).Id);
+        Assert.Equal(ha, new Banca(historico, TimeZoneInfo.Utc).TemAmostra(Rifle(historico)));
+    }
+
+    /// <summary>Um gráfico contra os outros diria que ele vai bem, ao lado de um conselho que diz que ele vai mal.</summary>
+    [Fact]
+    public void A_prova_mostra_as_duas_distancias_dele_e_a_margem_entre_elas()
+    {
+        var historico = Simulador.Historico(90_000, partidas: 200, new Perfil { Habilidade = 0.5, QuedaDePerto = 0.51 });
+        var ponto = Assert.Single(Conselheiro.Relatar(historico, TimeZoneInfo.Utc).Consertar, p => p.Id == "rifle-perto");
+
+        Assert.Null(ponto.Grafico);
+        Assert.Equal(("de perto", "de longe"), (ponto.RotuloValor, ponto.RotuloReferencia));
+        Assert.InRange(ponto.Referencia - ponto.Valor, 8, 12);
+        Assert.InRange(ponto.Valor - ponto.Referencia, ponto.MargemDaDiferenca.De, ponto.MargemDaDiferenca.Ate);
+        Assert.True(ponto.MargemDaDiferenca.Ate < 0);
+    }
+
+    [Fact]
+    public void A_linha_das_armas_tambem_sai_quando_ha_arma_recomendada()
+    {
+        var historico = Dias(40, p =>
+        {
+            Duelos(Duelos(p, 4, 1, metros: 5), 4, 1, metros: 30);
+            return Duelos(Duelos(p, 1, 4, metros: 5, minha: "Phantom"), 1, 4, metros: 30, minha: "Phantom");
+        });
+
+        var escolha = EscolhaDeArma.Montar(new Banca(historico, TimeZoneInfo.Utc), new Mira([], null) { ComoContamos = "" });
+
+        Assert.Equal("Vandal", escolha.Recomendada);
+        Assert.NotNull(escolha.Distancia);
     }
 
     [Fact]

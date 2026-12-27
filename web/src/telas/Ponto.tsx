@@ -38,7 +38,6 @@ export function Ponto({ ponto }: { ponto: Dados }) {
             {!grafico && (
               <Fato
                 {...ponto}
-                rotuloValor="você"
                 frase={`${EM_QUE[ponto.unidade] ?? ''}Com a margem de erro, a diferença vai ${margemDaDiferenca(ponto.margemDaDiferenca, ponto.unidade)}.`}
               />
             )}

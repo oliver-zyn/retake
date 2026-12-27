@@ -83,6 +83,7 @@ export interface Ponto {
   porQueNaoMais: string | null;
   valor: number;
   referencia: number;
+  rotuloValor: string; // "você", ou de que parte do jogo dele: "na primeira", "de perto"
   rotuloReferencia: string; // "nas outras", "mesma função"
   unidade: Unidade;
   margemDaDiferenca: Margem;

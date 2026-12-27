@@ -147,6 +147,9 @@ public sealed record Ponto
 
     public required double Referencia { get; init; }
 
+    /// <summary>De que parte do jogo dele é o valor, ou "você" quando a comparação é com os outros.</summary>
+    public required string RotuloValor { get; init; }
+
     public required string RotuloReferencia { get; init; }
 
     public required UnidadeNaTela Unidade { get; init; }

@@ -525,10 +525,7 @@ internal static class Candidatos
             RotuloDoResto = NoComeco(melhor),
             Peso = c => c.CasosPorRound(naPior, Recorte.Geral) * c.Duelo,
             OutrasTentativas = [Tentativas.MesmoLadoDoMapa, Tentativas.MesmasArmas(porArmas)],
-            Grafico = Graficos.DuasTaxas(
-                "Duelos de Vandal e Phantom por distância",
-                "De cada 100 duelos com os dois de Vandal ou Phantom, quantos você ganha e quantos os outros nove da partida ganham.",
-                [("Perto", Metricas.RiflePerto), ("Médio", Metricas.RifleMedio), ("Longe", Metricas.RifleLonge)]),
+            // Sem gráfico, a prova mostra as duas taxas dele e a margem entre elas. As dos outros responderiam outra pergunta
             Fraco = f => new Conserto(
                 pior.Titulo,
                 $"Com os dois de Vandal ou Phantom, você ganha {f.Valor} dos duelos {pior.Onde}, e {f.Referencia} {melhor.Onde}.",
