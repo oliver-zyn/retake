@@ -1137,7 +1137,6 @@ describe('dados do jogador', () => {
       expect(rodape.getByText(/não é endossado pela Riot Games/)).toBeVisible();
       expect(rodape.getByText(/política “Legal Jibber Jabber”/)).toBeVisible();
       const creditos = await abrirPainel('Créditos');
-      expect(creditos.getByText(/Public Content Catalog/)).toBeVisible();
       expect(creditos.getByText(/são marcas da Riot Games, Inc/)).toBeVisible();
     },
   );

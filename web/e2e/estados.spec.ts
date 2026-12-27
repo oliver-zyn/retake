@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 import type { Ponto } from '../src/dados';
 import { duelosNaDefesa } from '../src/dados/exemplos/estados';
@@ -343,6 +344,7 @@ test.describe('arte da Riot', () => {
   };
 
   test('só baixa a imagem que a tela mostra', async ({ page }) => {
+    test.skip(!existsSync('src/arte'), 'sem a pasta da arte não há o que baixar');
     const nomes = pedidas(page);
     await abrir(page, '/');
     await page.waitForLoadState('networkidle');

@@ -4,35 +4,23 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { oitoPartidas } from '../dados/exemplos/estados';
 import { completo } from '../dados/exemplos/relatorio';
-import { imagemDaArma, retratoDe } from './arte';
 import { Corpo } from './Corpo';
 import { Rodape } from './Rodape';
 import { Rosto } from './Rosto';
 
 const pasta = vi.hoisted(() => ({ vazia: false }));
 
-vi.mock('./arte', async original => {
-  const real = await original<typeof import('./arte')>();
-  return {
-    retratoDe: (nome: string) => (pasta.vazia ? undefined : real.retratoDe(nome)),
-    imagemDaArma: (nome: string) => (pasta.vazia ? undefined : real.imagemDaArma(nome)),
-    get temArte() {
-      return !pasta.vazia;
-    },
-  };
-});
+// Endereços inventados: estes testes valem com ou sem a pasta da arte.
+vi.mock('./arte', () => ({
+  retratoDe: (nome: string) => (pasta.vazia || nome === 'Zzyzx' ? undefined : `/${nome}.webp`),
+  imagemDaArma: (nome: string) => (pasta.vazia ? undefined : `/${nome}.webp`),
+  get temArte() {
+    return !pasta.vazia;
+  },
+}));
 
 beforeEach(() => {
   pasta.vazia = false;
-});
-
-it.each(['Killjoy', 'KAY/O'])('%s tem retrato, com o nome escrito como o jogo escreve', agente => {
-  expect(retratoDe(agente)).toMatch(/\.webp/);
-});
-
-it('toda arma do exemplo tem desenho, e a que não existe não quebra', () => {
-  for (const { arma } of completo.melhorArma.armas) expect(imagemDaArma(arma)).toMatch(/\.webp/);
-  expect(imagemDaArma('Arma Nova')).toBeUndefined();
 });
 
 it.each([
@@ -61,6 +49,12 @@ it('as imagens só ilustram, reservam o lugar e só baixam perto da tela', () =>
     expect(imagem).toHaveAttribute('width');
     expect(imagem).toHaveAttribute('height');
   }
+});
+
+it('com as imagens, os créditos dizem de onde elas vêm', async () => {
+  render(<Rodape conta={null} relatorio={null} ocupado={false} aoApagar={async () => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Créditos' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent(/Retratos.*Public Content Catalog/);
 });
 
 it('sem nenhuma imagem, a página diz o mesmo e os créditos não falam delas', async () => {
