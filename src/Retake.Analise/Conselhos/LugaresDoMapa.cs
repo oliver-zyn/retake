@@ -15,7 +15,7 @@ internal static class LugaresDoMapa
         return [.. new Procura(historico.Partidas, contagem).Achar().Take(Maximo).Select(a => Montar(a, historico, contagem))];
     }
 
-    private static LugarParaRever Montar(Achado achado, Historico historico, Contagem contagem)
+    internal static LugarParaRever Montar(Achado achado, Historico historico, Contagem contagem)
     {
         var (mapa, lado, nome) = achado.Lugar;
         return new LugarParaRever(
@@ -78,7 +78,7 @@ internal static class LugaresDoMapa
             .Where(p => p.Mapa == mapa)
             .SelectMany(p => p.Dados.Rounds)
             .SelectMany(r => r.Kills)
-            .SelectMany(k => k.Posicoes.Values));
+            .SelectMany(k => k.LocalDaVitima is { } local ? k.Posicoes.Values.Append(local) : k.Posicoes.Values));
         var mortes = contagem.MortesEm(mapa, lado).ToLookup(m => m.Lugar == nome && achado.Medida switch
         {
             Medida.FirstDeath => m.FirstDeath,
