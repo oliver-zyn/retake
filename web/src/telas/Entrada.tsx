@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Botao } from '../componentes/Botao';
-import { Plano } from '../componentes/Plano';
 import { Logo } from '../componentes/Topo';
 import { Recusada, type Conta, type Painel } from '../dados';
 import { lerConta } from '../conta';
@@ -97,51 +96,49 @@ export function Entrada(props: Props) {
           )}
         </div>
       </div>
-      <Plano corte="emCima" entra={!semConta} className={estilo.plano}>
-        <form onSubmit={evento => void enviar(evento)} noValidate>
-          <label htmlFor="nick">Seu nick e tag</label>
+      <form className={estilo.formulario} onSubmit={evento => void enviar(evento)} noValidate>
+        <label htmlFor="nick">Seu nick e tag</label>
+        <input
+          ref={campoNick}
+          id="nick"
+          type="text"
+          value={nick}
+          onChange={evento => setNick(evento.target.value)}
+          placeholder="nick#tag"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          required
+          aria-invalid={erroDoNick !== null}
+          aria-describedby="erro-nick dica-nick"
+        />
+        <Erro id="erro-nick">{erroDoNick}</Erro>
+        <p id="dica-nick" className={estilo.dica}>
+          Como aparece no jogo.
+        </p>
+        <label className={estilo.aceite}>
           <input
-            ref={campoNick}
-            id="nick"
-            type="text"
-            value={nick}
-            onChange={evento => setNick(evento.target.value)}
-            placeholder="nick#tag"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
+            ref={campoAceite}
+            type="checkbox"
+            checked={aceite}
+            onChange={evento => setAceite(evento.target.checked)}
             required
-            aria-invalid={erroDoNick !== null}
-            aria-describedby="erro-nick dica-nick"
+            aria-invalid={erroDoAceite}
+            aria-describedby="erro-aceite"
           />
-          <Erro id="erro-nick">{erroDoNick}</Erro>
-          <p id="dica-nick" className={estilo.dica}>
-            Como aparece no jogo.
-          </p>
-          <label className={estilo.aceite}>
-            <input
-              ref={campoAceite}
-              type="checkbox"
-              checked={aceite}
-              onChange={evento => setAceite(evento.target.checked)}
-              required
-              aria-invalid={erroDoAceite}
-              aria-describedby="erro-aceite"
-            />
-            <span>
-              Este nick é meu e autorizo o Retake a buscar e guardar minhas partidas ranked. Posso apagar tudo quando
-              quiser.
-            </span>
-          </label>
-          <Erro id="erro-aceite">
-            {erroDoAceite && 'Marque a autorização para continuar. Sem ela, o Retake não busca nada.'}
-          </Erro>
-          <Botao type="submit" tipo="sobreVermelho" largo disabled={ocupado}>
-            {enviando ? 'Procurando…' : semConta ? 'Buscar de novo' : 'Analisar minhas partidas'}
-          </Botao>
-          <Erro id="erro-envio">{erroDoEnvio}</Erro>
-        </form>
-      </Plano>
+          <span>
+            Este nick é meu e autorizo o Retake a buscar e guardar minhas partidas ranked. Posso apagar tudo quando
+            quiser.
+          </span>
+        </label>
+        <Erro id="erro-aceite">
+          {erroDoAceite && 'Marque a autorização para continuar. Sem ela, o Retake não busca nada.'}
+        </Erro>
+        <Botao type="submit" largo disabled={ocupado}>
+          {enviando ? 'Procurando…' : semConta ? 'Buscar de novo' : 'Analisar minhas partidas'}
+        </Botao>
+        <Erro id="erro-envio">{erroDoEnvio}</Erro>
+      </form>
     </div>
   );
 }

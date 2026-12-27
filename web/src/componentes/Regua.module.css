@@ -1,7 +1,8 @@
 .regua {
   position: relative;
-  min-width: 120px;
+  display: block;
   height: 28px;
+  margin-top: 16px;
 }
 
 .regua::before {
@@ -21,7 +22,7 @@
   left: 50%;
   width: 2px;
   margin-left: -1px;
-  background: var(--cor-outros);
+  background: var(--cor-texto-2);
 }
 
 .faixa {
@@ -29,14 +30,12 @@
   top: 50%;
   height: 6px;
   margin-top: -3px;
-  background: var(--cor-texto-3);
-  opacity: 0.55;
+  background: var(--cor-apagado);
 }
 
 .aberta {
-  border: 1px dashed var(--cor-texto-3);
+  border: 1px dashed var(--cor-texto-2);
   background: none;
-  opacity: 1;
 }
 
 .regua .voce {

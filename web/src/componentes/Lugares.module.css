@@ -1,86 +1,100 @@
-.lugares {
+.lugar {
   display: grid;
-  gap: var(--e-6);
+  grid-template-columns: 4fr 8fr;
+  gap: 4vw;
+  align-items: end;
 }
 
-.lugares li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
-  gap: var(--e-5) var(--e-8);
-  padding-top: var(--e-4);
-  border-top: 2px solid var(--cor-contorno);
+.texto {
+  position: relative;
 }
 
-.lugares h3 {
-  margin-bottom: var(--e-2);
-}
-
-.lugares p {
-  max-width: 62ch;
-}
-
-.rever {
-  margin-top: var(--e-2);
+.texto p {
+  margin-top: 10px;
   color: var(--cor-texto-2);
+  font-size: 1.1875rem;
 }
 
-.desenho svg {
-  display: block;
+.desenho {
   width: 100%;
-  max-height: 520px;
-}
-
-.desenho figcaption {
-  margin-top: var(--e-3);
-  color: var(--cor-texto-2);
-  font-size: var(--t-menor);
+  height: auto;
+  max-height: 480px;
 }
 
 /* As medidas daqui para baixo são do desenho, em que cada unidade é um quadrado de 1,25 m. */
+.desenho stop {
+  stop-color: var(--cor-acao);
+}
+
+.desenho stop:first-child {
+  stop-opacity: 0.55;
+}
+
 .chao {
-  fill: var(--cor-plano-alto);
-  stroke: var(--cor-contorno);
-  stroke-width: 0.6;
+  fill: var(--cor-chao);
+  stroke: var(--cor-parede);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
 }
 
 /* Cada ponto é uma linha de tamanho zero: quem o desenha é a ponta redonda. */
 .outras,
-.borda,
 .mortes {
   fill: none;
   stroke-linecap: round;
 }
 
 .outras {
-  stroke: var(--cor-contorno);
-  stroke-width: 1.3;
-}
-
-.borda {
-  stroke: var(--cor-fundo);
-  stroke-width: 3.6;
+  stroke: var(--cor-parede);
+  stroke-width: 1.2;
 }
 
 .mortes {
-  stroke: var(--cor-fraco);
-  stroke-width: 2.6;
+  stroke: var(--cor-acao);
+  stroke-width: 2.2;
 }
 
-.desenho text {
+.guia {
+  fill: none;
+  stroke: var(--cor-texto);
+  stroke-width: 0.5;
+}
+
+.site,
+.nome {
   fill: var(--cor-texto);
-  font-family: var(--fonte-titulo);
-  font-size: 8px;
-  font-weight: 900;
-  text-anchor: middle;
+  stroke: var(--cor-fundo);
+  stroke-linejoin: round;
   dominant-baseline: central;
+  font-weight: 600;
+  paint-order: stroke;
+}
+
+.site {
+  stroke-width: 1.6;
+  font-size: 9px;
+  text-anchor: middle;
+}
+
+.nome {
+  stroke-width: 1.8;
+  font-size: 6.5px;
 }
 
 @media (max-width: 1000px) {
-  .lugares li {
+  .lugar {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .texto p {
+    margin-top: 4px;
+    font-size: 1.0625rem;
   }
 
   .desenho {
-    max-width: 480px;
+    max-height: 300px;
   }
 }

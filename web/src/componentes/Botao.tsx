@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes } from 'react';
 import { Link } from '../rota';
 import estilo from './Botao.module.css';
 
-/** principal: vermelho, um por tela. sobreVermelho: preto, dentro do plano. secundario: só o contorno. */
-type Tipo = 'principal' | 'sobreVermelho' | 'secundario';
+/** principal: vermelho, um por tela. secundario: só o contorno. */
+type Tipo = 'principal' | 'secundario';
 
 const classe = (tipo: Tipo, largo = false) => `${estilo.botao} ${estilo[tipo]} ${largo ? estilo.largo : ''}`;
 

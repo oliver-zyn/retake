@@ -8,6 +8,7 @@ import type {
   MelhorArma,
   Mira,
   Numero,
+  PartidaDaSessao,
   Ponto,
   Relatorio,
   Sinal,
@@ -20,6 +21,8 @@ export const primeiraDaSessao: Ponto = {
   titulo: 'Aqueça antes da primeira',
   frase:
     'Na primeira partida da sessão você rende menos que nas outras: cerca de 3 rounds a menos a cada 10 primeiras partidas.',
+  curta: 'A cada 10 primeiras partidas, 3 rounds a menos que nas outras.',
+  agente: null,
   sinal: 'fraco',
   certeza: 'alta',
   porQueNaoMais: null,
@@ -86,6 +89,8 @@ export const agenteYoru: Ponto = {
   titulo: 'Deixe o Yoru fora da ranked',
   frase:
     'Em 16 partidas com Yoru, você rendeu menos que com os seus outros agentes: cerca de 6 rounds a menos a cada 10 dessas partidas.',
+  curta: 'A cada 10 partidas de Yoru, 6 rounds a menos.',
+  agente: 'Yoru',
   sinal: 'fraco',
   certeza: 'media',
   porQueNaoMais:
@@ -143,6 +148,8 @@ export const dueloDePerto: Ponto = {
   id: 'duelo-perto',
   titulo: 'De perto, entre com a mira já no canto',
   frase: 'Você ganha 44,6% dos duelos de perto, até 10 m. Os outros da partida, 50,2%.',
+  curta: 'Você ganha 45%. Os outros, 50%.',
+  agente: null,
   sinal: 'fraco',
   certeza: 'alta',
   porQueNaoMais: null,
@@ -206,6 +213,8 @@ const posPlant: Ponto = {
   id: 'pos-plant',
   titulo: 'Pós-plant: fique de olho',
   frase: 'Depois do plant, você ganha 61,5% dos rounds; quem joga na mesma função, 64,2%.',
+  curta: 'Você ganha 62%. Os outros, 64%.',
+  agente: null,
   sinal: 'incerto',
   certeza: 'baixa',
   porQueNaoMais: 'A diferença some quando se olha só a metade nova das partidas. Pode ser acaso.',
@@ -230,6 +239,7 @@ const posPlant: Ponto = {
 
 export const manter: Ponto[] = [
   forte('dano', 'Dano acima da partida', 'Você causa 149 de dano por round. Os outros da partida, 138.', {
+    curta: '149 por round. Os outros, 138.',
     valor: 149,
     referencia: 138,
     unidade: 'inteiro',
@@ -237,6 +247,7 @@ export const manter: Ponto[] = [
     certeza: 'alta',
   }),
   forte('joga-junto', 'Joga junto', 'Você trada 19,6% das mortes de aliado perto de você; os outros, 17,2%.', {
+    curta: 'Trade em 20% das vezes. Os outros, 17%.',
     valor: 19.6,
     referencia: 17.2,
     unidade: 'porcento',
@@ -248,6 +259,7 @@ export const manter: Ponto[] = [
     'Retake com o time',
     'Vence 37% dos retakes em que está vivo; os outros, 31%. Espere o time e entre.',
     {
+      curta: 'Você ganha 37%. Os outros, 31%.',
       valor: 37.2,
       referencia: 31.1,
       unidade: 'porcento',
@@ -257,9 +269,11 @@ export const manter: Ponto[] = [
   ),
   forte(
     'agente-killjoy',
-    'Killjoy',
+    'Escolha Killjoy sempre que der',
     'Em 34 partidas com Killjoy, você rendeu mais que com os seus outros agentes: cerca de 3 rounds a mais a cada 10 dessas partidas.',
     {
+      curta: 'A cada 10 partidas, 3 rounds a mais.',
+      agente: 'Killjoy',
       valor: 4.2,
       referencia: 1.6,
       unidade: 'saldo',
@@ -273,12 +287,15 @@ function forte(
   id: string,
   titulo: string,
   frase: string,
-  medida: Pick<Ponto, 'valor' | 'referencia' | 'unidade' | 'margemDaDiferenca' | 'certeza'>,
+  medida: Pick<Ponto, 'curta' | 'valor' | 'referencia' | 'unidade' | 'margemDaDiferenca' | 'certeza'> & {
+    agente?: string;
+  },
 ): Ponto {
   return {
     id,
     titulo,
     frase,
+    agente: null,
     sinal: 'forte',
     porQueNaoMais:
       medida.certeza === 'alta' ? null : 'Foi o melhor entre 7 agentes, e o melhor de 7 sempre parece bom.',
@@ -438,9 +455,10 @@ const melhorArma: MelhorArma = {
   ],
   conta: 'A Vandal menos a Phantom fica entre +2,4 e +10,9 pontos. O zero fica de fora, e por isso dá para escolher.',
   distancia: {
-    frase: 'Você ganha 47% dos duelos de perto, até 10 m, e 52% de longe, a mais de 25 m. A diferença pode ser acaso.',
+    frase: 'Você ganha mais duelos de longe: 55% a mais de 25 m, contra 47% de perto, até 10 m.',
+    curta: 'De rifle, você ganha mais de longe: 55%, contra 47% de perto.',
     conta:
-      'Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: 443 de perto e 630 de longe. De perto menos de longe fica entre -11,2 e +1,4 pontos.',
+      'Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: 443 de perto e 630 de longe. De perto menos de longe fica entre −14,1 e −1,9 pontos.',
   },
   comoContamos:
     'Duelo aqui é kill com a arma ou morte com ela na mão, contra quem estava de arma forte, como Vandal, Phantom ou Operator. A arma na mão é a que você comprou; o round em que você matou com outra não entra.',
@@ -639,8 +657,10 @@ const pontos = (quantos: number, x: number, y: number, raio: number) =>
 const mainDaAbyss: Lugar = {
   id: 'abyss-ataque-a-main',
   titulo: 'A Main, no ataque da Abyss',
+  chamada: 'Abyss, ataque: cuidado no A Main',
   frase:
     'No ataque da Abyss, você é o first death no A Main três vezes mais que os outros: 27% das vezes em que o round abre com você ali, contra 9%.',
+  curta: 'Você é o FD em 14 de 52 rounds ali. O normal: 5.',
   certeza: 'media',
   porQueNaoMais: 'Não é mais certo porque procuramos em 160 lugares, e uma diferença assim ainda pode sair por sorte.',
   rever: 'Reveja os rounds em que você abre por ali. Palpite: você entra antes da flash ou da smoke.',
@@ -652,10 +672,11 @@ const mainDaAbyss: Lugar = {
     // Um mapa inventado: só precisa ter corredor, sala e buraco.
     chao: 'M30 4h28v12h14v10h16v22h-10v14h8v20h-22v18h-34v-12h-14v-20h-10v-26h12v-14h12zM40 26v16h12v-16zM36 58v14h20v-14z',
     mortes: pontos(14, 74, 34, 6),
-    outras: pontos(40, 44, 12, 7) + pontos(50, 27, 48, 8) + pontos(50, 46, 88, 9) + pontos(30, 70, 66, 7),
+    lugar: { nome: 'A Main', x: 74, y: 34 },
+    outras: pontos(40, 47, 18, 7) + pontos(50, 27, 48, 8) + pontos(50, 46, 88, 9) + pontos(30, 70, 66, 7),
     sites: [
-      { nome: 'A', x: 44, y: 14 },
-      { nome: 'B', x: 40, y: 92 },
+      { nome: 'A', x: 35, y: 11 },
+      { nome: 'B', x: 35, y: 92 },
     ],
   },
 };
@@ -663,8 +684,10 @@ const mainDaAbyss: Lugar = {
 const pocketDaCorrode: Lugar = {
   id: 'corrode-defesa-a-pocket',
   titulo: 'A Pocket, na defesa da Corrode',
+  chamada: 'Corrode, defesa: cuidado no A Pocket',
   frase:
     'Na defesa da Corrode, você morre no A Pocket duas vezes mais que os outros: a cada 100 kills com você ali, em 24 quem morre é você. Com os outros ali, em 11.',
+  curta: 'Você morre 37 vezes ali. O normal: 17.',
   certeza: 'alta',
   porQueNaoMais: null,
   rever:
@@ -676,6 +699,7 @@ const pocketDaCorrode: Lugar = {
     altura: 86,
     chao: 'M8 20h20v-14h30v10h18v-8h20v30h-8v18h8v22h-28v-8h-22v12h-30v-20h-8zM34 24v18h16v-18zM62 36v16h14v-16z',
     mortes: pontos(37, 84, 24, 7),
+    lugar: { nome: 'A Pocket', x: 84, y: 24 },
     outras: pontos(60, 40, 13, 6) + pontos(50, 22, 56, 9) + pontos(40, 80, 64, 8),
     sites: [
       { nome: 'A', x: 66, y: 24 },
@@ -684,11 +708,35 @@ const pocketDaCorrode: Lugar = {
   },
 };
 
+/** Uma partida com os rounds em ordem: G é ganho, p é perdido. A troca de lado vem no 13º e, dali em diante, a cada round. */
+export function partida(
+  mapa: string,
+  agente: string | null,
+  comeco: 'ataque' | 'defesa',
+  rounds: string,
+  resultado?: PartidaDaSessao['resultado'],
+): PartidaDaSessao {
+  const outro = comeco === 'ataque' ? 'defesa' : 'ataque';
+  const ganhos = [...rounds].filter(r => r === 'G').length;
+  const perdidos = rounds.length - ganhos;
+  return {
+    mapa,
+    agente,
+    resultado: resultado ?? (ganhos > perdidos ? 'vitoria' : ganhos < perdidos ? 'derrota' : 'empate'),
+    ganhos,
+    perdidos,
+    rounds: [...rounds].map((r, i) => ({
+      ganhou: r === 'G',
+      lado: i < 12 ? comeco : i < 24 ? outro : i % 2 === 0 ? comeco : outro,
+    })),
+  };
+}
+
 const NOTA_DO_FILTRO =
-  'Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.';
+  'O filtro de partidas vale para os números, as armas e os mapas. Os conselhos usam sempre todas as suas partidas.';
 
 export const completo: Relatorio = {
-  versao: 7,
+  versao: 8,
   amostra: {
     partidas: 180,
     rounds: 3874,
@@ -702,6 +750,15 @@ export const completo: Relatorio = {
   faltamParaConselhos: 0,
   resumo:
     'Você joga acima da partida: 149 de ADR contra 138 dos outros nove. O que mais te custa round é a primeira partida da sessão, em que quase toda essa vantagem some.',
+  ultimaSessao: {
+    em: '2026-12-22T21:32:00-03:00',
+    partidas: [
+      partida('Sunset', 'Yoru', 'ataque', 'ppGpppGpppGppGGpGpp'),
+      partida('Ascent', 'Killjoy', 'defesa', 'GGpGGGppGGpGpGGppGpGG'),
+      // Um agente que a pasta da arte ainda não tem
+      partida('Haven', 'Veto', 'ataque', 'GpGGppGGpGpGpGGpGppGpGG'),
+    ],
+  },
   consertar: [primeiraDaSessao, agenteYoru, posPlant],
   manter,
   lugares: [mainDaAbyss, pocketDaCorrode],
@@ -770,6 +827,7 @@ export const poucas: Relatorio = {
   manter: [
     {
       ...forte('acs', 'ACS acima da partida', 'Você faz 231 de ACS. Os outros da partida, 204.', {
+        curta: '231 por round. Os outros, 204.',
         valor: 231,
         referencia: 204,
         unidade: 'inteiro',
@@ -780,6 +838,7 @@ export const poucas: Relatorio = {
     },
     {
       ...forte('trades', 'Trade em dia', 'Você trada 22,8% das mortes de aliado perto de você; os outros, 16,9%.', {
+        curta: 'Trade em 23% das vezes. Os outros, 17%.',
         valor: 22.8,
         referencia: 16.9,
         unidade: 'porcento',

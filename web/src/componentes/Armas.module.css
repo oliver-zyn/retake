@@ -1,96 +1,75 @@
-.frase {
-  margin: var(--e-3) 0 var(--e-5);
-}
-
-.armas li {
-  border-top: 1px solid var(--cor-linha);
-}
-
-.linha {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 1ch;
-  gap: var(--e-1) var(--e-4);
-  align-items: center;
-  padding: var(--e-3) 0;
-  text-decoration: none;
-}
-
-.linha:hover .nome b {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-/* Sem HS% a linha não abre. */
-div.linha:hover .nome b {
-  text-decoration: none;
-}
-
-.linha::after {
-  grid-row: 1;
-  grid-column: 5;
-}
-
-.linha small {
+.semEscolha {
+  margin-top: 10px;
   color: var(--cor-texto-2);
-  font-size: var(--t-menor);
-  line-height: 1.25;
 }
 
-.nome b {
+.armas {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.armas th {
+  padding: 0;
   font-weight: 600;
+  text-align: left;
 }
 
-.nome small,
-.medida small {
-  display: block;
+.armas thead th {
+  color: var(--cor-texto-2);
+  font-size: 1rem;
+  font-weight: 400;
 }
 
-.medida b {
-  display: block;
-  font-family: var(--fonte-titulo);
-  font-size: 2.125rem;
-  font-weight: 900;
-  line-height: 1.1;
+.armas td {
+  padding: 0 8px 0 0;
+  font-size: 1.3125rem;
 }
 
-.aberta {
-  display: grid;
-  gap: var(--e-3);
-  max-width: 62ch;
-  padding-bottom: var(--e-5);
+.armas small {
+  color: var(--cor-texto-2);
+  font-size: 1rem;
 }
 
-.como p {
-  max-width: 62ch;
-  padding-bottom: var(--e-3);
+.arma {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  font-size: 1.3125rem;
+}
+
+.arma img {
+  flex: none;
+  width: 92px;
+  height: 24px;
+  object-fit: contain;
+  object-position: left;
+}
+
+.distancia {
+  margin-top: 10px;
+}
+
+.distancia button {
+  min-height: 44px;
   color: var(--cor-texto-2);
 }
 
-@media (max-width: 1000px) {
-  .linha {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) 1ch;
-    align-items: start;
+@media (max-width: 700px) {
+  .armas td,
+  .arma {
+    font-size: 1.1875rem;
   }
 
-  .linha::after {
-    grid-column: 3;
+  .arma {
+    gap: 10px;
   }
 
-  .nome {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--e-3);
-    align-items: baseline;
-    grid-column: 1 / 3;
-  }
-
-  /* Sem a linha dita, a medida de quem não abre cairia na coluna do sinal de abrir. */
-  .medida {
-    grid-row: 2;
-  }
-
-  .veredito {
-    grid-column: 1 / 3;
+  .arma img {
+    width: 64px;
+    height: 18px;
   }
 }

@@ -1,74 +1,62 @@
-/* Tokens da Call. Nenhuma cor aparece solta nos componentes; medida de texto só quando é de uma peça só. */
+/* Nenhuma cor aparece solta nos componentes; medida de texto só quando é de uma peça só. */
 :root {
   /* superfícies */
-  --cor-fundo: #0a0a0b;
-  --cor-plano: #151416;
-  --cor-plano-alto: #211f23;
+  --cor-fundo: #0a0a0a;
+  --cor-painel: #171616;
+  --cor-retrato: #242221;
+  --cor-veu: rgb(0 0 0 / 0.6);
 
-  /* texto */
-  --cor-texto: #f3f0ec;
-  --cor-texto-2: #b5afb1;
-  --cor-texto-3: #8f898d;
+  /* texto. O apagado não chega ao contraste de texto: é só de desenho e de contorno */
+  --cor-texto: #f7f5f3;
+  --cor-texto-2: #adaaa8;
+  --cor-apagado: #7a7775;
+  --cor-linha: #3b3938;
 
-  /* linhas: a fina separa, o contorno delimita controle */
-  --cor-linha: #322f34;
-  --cor-contorno: #77717a;
+  /* o vermelho marca o que consertar, o round perdido e a escolha ativa. O sentido está sempre escrito também */
+  --cor-acao: #ff3b42;
+  --cor-acao-forte: #ff6a6e;
+  --cor-sobre-acao: #0a0a0a;
 
-  /* marca e ação: o vermelho manda, nunca julga */
-  --cor-acao: #f4323c;
-  --cor-acao-forte: #ff5a5f;
-  --cor-sobre-acao: #0a0a0b;
+  /* mapa e silhueta */
+  --cor-chao: #262524;
+  --cor-parede: #9a9795;
+  --cor-ombro: #4a4643;
+  --cor-luz: #625d59;
 
-  /* significado: sempre com a forma ao lado */
-  --cor-forte: #2fa893;
-  --cor-fraco: #f5b02e;
-  --cor-incerto: #b5afb1;
-
-  /* gráficos */
-  --cor-voce: #f3f0ec;
-  --cor-outros: #77717a;
-  --cor-grade: #2a272c;
-
-  /* tipografia */
-  --fonte-titulo: 'Big Shoulders', 'Arial Narrow', sans-serif;
-  --fonte-texto: 'Barlow', 'Segoe UI', sans-serif;
-  --t-gigante: clamp(3.5rem, 8.6vw, 8.5rem);
-  --t-1: clamp(2.5rem, 4.6vw, 4.5rem);
-  --t-2: clamp(1.75rem, 2.4vw, 2.375rem);
-  --t-numero: clamp(3.75rem, 6vw, 6rem);
-  --t-lead: clamp(1.25rem, 1.75vw, 1.625rem);
-  --t-texto: 1.0625rem;
+  /* tipografia: 600 em título e destaque, 400 no resto e nos números */
+  --fonte: 'Barlow Semi Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --t-gigante: clamp(2.875rem, 5.4vw, 6.5rem);
+  --t-1: clamp(1.75rem, 2.6vw, 2.625rem);
+  --t-item: 1.375rem;
+  --t-numero: clamp(2.375rem, 3.8vw, 4.125rem);
+  --t-lead: clamp(1.0625rem, 1.4vw, 1.5625rem);
+  --t-texto: 1.125rem;
   --t-menor: 0.9375rem;
 
   /* espaço */
-  --e-1: 4px;
-  --e-2: 8px;
-  --e-3: 12px;
-  --e-4: 16px;
-  --e-5: 24px;
-  --e-6: 32px;
-  --e-7: 48px;
-  --e-8: 72px;
-  --e-9: 112px;
-  --margem: clamp(20px, 5vw, 88px);
-  --largura: 1640px;
+  --margem: max(5vw, (100vw - 1760px) / 2);
+  --e-secao: 88px;
+  --e-topo: 28px;
 
-  /* forma: canto reto; o corte na diagonal existe só no botão (p) e no plano vermelho (g) */
-  --corte-p: 12px;
-  --corte-g: clamp(36px, 6vw, 96px);
+  /* o canto cortado dos retratos e dos painéis */
+  --corte: 28px;
 
   /* foco e movimento */
   --foco: 3px solid var(--cor-texto);
-  --foco-folga: 3px;
-  --tempo-toque: 80ms;
-  --tempo-entra: 240ms;
-  --curva: cubic-bezier(0.2, 0, 0, 1);
+  --foco-folga: 4px;
+  --tempo-entra: 220ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (max-width: 620px) {
+@media (max-width: 700px) {
   :root {
-    --e-7: 36px;
-    --e-8: 56px;
-    --e-9: 72px;
+    --t-gigante: 3rem;
+    --t-item: 1.25rem;
+    --t-numero: 2rem;
+    --t-lead: 1.125rem;
+    --t-texto: 1.0625rem;
+    --margem: 20px;
+    --e-secao: 38px;
+    --e-topo: 8px;
   }
 }

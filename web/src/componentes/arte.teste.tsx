@@ -1,0 +1,82 @@
+// O que a arte da Riot faz na tela, e que sem ela a página continua inteira.
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { oitoPartidas } from '../dados/exemplos/estados';
+import { completo } from '../dados/exemplos/relatorio';
+import { imagemDaArma, retratoDe } from './arte';
+import { Corpo } from './Corpo';
+import { Rodape } from './Rodape';
+import { Rosto } from './Rosto';
+
+const pasta = vi.hoisted(() => ({ vazia: false }));
+
+vi.mock('./arte', async original => {
+  const real = await original<typeof import('./arte')>();
+  return {
+    retratoDe: (nome: string) => (pasta.vazia ? undefined : real.retratoDe(nome)),
+    imagemDaArma: (nome: string) => (pasta.vazia ? undefined : real.imagemDaArma(nome)),
+    get temArte() {
+      return !pasta.vazia;
+    },
+  };
+});
+
+beforeEach(() => {
+  pasta.vazia = false;
+});
+
+it.each(['Killjoy', 'KAY/O'])('%s tem retrato, com o nome escrito como o jogo escreve', agente => {
+  expect(retratoDe(agente)).toMatch(/\.webp/);
+});
+
+it('toda arma do exemplo tem desenho, e a que não existe não quebra', () => {
+  for (const { arma } of completo.melhorArma.armas) expect(imagemDaArma(arma)).toMatch(/\.webp/);
+  expect(imagemDaArma('Arma Nova')).toBeUndefined();
+});
+
+it.each([
+  ['agente que ainda não existe', 'Zzyzx', 'Zz'],
+  ['partida sem o nome do agente', null, ''],
+])('%s vira silhueta', (_, agente, letras) => {
+  const { container } = render(<Rosto agente={agente} />);
+  expect(container.querySelector('img')).toBeNull();
+  expect(container.querySelector('svg text')?.textContent).toBe(letras);
+});
+
+it('retrato que não carrega também vira silhueta', () => {
+  const { container } = render(<Rosto agente="Yoru" />);
+  fireEvent.error(container.querySelector('img') as HTMLImageElement);
+  expect(container.querySelector('img')).toBeNull();
+  expect(container.querySelector('svg text')?.textContent).toBe('Yo');
+});
+
+it('as imagens só ilustram, reservam o lugar e só baixam perto da tela', () => {
+  const { container } = render(<Corpo relatorio={completo}>.</Corpo>);
+  const imagens = [...container.querySelectorAll('img')];
+  expect(imagens.length).toBeGreaterThan(completo.melhorArma.armas.length);
+  for (const imagem of imagens) {
+    expect(imagem).toHaveAttribute('alt', '');
+    expect(imagem).toHaveAttribute('loading', 'lazy');
+    expect(imagem).toHaveAttribute('width');
+    expect(imagem).toHaveAttribute('height');
+  }
+});
+
+it('sem nenhuma imagem, a página diz o mesmo e os créditos não falam delas', async () => {
+  pasta.vazia = true;
+  const relatorio = { ...completo, ultimaSessao: { ...completo.ultimaSessao, partidas: oitoPartidas } };
+  const { container } = render(
+    <>
+      <Corpo relatorio={relatorio}>.</Corpo>
+      <Rodape conta={null} relatorio={relatorio} ocupado={false} aoApagar={async () => {}} />
+    </>,
+  );
+  expect(container.querySelector('img')).toBeNull();
+  const sessao = within(screen.getByRole('region', { name: 'Última sessão' }));
+  expect(sessao.getAllByRole('listitem')).toHaveLength(8);
+  for (const { arma } of completo.melhorArma.armas) expect(screen.getByRole('button', { name: arma })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Créditos' }));
+  expect(screen.getByRole('dialog')).not.toHaveTextContent('Retratos');
+  expect(screen.getByRole('dialog')).toHaveTextContent('Barlow');
+});

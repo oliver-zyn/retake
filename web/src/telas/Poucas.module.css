@@ -1,0 +1,11 @@
+.sozinha h1 {
+  margin-bottom: 0.3em;
+}
+
+.sozinha > p {
+  max-width: 44em;
+}
+
+.sozinha > p + p {
+  margin-top: 12px;
+}

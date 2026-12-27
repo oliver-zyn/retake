@@ -1,0 +1,93 @@
+.abre:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.painel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(480px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  overflow: auto;
+  overscroll-behavior: contain;
+  clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, 0 100%, 0 var(--corte));
+}
+
+.painel::backdrop {
+  background: var(--cor-veu);
+}
+
+.dentro {
+  min-height: 100%;
+  padding: 28px 36px 48px;
+}
+
+.dentro h2 {
+  margin: 12px 0 16px;
+  font-size: 1.875rem;
+  line-height: 1.12;
+}
+
+.dentro h3 {
+  margin: 24px 0 6px;
+  font-size: 1.125rem;
+}
+
+.dentro p + p,
+.dentro ul {
+  margin-top: 12px;
+}
+
+.fechar {
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+@media (max-width: 700px) {
+  .painel {
+    inset: auto 0 0;
+    width: 100vw;
+    height: auto;
+    max-height: 86dvh;
+    clip-path: none;
+  }
+
+  .dentro {
+    padding: 16px 20px 36px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .painel[open] {
+    animation: entra var(--tempo-entra) var(--curva);
+  }
+
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+  }
+
+  @media (max-width: 700px) {
+    @keyframes entra {
+      from {
+        opacity: 0;
+        transform: translateY(40px);
+      }
+    }
+  }
+}

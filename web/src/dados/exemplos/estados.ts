@@ -1,6 +1,16 @@
 // Só no desenvolvimento: cada estado que a tela pode ter, aberto por ?estado=nome.
-import type { Atualizacao, Consulta, Painel, Ponto, Relatorio } from '../contrato';
-import { agenteYoru, completo, dueloDePerto, manter, parcial, poucas, primeiraDaSessao, semDefeito } from './relatorio';
+import type { Atualizacao, Consulta, Painel, PartidaDaSessao, Ponto, Relatorio } from '../contrato';
+import {
+  agenteYoru,
+  completo,
+  dueloDePerto,
+  manter,
+  parcial,
+  partida,
+  poucas,
+  primeiraDaSessao,
+  semDefeito,
+} from './relatorio';
 
 const haHoras = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString();
 
@@ -43,6 +53,7 @@ const CHAVES_DE_TEXTO = new Set([
   'palpite',
   'ressalva',
   'curta',
+  'chamada',
   'significado',
   'veredito',
   'detalhe',
@@ -95,6 +106,7 @@ export const duelosNaDefesa: Ponto = {
   id: 'fb-defesa',
   titulo: 'Na defesa, pegue o primeiro duelo',
   frase: 'Você faz a FB em 43,2% dos rounds de defesa. Quem joga com os mesmos agentes, em 50,6%.',
+  curta: 'Você faz a FB em 43% dos rounds. Os outros, em 51%.',
   efeito: 'Custa cerca de 11 rounds a cada 10 partidas.',
   treino: {
     titulo: '15 minutos de DM procurando o duelo',
@@ -103,6 +115,31 @@ export const duelosNaDefesa: Ponto = {
     curta: 'Ande até o inimigo, pare e atire primeiro.',
   },
 };
+
+const comSessao = (partidas: PartidaDaSessao[]): Painel =>
+  pronta({ ...completo, ultimaSessao: { ...completo.ultimaSessao, partidas } });
+
+/** O que uma partida pode ter de diferente: empate, prorrogação longa, rendição e agente sem retrato ou sem nome. */
+export const PARTIDAS = {
+  empate: partida('Lotus', 'Omen', 'defesa', 'GGpGpGppGGpGpGppGpGGppGpGp'),
+  prorrogacao: partida('Split', 'KAY/O', 'ataque', 'GpGpGpGpGpGpGpGpGpGpGpGpGppGGppGGppGGG'),
+  rendicaoDoOutro: partida('Bind', 'Raze', 'ataque', 'GGGpGGGGGpGG'),
+  rendicao: partida('Pearl', 'Brimstone', 'defesa', 'ppGppppGpppp'),
+  // Rendeu-se na frente no placar: quem diz o resultado é a fonte
+  rendicaoNaFrente: partida('Icebox', 'Sage', 'defesa', 'GGpGGpGG', 'derrota'),
+  semAgente: partida('Fracture', null, 'ataque', 'GpGpppGpppGpppGppGp'),
+};
+
+const [curta] = completo.ultimaSessao.partidas as [PartidaDaSessao];
+
+export const oitoPartidas = [
+  ...completo.ultimaSessao.partidas,
+  PARTIDAS.empate,
+  PARTIDAS.prorrogacao,
+  PARTIDAS.rendicaoDoOutro,
+  PARTIDAS.rendicao,
+  PARTIDAS.semAgente,
+];
 
 const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   carregando: () => buscando(64, parcial),
@@ -113,6 +150,17 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   'relatorio-longo': () => pronta(comTextoLongo(completo)),
   'relatorio-vazio': () => pronta(vazio),
   'relatorio-maior-conselho': () => pronta({ ...completo, consertar: [duelosNaDefesa] }),
+  // O mesmo conteúdo do desenho aprovado
+  'relatorio-um-lugar': () => pronta({ ...completo, lugares: completo.lugares.slice(0, 1) }),
+  'sessao-1': () => comSessao([curta]),
+  'sessao-8': () => comSessao(oitoPartidas),
+  'sessao-8-maior-conselho': () =>
+    pronta({
+      ...completo,
+      consertar: [duelosNaDefesa],
+      ultimaSessao: { ...completo.ultimaSessao, partidas: oitoPartidas },
+    }),
+  'sessao-casos': () => comSessao(Object.values(PARTIDAS).slice(0, 4)),
   'relatorio-duelos': () => pronta({ ...completo, consertar: [dueloDePerto] }),
   'relatorio-duelos-longo': () => pronta(comTextoLongo({ ...completo, consertar: [dueloDePerto] })),
   'fortes-com-grafico': () =>

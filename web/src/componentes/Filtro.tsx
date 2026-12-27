@@ -1,51 +1,30 @@
-import type { Corte, Filtro as Dados } from '../dados';
-import { contagem, inteiro, partidas, periodo } from '../formato';
-import { Secao } from './Secao';
+import type { Corte } from '../dados';
 import estilo from './Filtro.module.css';
 
 interface Props {
-  filtro: Dados;
-  /** Quantas partidas há sem filtro. */
-  total: number;
-  /** Nulo quando são todas. */
-  corte: Corte | null;
+  cortes: Corte[];
+  /** De quantas das últimas partidas são os números. Nulo quando são de todas. */
+  ultimas: number | null;
   aoEscolher: (ultimas: number | null) => void;
 }
 
-/** Abre a parte de baixo do relatório: de quais partidas são os números. Os conselhos, acima, não mudam. */
-export function Filtro({ filtro: { nota, cortes }, total, corte, aoEscolher }: Props) {
-  if (cortes.length === 0) return null;
-  const opcoes = [
-    { ultimas: null, texto: `Todas as ${inteiro(total)}` },
-    ...cortes.map(c => ({ ultimas: c.partidas, texto: `Últimas ${c.partidas}` })),
-  ];
+/** De quais partidas são os números, as armas e os mapas. Os conselhos não mudam. */
+export function Filtro({ cortes, ultimas, aoEscolher }: Props) {
   return (
-    <Secao titulo="Escolha as partidas" nota={nota}>
-      <fieldset className={estilo.opcoes}>
-        <legend className="so-leitor">De quais partidas mostrar os números</legend>
-        {opcoes.map(({ ultimas, texto }) => (
-          <label key={texto}>
-            <input
-              type="radio"
-              name="ultimas"
-              checked={ultimas === (corte?.partidas ?? null)}
-              onChange={() => aoEscolher(ultimas)}
-            />
-            {texto}
-          </label>
-        ))}
-      </fieldset>
-      <div role="status">
-        {corte && (
-          <>
-            <p className={`lead ${estilo.resumo}`}>{corte.resumo}</p>
-            <p className="apoio">
-              {partidas(corte.partidas)}, {contagem(corte.amostra.vitorias, 'vitória', 'vitórias')},{' '}
-              {periodo(corte.amostra.de, corte.amostra.ate)}.
-            </p>
-          </>
-        )}
-      </div>
-    </Secao>
+    <fieldset className={estilo.filtro}>
+      <legend>Partidas</legend>
+      {[null, ...cortes.map(c => c.partidas)].map(opcao => (
+        <label key={opcao}>
+          <input
+            type="radio"
+            name="ultimas"
+            aria-label={opcao === null ? 'Todas' : `Últimas ${opcao}`}
+            checked={opcao === ultimas}
+            onChange={() => aoEscolher(opcao)}
+          />
+          <span>{opcao ?? 'Todas'}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

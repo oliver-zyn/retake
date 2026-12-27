@@ -1,0 +1,16 @@
+.nota {
+  margin-top: 10px;
+  color: var(--cor-texto-2);
+}
+
+.tabelas {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 32px 7vw;
+}
+
+@media (max-width: 1000px) {
+  .tabelas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,36 +1,47 @@
-.pontos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--e-8);
+.olhar ul,
+.manter ul {
+  margin-top: 16px;
 }
 
-.pontos li {
-  padding: var(--e-4) 0 var(--e-5);
-  border-top: 2px solid var(--cor-contorno);
+.olhar li,
+.manter li {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 0;
 }
 
-.pontos h3 {
-  margin-bottom: var(--e-2);
+.olhar li p,
+.manter li p {
+  color: var(--cor-texto-2);
 }
 
-.pontos p {
-  max-width: 62ch;
-}
-
-.custo {
-  margin-top: var(--e-1);
+.prova {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 600;
 }
 
-.pe {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--e-5);
+@media (min-width: 1001px) {
+  .manter ul {
+    display: grid;
+    grid-template-columns: 5fr 6fr;
+    gap: 0 3vw;
+  }
 }
 
-@media (max-width: 1000px) {
-  .pontos {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 700px) {
+  .olhar ul,
+  .manter ul {
+    margin-top: 6px;
+  }
+
+  .olhar li,
+  .manter li {
+    gap: 12px;
+    padding: 6px 0;
   }
 }

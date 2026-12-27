@@ -1,6 +1,5 @@
 import { Botao } from '../componentes/Botao';
 import { Numeros } from '../componentes/Numeros';
-import { Titulo } from '../componentes/Titulo';
 import { Trilha } from '../componentes/Trilha';
 import type { Progresso, Relatorio } from '../dados';
 import { contagem, duracao, partidas } from '../formato';
@@ -46,7 +45,7 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
             {baixadas}
           </p>
           <div>
-            <Titulo menor>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</Titulo>
+            <h1>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</h1>
             <p className="lead respiro">
               {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada. Pode fechar a página:</strong> a busca
               continua, e o relatório fica salvo.
@@ -76,7 +75,13 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
       {parcial && (
         <Numeros
           titulo="O que já dá para ver"
-          nota={`Com as ${parcial.amostra.partidas} partidas mais recentes: ${contagem(parcial.amostra.vitorias, 'vitória', 'vitórias')}, ${contagem(parcial.amostra.rounds, 'round', 'rounds')}. Os números mudam conforme as partidas chegam.`}
+          nota={
+            <p className="apoio respiro">
+              Com as {parcial.amostra.partidas} partidas mais recentes:{' '}
+              {contagem(parcial.amostra.vitorias, 'vitória', 'vitórias')},{' '}
+              {contagem(parcial.amostra.rounds, 'round', 'rounds')}. Os números mudam conforme as partidas chegam.
+            </p>
+          }
           numeros={parcial.numeros}
         />
       )}

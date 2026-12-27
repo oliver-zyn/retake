@@ -1,8 +1,9 @@
 .trilha {
-  --fundo: var(--cor-plano-alto);
+  --fundo: var(--cor-linha);
   position: relative;
   height: 28px;
-  margin-top: var(--e-6);
+  margin-top: 32px;
+  transform: skewX(-8deg);
 }
 
 .trilha i {
@@ -22,7 +23,7 @@
 }
 
 /* Em tela estreita cada traço teria menos de 2 px. */
-@media (max-width: 620px) {
+@media (max-width: 700px) {
   .trilha,
   .trilha i {
     background: var(--fundo);

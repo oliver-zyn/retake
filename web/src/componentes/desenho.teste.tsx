@@ -2,8 +2,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { Numero, Ponto, Sinal } from '../dados';
-import { completo, dueloDePerto } from '../dados/exemplos/relatorio';
+import type { Numero, PartidaDaSessao, Ponto, Sinal } from '../dados';
+import { completo, dueloDePerto, partida } from '../dados/exemplos/relatorio';
 import { Armas } from './Armas';
 import { Deitadas } from './Deitadas';
 import { escala } from './escala';
@@ -11,6 +11,7 @@ import { Grafico } from './Grafico';
 import { Marca } from './Icones';
 import { Numeros } from './Numeros';
 import { Regua } from './Regua';
+import { larguraDe, Tracos } from './Tracos';
 
 const lugar = (elemento: Element | null | undefined, lado: 'left' | 'bottom') =>
   parseFloat((elemento as HTMLElement).style[lado]);
@@ -38,15 +39,14 @@ describe('régua', () => {
   });
 });
 
-it('na FD, morrer menos fica do lado direito da régua', () => {
+it('na FD, morrer menos fica do lado direito da régua', async () => {
   const fd = completo.numeros.find(n => n.id === 'fd') as Numero;
-  const { container } = render(
-    <Numeros titulo="" numeros={[{ ...fd, valor: 1.5, outros: 2, margemDaDiferenca: [-0.8, -0.2] }]} />,
-  );
-  expect(lugar(container.querySelector('.voce'), 'left')).toBeGreaterThan(50);
+  render(<Numeros titulo="" numeros={[{ ...fd, valor: 1.5, outros: 2, margemDaDiferenca: [-0.8, -0.2] }]} />);
+  await userEvent.click(screen.getByRole('button', { name: /^1,5/ }));
+  expect(lugar(screen.getByRole('dialog').querySelector('.voce'), 'left')).toBeGreaterThan(50);
 });
 
-it('as réguas das armas usam a mesma escala: faixa duas vezes maior é margem duas vezes maior', () => {
+it('as réguas das armas usam a mesma escala: faixa duas vezes maior é margem duas vezes maior', async () => {
   const [arma] = completo.mira.armas as [(typeof completo.mira.armas)[number]];
   const mira = {
     ...completo.mira,
@@ -55,9 +55,43 @@ it('as réguas das armas usam a mesma escala: faixa duas vezes maior é margem d
       { ...arma, arma: 'Phantom', margemDaDiferenca: [-4, 4] as [number, number] },
     ],
   };
-  const { container } = render(<Armas escolha={completo.melhorArma} mira={mira} />);
-  const [vandal, phantom] = [...container.querySelectorAll<HTMLElement>('.faixa')].map(f => parseFloat(f.style.width));
-  expect(phantom).toBeCloseTo(2 * (vandal ?? 0));
+  render(<Armas escolha={completo.melhorArma} mira={mira} />);
+  const larguras: number[] = [];
+  for (const nome of ['Vandal', 'Phantom']) {
+    await userEvent.click(screen.getByRole('button', { name: nome }));
+    const faixa = screen.getByRole('dialog').querySelector<HTMLElement>('.faixa');
+    larguras.push(parseFloat(faixa?.style.width ?? ''));
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+  }
+  expect(larguras[1]).toBeCloseTo(2 * (larguras[0] ?? 0));
+});
+
+describe('traços dos rounds', () => {
+  const comecos = (rounds: PartidaDaSessao['rounds']) =>
+    [
+      ...(
+        render(<Tracos rounds={rounds} largura={400} />)
+          .container.querySelector('.ganhos')
+          ?.getAttribute('d') ?? ''
+      ).matchAll(/M(\d+)/g),
+    ].map(m => Number(m[1]));
+  const passos = (rounds: PartidaDaSessao['rounds']) =>
+    comecos(rounds)
+      .slice(1)
+      .map((x, i) => x - (comecos(rounds)[i] ?? 0));
+  const vaos = (rounds: PartidaDaSessao['rounds']) => passos(rounds).flatMap((passo, i) => (passo > 10 ? [i + 1] : []));
+  const ganhos = (quantos: number) => partida('Split', 'Jett', 'ataque', 'G'.repeat(quantos)).rounds;
+
+  it('há um vão na troca de lado e outro no começo da prorrogação, e nenhum dentro dela', () => {
+    expect(vaos(ganhos(12))).toEqual([]);
+    expect(vaos(ganhos(20))).toEqual([12]);
+    expect(vaos(ganhos(34))).toEqual([12, 24]);
+  });
+
+  it('partida curta usa a escala das outras, e a que passa de 24 rounds abre espaço', () => {
+    expect(larguraDe(ganhos(8))).toBe(larguraDe(ganhos(24)));
+    expect(larguraDe(ganhos(38))).toBeGreaterThan(larguraDe(ganhos(24)));
+  });
 });
 
 it('nas barras deitadas, diferença de taxa leva sinal e nunca "%"', () => {
@@ -75,7 +109,6 @@ it('nas barras deitadas, diferença de taxa leva sinal e nunca "%"', () => {
       barras={barras}
       textos={barras.map(b => ({ titulo: b.rotulo, linhas: [] }))}
       unidade="porcento"
-      prova
     />,
   );
   expect([...container.querySelectorAll('.valor')].map(v => v.textContent)).toEqual(['+4,4', '−2,0']);
@@ -85,7 +118,7 @@ describe('duas taxas lado a lado', () => {
   const grafico = dueloDePerto.grafico as NonNullable<Ponto['grafico']>;
 
   it('cada barra tem o seu nome e a sua taxa em texto, e o tamanho segue a taxa a partir do zero', () => {
-    const { container } = render(<Grafico grafico={grafico} modo="resumo" sinal="fraco" />);
+    const { container } = render(<Grafico grafico={grafico} sinal="fraco" />);
     const [perto] = [...container.querySelectorAll('[data-marca]')];
     expect([...(perto?.querySelectorAll('.linha') ?? [])].map(l => l.textContent)).toEqual([
       'você  44,6%',
@@ -98,15 +131,15 @@ describe('duas taxas lado a lado', () => {
   });
 
   it('só a barra dele, no par do ponto, leva a cor do sinal, e quem ouve também sabe qual é', () => {
-    const { container } = render(<Grafico grafico={grafico} modo="resumo" sinal="fraco" />);
+    const { container } = render(<Grafico grafico={grafico} sinal="fraco" />);
     const destaques = [...container.querySelectorAll('.destaque')];
     expect(destaques).toHaveLength(1);
     expect(destaques[0]).toHaveClass('voce');
-    expect(destaques[0]?.closest('[data-marca]')).toHaveTextContent('Perto É o deste ponto.');
+    expect(destaques[0]?.closest('[data-marca]')).toHaveTextContent('Perto 180 partidas É o deste ponto.');
   });
 
   it('a dica, que é o que se ouve ao andar com as setas, diz a taxa dele primeiro', async () => {
-    render(<Grafico grafico={grafico} modo="resumo" sinal="fraco" />);
+    render(<Grafico grafico={grafico} sinal="fraco" />);
     act(() => screen.getByRole('group', { name: /Use as setas/ }).focus());
     await userEvent.keyboard('{Home}');
     const dica = screen.getByRole('status');
@@ -115,7 +148,7 @@ describe('duas taxas lado a lado', () => {
   });
 
   it('na prova, a diferença e a margem ficam escritas, e a tabela traz tudo', () => {
-    const { container } = render(<Grafico grafico={grafico} modo="prova" sinal="fraco" />);
+    const { container } = render(<Grafico grafico={grafico} sinal="fraco" />);
     expect(container).toHaveTextContent('Diferença de −5,6, com margem de −9,1 a −2,3.');
     expect(container).not.toHaveTextContent('traço fino');
     expect(
@@ -145,7 +178,7 @@ it('nas barras, valor maior fica mais longe, e negativo fica do outro lado do ze
     destaque: false,
     taxas: null,
   });
-  const { posicao, zero, trecho } = escala({ barras: [barra(4), barra(-2)], prova: false }, 0);
+  const { posicao, zero, trecho } = escala([barra(4), barra(-2)], 0);
   expect(posicao(4)).toBeGreaterThan(zero);
   expect(posicao(-2)).toBeLessThan(zero);
   expect(trecho(0, 4).inicio).toBeCloseTo(zero);
