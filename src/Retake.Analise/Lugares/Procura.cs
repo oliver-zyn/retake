@@ -146,7 +146,6 @@ internal sealed class Procura
     {
         // Contra quem é comparado na frase: morrer menos que os outros no resto do jogo não faz a taxa deles parecer menor
         var serie = SerieDe(indice, Math.Max(1, nivel));
-        var desconhecidos = SerieDe(indice, 1);
         var reguas = new Reguas(_partidas, new Sorteio([.. Enumerable.Range(0, _partidas.Count)], _partidas.Count));
         if (reguas.ContraDesconhecidos(serie) is not { Margem: { De: > 0 } } comparacao)
             return null;
@@ -155,10 +154,12 @@ internal sealed class Procura
         if (chance > ChanceAceita)
             faltas.Add($"procuramos em {procurados} lugares, e uma diferença assim ainda pode sair por sorte");
 
-        var metades = Metades(serie, comparacao.Diferenca);
-        if (metades <= 0)
+        var (antiga, nova) = Metades(serie);
+        if (antiga <= 0 || nova <= 0)
             return null;
-        if (metades < ParteQueTemDeSobrar)
+        if (antiga is null || nova is null)
+            faltas.Add("são poucas partidas para dividir em duas metades");
+        else if (Math.Min(antiga.Value, nova.Value) < ParteQueTemDeSobrar * comparacao.Diferenca)
             faltas.Add("em uma das metades das partidas a diferença é bem menor");
 
         var comOAgente = reguas.ContraOAgente(serie, serie);
@@ -179,17 +180,17 @@ internal sealed class Procura
             faltas);
     }
 
-    /// <returns>Que parte da diferença sobra na metade em que ela é menor. As metades são das partidas em que ele esteve ali.</returns>
-    private double Metades(Serie serie, double diferenca)
+    /// <returns>A diferença em cada metade das partidas em que ele esteve ali. Nula sem gente bastante para comparar.</returns>
+    private (double? Antiga, double? Nova) Metades(Serie serie)
     {
         int[] comEle = [.. Enumerable.Range(0, _partidas.Count).Where(i => serie.Jogador[i].Amostra > 0)];
         var corte = comEle[comEle.Length / 2];
-        return Math.Min(Na(i => i < corte), Na(i => i >= corte)) / diferenca;
+        return (Na(i => i < corte), Na(i => i >= corte));
 
-        double Na(Func<int, bool> metade)
+        double? Na(Func<int, bool> metade)
         {
             int[] escolhidas = [.. Enumerable.Range(0, _partidas.Count).Where(metade)];
-            return new Reguas(_partidas, new Sorteio(escolhidas, _partidas.Count, sorteios: 0)).ContraDesconhecidos(serie)?.Diferenca ?? 0;
+            return new Reguas(_partidas, new Sorteio(escolhidas, _partidas.Count, sorteios: 0)).ContraDesconhecidos(serie)?.Diferenca;
         }
     }
 
