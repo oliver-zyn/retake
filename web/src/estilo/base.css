@@ -70,6 +70,12 @@ h2 {
   line-height: 1.1;
 }
 
+/* A área de toque passa da linha sem afastar o que vem em volta. */
+h2 > button {
+  min-height: 44px;
+  margin-block: -7px;
+}
+
 h3 {
   font-size: var(--t-item);
   line-height: 1.25;

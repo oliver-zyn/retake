@@ -15,7 +15,9 @@
   font-size: 1.1875rem;
 }
 
+/* O brilho de um lugar na beirada passa do mapa. */
 .desenho {
+  overflow: visible;
   width: 100%;
   height: auto;
   max-height: 480px;
@@ -51,7 +53,7 @@
 
 .mortes {
   stroke: var(--cor-acao);
-  stroke-width: 2.2;
+  stroke-width: 2.6;
 }
 
 .guia {

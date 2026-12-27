@@ -8,9 +8,15 @@
   position: relative;
   display: flex;
   gap: 16px;
-  align-items: center;
+  align-items: flex-start;
   min-height: 44px;
   padding: 9px 0;
+}
+
+/* Ao lado do retrato, o texto curto fica no meio dele. */
+.olhar li > :not(:only-child),
+.manter li > :not(:only-child) {
+  align-self: center;
 }
 
 .olhar li p,

@@ -36,7 +36,7 @@ export function Rodape({ conta, relatorio, ocupado, aoApagar }: Props) {
       </div>
       <p>
         O Retake não é endossado pela Riot Games e não reflete as opiniões dela nem de quem produz ou administra as
-        propriedades da Riot. Riot Games e as propriedades associadas são marcas da Riot Games, Inc.
+        propriedades da Riot.
       </p>
       <p>
         O Retake foi criado sob a política “Legal Jibber Jabber” da Riot Games, com recursos que pertencem à Riot Games.
@@ -80,6 +80,7 @@ function Creditos() {
         Letra: Barlow, de The Barlow Project Authors, com a{' '}
         <a href="/licencas/OFL-barlow.txt">SIL Open Font License 1.1</a>.
       </p>
+      <p>Riot Games e as propriedades associadas são marcas da Riot Games, Inc.</p>
     </>
   );
 }

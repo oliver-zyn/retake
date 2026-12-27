@@ -1,3 +1,7 @@
+.bloco {
+  container-type: inline-size;
+}
+
 .semEscolha {
   margin-top: 10px;
   color: var(--cor-texto-2);
@@ -71,5 +75,12 @@
   .arma img {
     width: 64px;
     height: 18px;
+  }
+}
+
+/* Com a letra bem maior no celular, o desenho dá lugar aos números. */
+@container (width < 18rem) {
+  .arma img {
+    display: none;
   }
 }

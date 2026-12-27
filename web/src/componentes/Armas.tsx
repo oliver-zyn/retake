@@ -15,7 +15,7 @@ export function Armas({ escolha, mira }: { escolha: MelhorArma; mira: Mira }) {
   const { titulo, recomendada, armas, distancia } = escolha;
   const alcance = alcanceDe(mira.armas.map(a => a.margemDaDiferenca));
   return (
-    <section aria-label="Armas">
+    <section className={estilo.bloco} aria-label="Armas">
       <h2>
         <Abre titulo={`Vandal ou Phantom? ${titulo}`} detalhe={<ComoContamosAsArmas {...{ escolha, mira }} />}>
           {recomendada ? titulo : 'Armas'}

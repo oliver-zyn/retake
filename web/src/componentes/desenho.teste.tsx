@@ -2,13 +2,14 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { Numero, PartidaDaSessao, Ponto, Sinal } from '../dados';
+import type { Lugar, Numero, PartidaDaSessao, Ponto, Sinal } from '../dados';
 import { completo, dueloDePerto, partida } from '../dados/exemplos/relatorio';
 import { Armas } from './Armas';
 import { Deitadas } from './Deitadas';
 import { escala } from './escala';
 import { Grafico } from './Grafico';
 import { Marca } from './Icones';
+import { ondeVaiONome } from './Lugares';
 import { Numeros } from './Numeros';
 import { Regua } from './Regua';
 import { larguraDe, Tracos } from './Tracos';
@@ -184,4 +185,29 @@ it('nas barras, valor maior fica mais longe, e negativo fica do outro lado do ze
   expect(trecho(0, 4).inicio).toBeCloseTo(zero);
   expect(trecho(0, -2).inicio + trecho(0, -2).tamanho).toBeCloseTo(zero);
   expect(trecho(0, 4).tamanho).toBeCloseTo(2 * trecho(0, -2).tamanho);
+});
+
+describe('nome do lugar no mapa', () => {
+  const desenho = (x: number, y: number, sites: { nome: string; x: number; y: number }[] = []) => ({
+    ...(completo.lugares[0]?.desenho as Lugar['desenho']),
+    largura: 100,
+    altura: 100,
+    lugar: { nome: 'A Pocket', x, y },
+    sites,
+  });
+
+  it.each([
+    ['no meio, vai para cima', 40, 50, [], { lado: 1, vertical: -1 }],
+    ['à direita, vai para o meio do mapa', 80, 50, [], { lado: -1, vertical: -1 }],
+    ['encostado no alto, desce', 44.6, 5.3, [], { lado: 1, vertical: 1 }],
+    [
+      'com a letra de um site no caminho, muda de lado',
+      40,
+      50,
+      [{ nome: 'A', x: 60, y: 37 }],
+      { lado: -1, vertical: -1 },
+    ],
+  ])('%s', (_, x, y, sites, onde) => {
+    expect(ondeVaiONome(desenho(x, y, sites))).toEqual(onde);
+  });
 });

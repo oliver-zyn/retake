@@ -1,3 +1,8 @@
+/* Quem decide as colunas é a largura contada em letras: com a letra maior, cabem menos. */
+.numeros {
+  container-type: inline-size;
+}
+
 .cabeca {
   display: flex;
   flex-wrap: wrap;
@@ -38,9 +43,15 @@
   line-height: 1.32;
 }
 
-@media (max-width: 1000px) {
+@container (width < 56rem) {
   .numeros ul {
     grid-template-columns: repeat(4, auto);
+  }
+}
+
+@container (width < 18rem) {
+  .numeros ul {
+    grid-template-columns: repeat(2, auto);
   }
 }
 
