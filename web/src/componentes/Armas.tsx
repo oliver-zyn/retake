@@ -20,7 +20,10 @@ interface PropsDaArma {
   recomendada: boolean;
 }
 
-/** Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Embaixo, se é de perto ou de longe. Não entra na ordem do que consertar. */
+/**
+ * Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Embaixo, se ele ganha mais de perto ou de longe.
+ * Não entra na ordem do que consertar.
+ */
 export function Armas({ escolha, mira, nota = '' }: Props) {
   const alcance = alcanceDe(mira.armas.map(a => a.margemDaDiferenca));
   return (
