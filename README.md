@@ -211,7 +211,8 @@ nem eco nem Operator se passam por distância. São precisos 100 duelos em cada 
 A distância em que ele vai pior também é candidata a conselho, comparada com a outra distância dele mesmo, e não com os
 outros. Além das metades e da sorte, ela enfrenta três perguntas:
 
-- **o agente:** tirando o que também muda com a distância para quem joga com os mesmos agentes, sobra diferença?
+- **o agente:** entre duelos com o mesmo agente, tirando o que também muda com a distância para quem joga com ele, sobra
+  diferença?
 - **o lado e o mapa:** e entre duelos do mesmo lado do mesmo mapa?
 - **a arma:** e entre duelos com as mesmas duas armas, a dele e a do inimigo?
 

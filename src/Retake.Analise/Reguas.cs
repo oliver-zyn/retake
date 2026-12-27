@@ -46,34 +46,29 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
     }
 
     /// <summary>
-    /// Ele em uma situação contra ele em outra, descontado de cada uma o que faz nela quem joga com os mesmos agentes.
+    /// Ele em uma situação contra ele em outra, agente por agente, descontado de cada uma o que faz nela quem joga com o mesmo.
     /// </summary>
     public Comparacao? EntreSiContraOAgente(Serie uma, Serie outra)
     {
-        var grupos = new List<(Razao[] Jogador, Razao[] Referencia)>[] { [], [] };
+        var grupos = new List<Grupo>();
         foreach (var agente in partidas.Select(p => p.Agente).OfType<string>().Distinct())
         {
-            if (ReferenciaPara(agente, uma) is not { } naUma || ReferenciaPara(agente, outra) is not { } naOutra)
-                continue;
-
-            grupos[0].Add((SoCom(agente, uma), naUma));
-            grupos[1].Add((SoCom(agente, outra), naOutra));
+            if (ReferenciaPara(agente, uma) is { } naUma && ReferenciaPara(agente, outra) is { } naOutra)
+                grupos.Add(new Grupo(SoCom(agente, uma), SoCom(agente, outra), naUma, naOutra));
         }
 
-        var (daUma, daOutra) = (ContraOsGrupos(grupos[0]), ContraOsGrupos(grupos[1]));
-        return sorteio.Comparar(
-            vezes => (Sobra(daUma(vezes)), Sobra(daOutra(vezes))),
-            grupos.Min(g => g.Sum(x => ComAmostra(x.Jogador))));
-
-        static Razao Sobra((Razao Jogador, Razao Referencia) conta) => Vantagem(conta.Jogador, conta.Referencia);
+        return DentroDosGrupos(grupos);
     }
 
-    /// <summary>
-    /// Uma situação contra a outra só dentro de cada grupo de casos parecidos. O grupo pesa pelo que informa: um caso contra
-    /// nove diz menos que cinco contra cinco.
-    /// </summary>
-    public Comparacao? DentroDosGrupos(IReadOnlyList<(Razao[] Uma, Razao[] Outra)> grupos)
+    /// <summary>Uma situação contra a outra só dentro de cada grupo de casos parecidos.</summary>
+    public Comparacao? DentroDosGrupos(IEnumerable<(Razao[] Uma, Razao[] Outra)> grupos) =>
+        DentroDosGrupos([.. grupos.Select(g => new Grupo(g.Uma, g.Outra))]);
+
+    /// <summary>O grupo pesa pelo que informa: um caso contra nove diz menos que cinco contra cinco.</summary>
+    private Comparacao? DentroDosGrupos(List<Grupo> grupos)
     {
+        // Quem só tem uma das situações não compara nada, e as partidas dele não podem dar por certa a conta dos outros
+        grupos.RemoveAll(g => Somar(g.Uma, sorteio.Todas).Amostra == 0 || Somar(g.Outra, sorteio.Todas).Amostra == 0);
         return sorteio.Comparar(Juntar, Math.Min(ComAmostra(Todos(g => g.Uma)), ComAmostra(Todos(g => g.Outra))));
 
         (Razao Uma, Razao Outra) Juntar(ReadOnlySpan<int> vezes)
@@ -82,19 +77,21 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
             foreach (var grupo in grupos)
             {
                 var (uma, outra) = (Somar(grupo.Uma, vezes), Somar(grupo.Outra, vezes));
-                if (uma.Amostra == 0 || outra.Amostra == 0)
+                var esperadoNaUma = grupo.ReguaDaUma is { } a ? Somar(a, vezes) : new Razao(0, 1);
+                var esperadoNaOutra = grupo.ReguaDaOutra is { } b ? Somar(b, vezes) : new Razao(0, 1);
+                if (uma.Amostra == 0 || outra.Amostra == 0 || esperadoNaUma.Amostra == 0 || esperadoNaOutra.Amostra == 0)
                     continue;
 
                 var peso = uma.Amostra * outra.Amostra / (uma.Amostra + outra.Amostra);
-                naUma += peso * uma.Valor;
-                naOutra += peso * outra.Valor;
+                naUma += peso * (uma.Valor - esperadoNaUma.Valor);
+                naOutra += peso * (outra.Valor - esperadoNaOutra.Valor);
                 pesos += peso;
             }
 
             return (new Razao(naUma, pesos), new Razao(naOutra, pesos));
         }
 
-        Razao[] Todos(Func<(Razao[] Uma, Razao[] Outra), Razao[]> lado) =>
+        Razao[] Todos(Func<Grupo, Razao[]> lado) =>
             [.. partidas.Select((_, i) => grupos.Aggregate(Razao.SemAmostra, (soma, g) => soma + lado(g)[i]))];
     }
 
@@ -197,4 +194,10 @@ internal sealed class Reguas(IReadOnlyList<PartidaDoHistorico> partidas, Sorteio
 
         return new Razao(soma, amostra);
     }
+
+    /// <param name="Uma">Ele em uma situação.</param>
+    /// <param name="Outra">Ele na outra.</param>
+    /// <param name="ReguaDaUma">O que descontar da primeira. Nula para não descontar nada.</param>
+    /// <param name="ReguaDaOutra">O que descontar da segunda.</param>
+    private sealed record Grupo(Razao[] Uma, Razao[] Outra, Razao[]? ReguaDaUma = null, Razao[]? ReguaDaOutra = null);
 }

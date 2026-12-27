@@ -97,7 +97,7 @@ internal static class Tentativas
         {
             return new ResultadoDaTentativa(
                 teste,
-                $"Tirando o que também muda para quem joga com os mesmos agentes, {Sobra(avaliacao, contraOAgente)}",
+                $"Comparando só duelos com o mesmo agente, e tirando o que também muda para quem joga com ele, {Sobra(avaliacao, contraOAgente)}",
                 desfecho,
                 "parte da diferença pode ser do agente");
         }
