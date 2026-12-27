@@ -28,6 +28,10 @@ Só no `npm run dev`: junte `?estado=` ao endereço. O estado vale até recarreg
 | `relatorio`                                         | `/relatorio`, `/ponto/<id>` | tudo preenchido                               |
 | `relatorio-longo`                                   | os mesmos                   | textos da análise 50% mais longos             |
 | `relatorio-duelos`                                  | os mesmos                   | o gráfico com as duas taxas                   |
+| `relatorio-um-lugar`                                | `/relatorio`                | o relatório cheio, com um lugar do mapa só    |
+| `relatorio-maior-conselho`                          | `/relatorio`                | o conselho que mais ocupa a primeira tela     |
+| `sessao-1`, `sessao-8`, `sessao-8-maior-conselho`   | `/relatorio`                | a última sessão com uma e com oito partidas   |
+| `sessao-casos`                                      | `/relatorio`                | empate, prorrogação longa e rendição          |
 | `relatorio-vazio`                                   | `/relatorio`                | um ponto só, com listas vazias e campos nulos |
 | `relatorio-so-de-olho`                              | `/relatorio`                | só um ponto, de certeza baixa                 |
 | `nada`, `nada-vazio`                                | `/relatorio`                | nada a consertar                              |
@@ -52,11 +56,12 @@ npm run e2e
 `npm run e2e` usa o Chrome instalado e o SDK do .NET 10, e precisa do `build` antes. Ele percorre o caminho completo no
 que vai para o ar, com o servidor de verdade e uma HenrikDev de mentira, e abre cada estado de 360 a 1920 px, atrás de
 rolagem lateral, texto cortado ou sobreposto, contraste baixo, foco invisível e erro no console. Também abre cada
-explicação e cada treino com mouse, toque e teclado, troca o filtro das últimas partidas e confere que o primeiro
-conselho cabe na primeira tela do celular. As portas são a 3283, a 3284 e a 13294; com `PORTA_E2E=3383`, por exemplo,
+painel, com mouse, toque e teclado, troca o filtro das últimas partidas, tira a arte da Riot e confere que o primeiro
+conselho e o treino cabem na primeira tela, com a maior sessão. As portas são a 3283, a 3284 e a 13294; com `PORTA_E2E=3383`, por exemplo,
 viram 3383, 3384 e 13394.
 
-`npm run peso` falha se a primeira abertura do relatório passar de 200 KB comprimidos ou se um exemplo for parar no pacote.
+`npm run peso` falha se a primeira abertura do relatório passar de 200 KB comprimidos, sem contar as imagens, se uma imagem
+passar de 16 KB ou se um exemplo for parar no pacote.
 
 ## Onde fica cada coisa
 
@@ -68,15 +73,25 @@ viram 3383, 3384 e 13394.
 | `src/dados/exemplos`           | os exemplos e os estados do desenvolvimento                     |
 | `src/filtro.ts`                | a escolha das últimas partidas, guardada na aba                 |
 | `src/estilo/tema.css`          | cores, tamanhos e espaços; nenhuma cor aparece solta fora daqui |
+| `src/arte`                     | os retratos e as armas da Riot, e mais nada                     |
 | `src/componentes`, `src/telas` | as peças e as páginas, cada uma com o seu CSS                   |
 
 Número chega cru e sai formatado por `src/formato.ts`. Frase vem pronta da análise: a tela não escreve conselho.
 
-## Fontes
+## Letra
 
-Big Shoulders (800 a 900) e Barlow (400, 500 e 600), licença SIL OFL 1.1, em `public/licencas`. Os arquivos têm só os
-caracteres do português; um nick com outros caracteres usa a fonte do sistema. Texto novo com símbolo que não está neles
-pede um recorte novo, com [subset-font](https://github.com/papandreou/subset-font).
+Barlow Semi Condensed (400 e 600), licença SIL OFL 1.1, em `public/licencas`. Os arquivos têm só os caracteres do
+português; um nick com outros caracteres usa a fonte do sistema. Texto novo com símbolo que não está neles pede um recorte
+novo, com [subset-font](https://github.com/papandreou/subset-font).
+
+## Arte da Riot
+
+`src/arte/agentes` e `src/arte/armas` vêm do Public Content Catalog, o pacote oficial da Riot, em WebP e no tamanho em que
+aparecem. O nome do arquivo é o do jogo, em minúsculas e só com letras e números: `kayo.webp`. Um agente novo aparece como
+silhueta com as duas primeiras letras até o retrato dele entrar na pasta.
+
+O site funciona sem ela: apagar `src/arte` tira todas as imagens e o crédito delas, sem mudar código. Não entram logo, fonte,
+foto de mapa nem ícone de habilidade.
 
 ---
 

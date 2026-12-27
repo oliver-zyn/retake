@@ -31,7 +31,7 @@ export function Regua({ diferenca, margem, sinal, maiorEMelhor = true, alcance =
         style={{ left: `${inicio}%`, width: `${Math.max(a, b) - inicio}%` }}
       />
       <i className={estilo.meio} />
-      <Marca sinal={sinal} decorativa className={estilo.voce} style={{ left: `${posicao(diferenca)}%` }} />
+      <Marca sinal={sinal} className={estilo.voce} style={{ left: `${posicao(diferenca)}%` }} />
     </span>
   );
 }

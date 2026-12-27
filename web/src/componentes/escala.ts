@@ -6,16 +6,14 @@ export interface PropsDaForma {
   barras: Grafico['barras'];
   textos: TextoDaDica[];
   unidade: Grafico['unidade'];
-  /** Mostra a haste da margem e as partidas de cada barra. */
-  prova: boolean;
 }
 
 /** Altura mínima, em %, para um valor perto de zero ainda aparecer. */
 const MENOR_BARRA = 0.8;
 
 /** Leva valores para 0 a 100%, sempre com o zero dentro. A folga, em fração do total, abre espaço na ponta maior. */
-export function escala({ barras, prova }: Pick<PropsDaForma, 'barras' | 'prova'>, folga: number) {
-  const pontos = [0, ...barras.flatMap(b => (prova ? [b.valor, ...b.margem] : [b.valor]))];
+export function escala(barras: PropsDaForma['barras'], folga: number) {
+  const pontos = [0, ...barras.flatMap(b => [b.valor, ...b.margem])];
   const [menor, maior] = [Math.min(...pontos), Math.max(...pontos)];
   const total = maior - menor || 1;
   const min = menor < 0 ? menor - total * 0.04 : 0;

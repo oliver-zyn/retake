@@ -1,0 +1,29 @@
+.rosto {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  background: var(--cor-retrato);
+  object-fit: cover;
+  clip-path: polygon(0 0, 100% 0, 100% 76%, 76% 100%, 0 100%);
+}
+
+.ombro {
+  fill: var(--cor-ombro);
+}
+
+.luz {
+  fill: var(--cor-luz);
+}
+
+.rosto text {
+  fill: var(--cor-texto);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .rosto {
+    width: 46px;
+    height: 46px;
+  }
+}

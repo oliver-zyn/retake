@@ -15,7 +15,7 @@ internal static class Cortes
     /// <param name="mira">A de todas.</param>
     /// <param name="mapas">Os de todas.</param>
     public static Filtro Montar(Banca banca, Fase fase, IReadOnlyList<Numero> numeros, Mira mira, Mapas mapas) => new(
-        "Vale daqui para baixo: números, armas e mapas. "
+        "O filtro de partidas vale para os números, as armas e os mapas. "
         + $"{(fase == Fase.Completo ? "Os conselhos" : "Os pontos fortes")} usam sempre todas as suas partidas.",
         [
             .. Tamanhos

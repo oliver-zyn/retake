@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Botao, LinkBotao } from './componentes/Botao';
-import { BuscarNovas } from './componentes/BuscarNovas';
 import { Explicacoes } from './componentes/Explica';
 import { Rodape } from './componentes/Rodape';
 import { Topo } from './componentes/Topo';
 import type { Fonte } from './dados';
-import { deQuando, elos, partidas } from './formato';
-import { caminhoDoPonto, lerRota, navegar, useCaminho } from './rota';
+import { deQuando, partidas } from './formato';
+import { lerRota, navegar, useCaminho } from './rota';
 import { Carregando } from './telas/Carregando';
 import { Entrada } from './telas/Entrada';
 import { ForaDoAr } from './telas/ForaDoAr';
-import { Nada } from './telas/Nada';
 import { Ponto, PontoSumiu } from './telas/Ponto';
 import { Poucas } from './telas/Poucas';
 import { Relatorio } from './telas/Relatorio';
@@ -65,28 +63,39 @@ export function App({ fonte }: { fonte: Fonte }) {
     document.title = `${tela.titulo} | Retake`;
   }, [tela.titulo]);
 
-  const detalhe =
-    situacao === 'buscando'
-      ? 'buscando partidas'
-      : situacao === 'foraDoAr' || (retake.falhou && !painel)
-        ? 'sem conexão com a API'
-        : relatorio && elos(relatorio.amostra);
-
+  const atualizacao = painel && 'atualizacao' in painel.consulta ? painel.consulta.atualizacao : null;
   const parcial = painel?.consulta.situacao === 'buscando' ? painel.consulta.progresso.parcial : null;
   const explicacoes = (relatorio ?? parcial)?.explicacoes;
 
   return (
-    <>
+    <Explicacoes value={explicacoes ?? []}>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
-      {!naEntrada && conta && <Topo conta={conta} detalhe={detalhe} />}
+      {!naEntrada && conta && (
+        <Topo {...{ conta, relatorio, atualizacao }} aviso={avisoDoTopo(retake)} aoBuscar={retake.atualizar} />
+      )}
       <main id="conteudo" ref={principal} tabIndex={-1}>
-        <Explicacoes value={explicacoes ?? []}>{tela.conteudo}</Explicacoes>
+        {tela.conteudo}
       </main>
-      <Rodape conta={conta} ocupado={retake.ocupado !== null} aoApagar={apagarTudo} />
-    </>
+      <Rodape
+        conta={conta}
+        relatorio={naEntrada ? null : relatorio}
+        ocupado={retake.ocupado !== null}
+        aoApagar={apagarTudo}
+      />
+    </Explicacoes>
   );
+}
+
+function avisoDoTopo({ painel, falhou }: Retake): string | null {
+  if (!painel) return falhou ? 'sem conexão com a API' : null;
+  const { consulta } = painel;
+  if (consulta.situacao === 'buscando') return 'buscando partidas';
+  if (consulta.situacao === 'foraDoAr') return 'fonte das partidas fora do ar';
+  if (!('atualizacao' in consulta)) return null;
+  if (consulta.atualizacao.foraDesde) return 'fonte das partidas fora do ar';
+  return consulta.atualizacao.emAndamento ? 'buscando partidas novas' : null;
 }
 
 const ABRINDO = 'Abrindo';
@@ -130,16 +139,6 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
 
   const { consulta } = painel;
   const atualizacao = 'atualizacao' in consulta ? consulta.atualizacao : null;
-  const buscarNovas = atualizacao && relatorio && (
-    <div className="dentro">
-      <BuscarNovas
-        discreto
-        jogadas={relatorio.amostra.partidas}
-        atualizacao={atualizacao}
-        aoBuscar={retake.atualizar}
-      />
-    </div>
-  );
 
   if (relatorio) {
     if (rota.tela === 'ponto') {
@@ -159,14 +158,12 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
         ),
       };
     }
-    const semDefeito = relatorio.consertar.length === 0;
     return {
-      titulo: semDefeito ? 'Nada a consertar' : 'Relatório',
+      titulo: relatorio.consertar.length === 0 ? 'Nada a consertar' : 'Relatório',
       conteudo: (
         <>
           {aviso}
-          {buscarNovas}
-          {semDefeito ? <Nada relatorio={relatorio} /> : <Relatorio relatorio={relatorio} />}
+          <Relatorio relatorio={relatorio} />
         </>
       ),
     };
@@ -223,7 +220,7 @@ function AvisoDeProvisorio({ retake: { painel, relatorio, abrirRelatorio } }: { 
   );
 }
 
-/** Trocar de tela sem recarregar não move o foco sozinho: leva para o conteúdo ou, ao voltar, para o link que abriu. */
+/** Trocar de tela sem recarregar não move o foco sozinho: leva para o conteúdo ou, ao voltar, para o que abriu. */
 function useFocoDaTela(caminho: string, titulo: string) {
   const principal = useRef<HTMLElement>(null);
   const anterior = useRef({ caminho, titulo });
@@ -239,11 +236,11 @@ function useFocoDaTela(caminho: string, titulo: string) {
     if (antes.caminho === caminho && ativo !== document.body) return;
     if (principal.current?.contains(ativo)) return;
     const veioDoPonto = lerRota(antes.caminho);
-    const link =
+    const quemAbriu =
       caminho === '/relatorio' && veioDoPonto.tela === 'ponto'
-        ? principal.current?.querySelector<HTMLElement>(`a[href="${CSS.escape(caminhoDoPonto(veioDoPonto.id))}"]`)
+        ? principal.current?.querySelector<HTMLElement>(`[data-ponto="${CSS.escape(veioDoPonto.id)}"]`)
         : null;
-    (link ?? principal.current)?.focus({ preventScroll: true });
+    (quemAbriu ?? principal.current)?.focus({ preventScroll: true });
   }, [caminho, titulo]);
 
   return principal;

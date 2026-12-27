@@ -1,15 +1,14 @@
 import type { Mapas as Dados } from '../dados';
 import { contagem } from '../formato';
-import { Secao } from './Secao';
+import { Abre } from './Detalhe';
 import estilo from './Mapas.module.css';
 
 type Mapa = Dados['lista'][number];
 
-/** Com menos que isto, a análise não chama nenhum mapa de melhor nem de pior: é o MinimoNoMapa dela. */
-const PARA_COMPARAR = 10;
-
 const jogadas = ({ vitorias, derrotas, empates }: Mapa) => vitorias + derrotas + empates;
-const temPoucas = (mapa: Mapa) => jogadas(mapa) < PARA_COMPARAR;
+
+/** Cada ponto ocupa 10. Até tantas partidas os pontos ficam do mesmo tamanho; acima disso, todos os mapas encolhem juntos. */
+const CABEM = 27;
 
 function placar({ vitorias, derrotas, empates }: Mapa): string {
   const partes = [contagem(vitorias, 'vitória', 'vitórias'), contagem(derrotas, 'derrota', 'derrotas')];
@@ -17,45 +16,66 @@ function placar({ vitorias, derrotas, empates }: Mapa): string {
   return partes.join(', ');
 }
 
-/** Só para ler: sem cor de forte ou fraco, porque melhor e pior mapa aqui são dado, não julgamento. */
-export function Mapas({ mapas, nota = '' }: { mapas: Dados; nota?: string }) {
+/** Um ponto por partida. Só para ler: melhor e pior mapa aqui são dado, não julgamento. */
+export function Mapas({ mapas }: { mapas: Dados }) {
   const lista = mapas.lista.filter(m => jogadas(m) > 0);
   if (lista.length === 0) return null;
-
-  const semDestaque = !mapas.melhor && !mapas.pior;
-  const porque = mapas.faltam ?? 'Ainda não dá para dizer qual é o melhor e qual é o pior.';
+  const cabem = Math.max(CABEM, ...lista.map(jogadas));
 
   return (
-    <Secao titulo="Mapas" nota={semDestaque ? `${nota} ${porque}`.trim() : nota}>
-      <p className={estilo.legenda} aria-hidden="true">
-        <span className={estilo.vitorias}>vitórias</span>
-        <span className={estilo.derrotas}>derrotas</span>
-        {lista.some(m => m.empates > 0) && <span className={estilo.empates}>empates</span>}
-        <span className={estilo.metade}>metade das partidas</span>
-        {lista.some(temPoucas) && <span className={estilo.fina}>menos de {PARA_COMPARAR} partidas</span>}
-      </p>
-      <ul className={estilo.lista} style={{ '--linhas': Math.ceil(lista.length / 2) } as React.CSSProperties}>
+    <section aria-label="Mapas">
+      <h2>
+        <Abre titulo="Mapas" detalhe={<DetalheDosMapas mapas={mapas} />}>
+          Mapas
+        </Abre>
+      </h2>
+      <ul className={estilo.mapas}>
         {lista.map(mapa => (
-          <li key={mapa.mapa} className={temPoucas(mapa) ? estilo.poucas : ''}>
-            <span className={estilo.nome}>
-              <b>{mapa.mapa}</b>
-              {mapa.mapa === mapas.melhor && <small>melhor</small>}
-              {mapa.mapa === mapas.pior && <small>pior</small>}
-            </span>
-            <span className={estilo.trilho} aria-hidden="true">
-              <span className={estilo.barra}>
-                {(['vitorias', 'empates', 'derrotas'] as const).map(
-                  tipo => mapa[tipo] > 0 && <i key={tipo} className={estilo[tipo]} style={{ flexGrow: mapa[tipo] }} />,
-                )}
-              </span>
-            </span>
+          <li key={mapa.mapa}>
+            <b>{mapa.mapa}</b>
             <span className="so-leitor">{placar(mapa)}</span>
+            <Partidas mapa={mapa} cabem={cabem} />
             <span className={estilo.placar} aria-hidden="true">
-              <b>{mapa.vitorias}V</b> {mapa.derrotas}D{mapa.empates > 0 && ` ${mapa.empates}E`}
+              {mapa.vitorias}V {mapa.derrotas}D{mapa.empates > 0 && ` ${mapa.empates}E`}
             </span>
           </li>
         ))}
       </ul>
-    </Secao>
+    </section>
+  );
+}
+
+const pontos = (tipo: string | undefined, r: number, quantos: number, antes: number) =>
+  Array.from({ length: quantos }, (_, i) => (
+    <circle key={`${tipo} ${i}`} className={tipo} cx={5 + (antes + i) * 10} cy="5" r={r} />
+  ));
+
+function Partidas({ mapa, cabem }: { mapa: Mapa; cabem: number }) {
+  return (
+    <svg className={estilo.partidas} viewBox={`0 0 ${cabem * 10} 10`} preserveAspectRatio="xMinYMid" aria-hidden="true">
+      {pontos(estilo.vitoria, 3.6, mapa.vitorias, 0)}
+      {pontos(estilo.empate, 3, mapa.empates, mapa.vitorias)}
+      {pontos(estilo.derrota, 1.7, mapa.derrotas, mapa.vitorias + mapa.empates)}
+    </svg>
+  );
+}
+
+function DetalheDosMapas({ mapas: { lista, melhor, pior, faltam } }: { mapas: Dados }) {
+  const semDestaque = faltam ?? 'Ainda não dá para dizer qual é o melhor e qual é o pior.';
+  return (
+    <>
+      <p className="lead">{melhor && pior ? `O melhor é ${melhor}. O pior é ${pior}.` : semDestaque}</p>
+      <p>
+        Cada ponto é uma partida: cheio é vitória, vazado é empate e pequeno é derrota. Os mapas vão do melhor para o
+        pior.
+      </p>
+      <ul>
+        {lista.map(mapa => (
+          <li key={mapa.mapa}>
+            <b>{mapa.mapa}</b>: {placar(mapa)}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

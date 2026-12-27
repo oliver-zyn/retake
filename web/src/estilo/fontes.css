@@ -1,28 +1,14 @@
-/* Big Shoulders e Barlow, SIL Open Font License 1.1 (textos em public/licencas). Só os caracteres do português. */
+/* Barlow Semi Condensed, SIL Open Font License 1.1 (texto em public/licencas). Só os caracteres latinos. */
 @font-face {
-  font-family: 'Big Shoulders';
-  font-weight: 800 900;
-  font-display: swap;
-  src: url('../fontes/big-shoulders-800-900.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow';
+  font-family: 'Barlow Semi Condensed';
   font-weight: 400;
   font-display: swap;
-  src: url('../fontes/barlow-400.woff2') format('woff2');
+  src: url('../fontes/barlow-semi-condensed-400.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Barlow';
-  font-weight: 500;
-  font-display: swap;
-  src: url('../fontes/barlow-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow';
+  font-family: 'Barlow Semi Condensed';
   font-weight: 600;
   font-display: swap;
-  src: url('../fontes/barlow-600.woff2') format('woff2');
+  src: url('../fontes/barlow-semi-condensed-600.woff2') format('woff2');
 }

@@ -13,11 +13,12 @@ html {
 
 body {
   margin: 0;
-  font-family: var(--fonte-texto);
+  font-family: var(--fonte);
   font-size: var(--t-texto);
-  line-height: 1.5;
+  line-height: 1.42;
   /* Os textos da análise têm tamanho livre: palavra comprida quebra em vez de vazar. */
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -25,23 +26,87 @@ h2,
 h3,
 p,
 ul,
-figure {
+ol,
+figure,
+fieldset {
+  min-width: 0;
   margin: 0;
   padding: 0;
+  border: 0;
 }
 
-ul {
+ul,
+ol {
   list-style: none;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+b,
+strong,
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.008em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--t-gigante);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  font-size: var(--t-1);
+  line-height: 1.1;
+}
+
+/* A área de toque passa da linha sem afastar o que vem em volta. */
+h2 > button {
+  min-height: 44px;
+  margin-block: -7px;
+}
+
+h3 {
+  font-size: var(--t-item);
+  line-height: 1.25;
 }
 
 a {
   color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 
 button,
 input {
   font: inherit;
   color: inherit;
+}
+
+button {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
 }
 
 main:focus {
@@ -57,78 +122,23 @@ main:focus {
   display: none !important;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--fonte-titulo);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
-h1 {
-  font-size: var(--t-gigante);
-}
-
-h2 {
-  font-size: var(--t-1);
-}
-
-h3 {
-  font-size: var(--t-2);
-  font-weight: 800;
-}
-
-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  list-style: none;
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
-summary::after {
-  content: '+';
-  display: inline-block;
-  width: 1ch;
-  font-weight: 600;
-}
-
-details[open] > summary::after {
-  content: '–';
-}
-
 .dentro {
-  width: 100%;
-  max-width: calc(var(--largura) + 2 * var(--margem));
-  margin: 0 auto;
-  padding-left: var(--margem);
   padding-right: var(--margem);
+  padding-left: var(--margem);
 }
 
 .abertura {
-  padding-top: var(--e-7);
+  padding-top: var(--e-topo);
 }
 
-.respiro {
-  margin-top: var(--e-4);
+.secao {
+  padding: var(--e-secao) var(--margem) 0;
 }
 
 .lead {
   max-width: 44em;
   font-size: var(--t-lead);
-  line-height: 1.35;
-  text-wrap: pretty;
+  line-height: 1.38;
 }
 
 .apoio {
@@ -140,21 +150,34 @@ details[open] > summary::after {
   font-size: var(--t-menor);
 }
 
-.numerao {
-  font-family: var(--fonte-titulo);
-  font-size: var(--t-numero);
-  font-weight: 900;
-  line-height: 0.82;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
+.respiro {
+  margin-top: 16px;
+}
+
+/* A marca vermelha: o que vem embaixo é para consertar. */
+.marcado::before {
+  content: '';
+  display: inline-block;
+  width: 0.24em;
+  height: 0.74em;
+  margin-right: 0.36em;
+  background: var(--cor-acao);
+  transform: skewX(-14deg);
 }
 
 .acoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--e-4) var(--e-6);
-  margin-top: var(--e-6);
+  gap: 12px 24px;
+  margin-top: 28px;
+}
+
+/* O botão está no título, e o toque vale no bloco inteiro em volta, que precisa de position: relative. */
+.esticado::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .so-leitor {
@@ -170,7 +193,7 @@ details[open] > summary::after {
   position: absolute;
   z-index: 9;
   top: -80px;
-  left: 8px;
+  left: 16px;
   padding: 12px 16px;
   background: var(--cor-texto);
   color: var(--cor-fundo);
@@ -183,7 +206,8 @@ details[open] > summary::after {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

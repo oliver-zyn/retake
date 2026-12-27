@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Botao } from '../componentes/Botao';
-import { Titulo } from '../componentes/Titulo';
 import type { Relatorio } from '../dados';
 import { deQuando, desdeQuando } from '../formato';
 import { SEGUNDOS_ATE_TENTAR } from '../useRetake';
@@ -29,9 +28,7 @@ export function ForaDoAr({ desde, recusa = null, salvo, respostas, aoTentar, aoA
 
   return (
     <div className="dentro abertura">
-      <Titulo>
-        {desde ? 'A fonte das partidas caiu' : recusa ? 'Agora não dá para abrir' : 'O Retake não respondeu'}
-      </Titulo>
+      <h1>{desde ? 'A fonte das partidas caiu' : recusa ? 'Agora não dá para abrir' : 'O Retake não respondeu'}</h1>
       <p className="lead respiro">
         O problema não é o seu nick.{' '}
         {desde

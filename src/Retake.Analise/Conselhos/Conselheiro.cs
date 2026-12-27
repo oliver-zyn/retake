@@ -52,6 +52,7 @@ public static class Conselheiro
             Fase = fase,
             FaltamParaConselhos = faltam,
             Resumo = Resumos.EmDuasFrases(consertar, manter, avaliacoes, faltam, testados),
+            UltimaSessao = Resumos.DaUltimaSessao(historico, fuso),
             Consertar = aConsertar,
             Manter = aManter,
             Lugares = fase == Fase.Completo ? LugaresDoMapa.Montar(historico) : [],
@@ -170,7 +171,7 @@ public static class Conselheiro
     private static Ponto MontarConserto(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca)
     {
         var texto = a.Candidato.Fraco!(a.Fatos);
-        return Montar(a, foraDosPontos, banca, texto.Titulo, texto.Frase) with
+        return Montar(a, foraDosPontos, banca, texto.Titulo, texto.Frase, texto.Curta) with
         {
             Causa = new Causa(texto.Palpite, texto.Ressalva),
             Treino = texto.Treino,
@@ -180,10 +181,10 @@ public static class Conselheiro
     private static Ponto MontarElogio(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca)
     {
         var texto = a.Candidato.Forte!(a.Fatos);
-        return Montar(a, foraDosPontos, banca, texto.Titulo, texto.Frase);
+        return Montar(a, foraDosPontos, banca, texto.Titulo, texto.Frase, texto.Curta);
     }
 
-    private static Ponto Montar(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca, string titulo, string frase)
+    private static Ponto Montar(Avaliacao a, Avaliacao[] foraDosPontos, Banca banca, string titulo, string frase, string curta)
     {
         var daMesmaHistoria = foraDosPontos.Where(outro =>
             outro.Certeza is Certeza.Alta or Certeza.Media
@@ -195,6 +196,8 @@ public static class Conselheiro
             Id = a.Candidato.Id,
             Titulo = titulo,
             Frase = frase,
+            Curta = curta,
+            Agente = a.Candidato.Agente,
             Sinal = a.Sinal,
             Certeza = a.Certeza!.Value,
             PorQueNaoMais = PorQueNaoMais(a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta)),

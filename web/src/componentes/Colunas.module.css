@@ -1,15 +1,7 @@
-.quadro {
-  --altura: 230px;
-}
-
-.prova {
-  --altura: 380px;
-}
-
 .colunas {
   position: relative;
   display: flex;
-  height: var(--altura);
+  height: 380px;
 }
 
 .coluna {
@@ -22,9 +14,8 @@
   position: absolute;
   left: 50%;
   width: min(56px, 46%);
-  border: var(--borda-da-barra, 0);
-  background: var(--cor-outros);
-  transform: translateX(-50%);
+  background: var(--cor-apagado);
+  transform: translateX(-50%) skewX(-8deg);
 }
 
 .destaque {
@@ -67,11 +58,10 @@
   z-index: 1;
   left: 50%;
   padding: 0 6px;
-  background: var(--fundo-do-valor, var(--cor-fundo));
-  font-family: var(--fonte-titulo);
+  background: var(--cor-fundo);
   /* Com a letra do aparelho aumentada, dois números vizinhos se cruzariam. */
   font-size: min(1.75rem, 7.2vw);
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -82,7 +72,7 @@
   right: 0;
   left: 0;
   height: 1px;
-  background: var(--cor-contorno);
+  background: var(--cor-apagado);
 }
 
 .eixo {

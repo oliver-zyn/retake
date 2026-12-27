@@ -1,0 +1,45 @@
+.abertura {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 5vw;
+  align-items: end;
+}
+
+/* Numa sessão longa, o conselho não desce com ela. */
+.abertura:has(li:nth-child(5)) {
+  align-items: start;
+}
+
+.chamada h1 {
+  margin-bottom: 0.3em;
+}
+
+.chamada > p {
+  font-size: var(--t-lead);
+  line-height: 1.38;
+}
+
+.chamada > p + p {
+  margin-top: 0.7em;
+}
+
+.pontos {
+  display: grid;
+  grid-template-columns: 5fr 9fr;
+  gap: 32px 4vw;
+}
+
+@media (max-width: 1000px) {
+  .abertura,
+  .pontos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .abertura {
+    gap: 34px;
+  }
+
+  .pontos {
+    gap: 26px;
+  }
+}

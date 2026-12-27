@@ -1,43 +1,62 @@
-.opcoes {
-  display: grid;
-  /* Em letras, e não em px: com o texto aumentado, as opções descem em vez de vazar. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
-  gap: var(--e-2);
-  max-width: 46em;
-  margin: 0;
-  padding: 0;
-  border: 0;
+.filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+  color: var(--cor-texto-2);
 }
 
-.opcoes label {
-  display: flex;
-  gap: var(--e-2);
-  align-items: center;
-  min-height: 48px;
-  padding: var(--e-2) var(--e-3);
-  border: 1px solid var(--cor-contorno);
+.filtro legend {
+  float: left;
+  padding: 0 14px 0 0;
+  line-height: 44px;
+}
+
+.filtro label {
+  position: relative;
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  place-items: center;
+}
+
+.filtro input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
-.opcoes label:hover {
-  background: var(--cor-plano-alto);
+.filtro label > span {
+  padding: 3px 12px;
 }
 
-.opcoes label:has(:checked) {
-  border-color: var(--cor-texto);
-  background: var(--cor-plano-alto);
-  box-shadow: inset 0 0 0 1px var(--cor-texto);
+.filtro label:hover > span {
+  color: var(--cor-texto);
+}
+
+.filtro input:checked + span {
+  background: var(--cor-acao);
+  color: var(--cor-sobre-acao);
   font-weight: 600;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
 }
 
-.opcoes input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--cor-texto);
+/* O recorte da opção cortaria o contorno: quem o mostra é a caixa em volta. */
+.filtro label:has(:focus-visible) {
+  outline: var(--foco);
+  outline-offset: -2px;
 }
 
-.resumo {
-  margin: var(--e-5) 0 var(--e-2);
+@media (forced-colors: active) {
+  .filtro input {
+    position: static;
+    width: auto;
+    height: auto;
+    opacity: 1;
+  }
 }

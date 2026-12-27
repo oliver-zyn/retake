@@ -1,5 +1,15 @@
 .detalhe {
-  margin-top: var(--e-3);
+  margin-top: 12px;
+}
+
+.detalhe summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .rola {

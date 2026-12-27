@@ -1,8 +1,6 @@
-import { Termos } from '../componentes/Explica';
+import { DizerCerteza, Termos } from '../componentes/Explica';
 import { Grafico } from '../componentes/Grafico';
-import { Marca, Selo, Visto } from '../componentes/Icones';
-import { Titulo } from '../componentes/Titulo';
-import { Treino } from '../componentes/Treino';
+import { Marca, Visto } from '../componentes/Icones';
 import type { Ponto as Dados, Unidade } from '../dados';
 import { margemDaDiferenca, valor } from '../formato';
 import { Link } from '../rota';
@@ -18,22 +16,17 @@ export function Ponto({ ponto }: { ponto: Dados }) {
   const { grafico, apoio, tentativas, causa, treino } = ponto;
   return (
     <>
-      <div className={`dentro ${estilo.abertura}`}>
+      <div className={`dentro abertura ${estilo.abertura}`}>
         <VoltarAoRelatorio />
-        <Titulo>{ponto.titulo}</Titulo>
-        <div className={estilo.frase}>
-          <p className="lead">
-            {ponto.frase} {ponto.efeito}
-          </p>
-          <Selo certeza={ponto.certeza} />
-        </div>
-        {ponto.porQueNaoMais && <p className="apoio respiro">{ponto.porQueNaoMais}</p>}
-        <Termos ids={ponto.termos} />
+        <h1>{ponto.titulo}</h1>
+        <p className="lead">
+          {ponto.frase} {ponto.efeito}
+        </p>
       </div>
 
-      <section className={`dentro ${estilo.bloco}`} aria-label="A prova">
-        <div className={grafico ? estilo.provas : ''}>
-          {grafico && <Grafico grafico={grafico} modo="prova" sinal={ponto.sinal} />}
+      <section className={`secao ${grafico ? estilo.provas : ''}`} aria-label="A prova">
+        {grafico && <Grafico grafico={grafico} sinal={ponto.sinal} />}
+        {(!grafico || apoio.length > 0) && (
           <ul className={estilo.fatos}>
             {!grafico && (
               <Fato
@@ -45,42 +38,48 @@ export function Ponto({ ponto }: { ponto: Dados }) {
               <Fato key={fato.frase} {...fato} />
             ))}
           </ul>
-        </div>
+        )}
       </section>
 
-      {(tentativas.length > 0 || causa) && (
-        <div className={`dentro ${estilo.bloco} ${estilo.duplo}`}>
-          {tentativas.length > 0 && (
-            <section aria-labelledby="tentativas">
-              <h2 id="tentativas">Testamos se é verdade</h2>
-              <ul className={estilo.tentativas}>
-                {tentativas.map(({ teste, resultado, resistiu }) => (
-                  <li key={teste}>
-                    {resistiu ? <Visto /> : <Marca sinal="incerto" decorativa />}
-                    <span>
-                      <span className="so-leitor">{resistiu ? 'Passou. ' : 'Não passou. '}</span>
-                      <b>{teste}</b> {resultado}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {causa && (
-            <section aria-labelledby="causa">
-              <h2 id="causa">Causa provável</h2>
-              <div className={estilo.palpite}>
-                <p className="lead">
-                  <b>É um palpite:</b> {causa.palpite}
-                </p>
-                <p className="apoio respiro">{causa.ressalva}</p>
-              </div>
-            </section>
-          )}
-        </div>
-      )}
-
-      {treino && <Treino treino={treino} />}
+      <div className={`secao ${estilo.duplo}`}>
+        {treino && (
+          <section aria-labelledby="treino">
+            <h2 id="treino" className="marcado">
+              Treino: {treino.titulo}
+            </h2>
+            <p className="lead">{treino.frase}</p>
+          </section>
+        )}
+        {causa && (
+          <section aria-labelledby="causa">
+            <h2 id="causa">Causa provável</h2>
+            <p className="lead">
+              <b>É um palpite:</b> {causa.palpite}
+            </p>
+            <p className="apoio">{causa.ressalva}</p>
+          </section>
+        )}
+        {tentativas.length > 0 && (
+          <section aria-labelledby="tentativas">
+            <h2 id="tentativas">Testamos se é verdade</h2>
+            <ul className={estilo.tentativas}>
+              {tentativas.map(({ teste, resultado, resistiu }) => (
+                <li key={teste}>
+                  {resistiu ? <Visto /> : <Marca sinal="incerto" />}
+                  <span>
+                    <span className="so-leitor">{resistiu ? 'Passou. ' : 'Não passou. '}</span>
+                    <b>{teste}</b> {resultado}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section aria-label="Certeza">
+          <DizerCerteza certeza={ponto.certeza} porque={ponto.porQueNaoMais} nivel="h2" />
+          <Termos ids={ponto.termos} />
+        </section>
+      </div>
     </>
   );
 }
@@ -109,7 +108,7 @@ function Fato({ frase, valor: v, referencia, rotuloValor, rotuloReferencia, unid
 export function PontoSumiu() {
   return (
     <div className="dentro abertura">
-      <Titulo>Esse ponto saiu do relatório</Titulo>
+      <h1>Esse ponto saiu do relatório</h1>
       <p className="lead respiro">Com as partidas novas ele deixou de se sustentar, ou o endereço está errado.</p>
       <div className="acoes">
         <VoltarAoRelatorio />

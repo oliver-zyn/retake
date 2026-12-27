@@ -1,10 +1,10 @@
 .pares {
   display: grid;
-  gap: var(--e-4);
+  gap: 20px;
 }
 
 .par {
-  padding-left: var(--e-3);
+  padding-left: 12px;
   border-left: 4px solid transparent;
 }
 
@@ -30,16 +30,15 @@
 .linha {
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr) 4rem;
-  gap: var(--e-2);
+  gap: 8px;
   align-items: center;
   min-height: 1.75rem;
 }
 
 .linha b {
   color: var(--cor-texto);
-  font-family: var(--fonte-titulo);
   font-size: 1.5rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   text-align: right;
   white-space: nowrap;
@@ -51,12 +50,11 @@
 }
 
 .voce {
-  background: var(--cor-barra-voce, var(--cor-voce));
+  background: var(--cor-texto);
 }
 
 .outros {
-  border: var(--borda-da-barra, 0);
-  background: var(--cor-outros);
+  background: var(--cor-apagado);
 }
 
 .voce.destaque {

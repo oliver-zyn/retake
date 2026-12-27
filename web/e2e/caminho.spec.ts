@@ -33,6 +33,10 @@ async function naHenrik(page: Page, acao: string) {
   expect(resposta.ok()).toBe(true);
 }
 
+/** Com o relatório inteiro, a data e o botão ficam no nick. */
+const abrirNick = (page: Page, nick: string) => page.getByRole('banner').getByRole('button', { name: nick }).click();
+const fechar = (page: Page) => page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click();
+
 async function buscarNovas(page: Page) {
   const botao = page.getByRole('button', { name: 'Buscar partidas novas' });
   // Abrir a página também busca, se a última já faz tempo. O prazo conta de quando essa termina, na hora do servidor.
@@ -55,51 +59,57 @@ test('do nick novo à prova de um ponto, e apagar tudo', async ({ page, context 
   await page.getByRole('button', { name: /^Abrir com 1\d0 partidas$/ }).click();
   await expect(page.getByText(/A busca continua/)).toBeVisible();
   await naHenrik(page, 'soltar?nick=Exemplo%20Um%230000');
-  await expect(page.getByText(/200 ranked, /).first()).toBeVisible();
   await expect(page.getByText(/A busca continua/)).toBeHidden();
+  await abrirNick(page, 'Exemplo Um#0000');
+  await expect(page.getByText(/^200 ranked, /)).toBeVisible();
   await expect(page.getByText(/^Partidas buscadas hoje/)).toBeVisible();
-  await page.getByText('Como contamos').click();
+  await fechar(page);
+  await page.getByRole('button', { name: 'Como contamos' }).click();
   await expect(
     page.getByText(/dos tiros que acertaram quem você matou com ela, quantos foram na cabeça/),
   ).toBeVisible();
+  await fechar(page);
   await expect(page).toHaveURL('/relatorio');
 
   // Trocar de corte não pede nada ao servidor.
   const pedidos: string[] = [];
   page.on('request', pedido => pedidos.push(pedido.url()));
-  const numeros = page.getByRole('region', { name: 'Números principais' });
+  const doCorte = page.getByRole('region', { name: 'Seus números' }).getByRole('status');
   for (const quantas of [100, 50, 20]) {
     await page.getByRole('radio', { name: `Últimas ${quantas}` }).check();
-    await expect(numeros).toContainText(`Últimas ${quantas} partidas.`);
-    await expect(numeros.getByText(/ em todas$/)).toHaveCount(8);
+    await expect(doCorte).toContainText(`${quantas} partidas, `);
   }
-  await page.getByRole('radio', { name: 'Todas as 200' }).check();
-  await expect(numeros.getByText(/ em todas$/)).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Todas' }).check();
+  await expect(doCorte).toBeEmpty();
   expect(pedidos).toEqual([]);
 
   // Abrir a prova lá embaixo e voltar devolve a mesma altura e o mesmo foco.
-  const prova = page.getByRole('link', { name: /Ver a prova/ }).last();
-  await prova.scrollIntoViewIfNeeded();
+  const ponto = page.locator('main [data-ponto]').last();
+  await ponto.scrollIntoViewIfNeeded();
   const altura = await page.evaluate(() => scrollY);
   expect(altura).toBeGreaterThan(0);
-  await prova.click();
+  await ponto.click();
+  await page.getByRole('link', { name: 'Ver a prova' }).click();
   await expect(page).toHaveURL(/\/ponto\//);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.getByRole('link', { name: 'Voltar ao relatório' }).click();
-  await expect(prova).toBeFocused();
+  await expect(ponto).toBeFocused();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(altura);
 
-  await page.locator('a[href="/ponto/primeira-da-sessao"]').click();
+  await page.locator('[data-ponto="primeira-da-sessao"]').click();
+  await page.getByRole('link', { name: 'Ver a prova' }).click();
   await expect(page.getByRole('heading', { name: 'Testamos se é verdade' })).toBeVisible();
 
   // Quem guardou o endereço da evolução, que não existe mais, cai no relatório, já com a partida nova.
   await naHenrik(page, 'jogar?nick=Exemplo%20Um%230000');
   await page.goto('/evolucao');
   await expect(page).toHaveURL('/relatorio');
+  await abrirNick(page, 'Exemplo Um#0000');
   await buscarNovas(page);
   await expect(page.getByText(/^Busca feita/)).toBeVisible();
+  await fechar(page);
 
-  await page.getByText('Apagar meus dados').click();
+  await page.getByRole('button', { name: 'Apagar meus dados' }).click();
   await page.getByRole('button', { name: /Apagar tudo/ }).click();
   await expect(page.getByText(/Dados apagados/)).toBeVisible();
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);

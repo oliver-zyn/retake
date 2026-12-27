@@ -11,9 +11,14 @@ public sealed class PartidaDoHistorico
     /// <param name="partida">Os dados dela.</param>
     /// <param name="jogador">O jogador analisado.</param>
     /// <param name="posicoes">A posição na sessão com cada pausa.</param>
+    /// <param name="sessao">O número da sessão no histórico.</param>
     /// <param name="jogamJunto">Quem ele encontra em partidas demais para ser um desconhecido.</param>
     internal PartidaDoHistorico(
-        Partida partida, JogadorId jogador, IReadOnlyDictionary<TimeSpan, int> posicoes, IReadOnlySet<JogadorId> jogamJunto)
+        Partida partida,
+        JogadorId jogador,
+        IReadOnlyDictionary<TimeSpan, int> posicoes,
+        int sessao,
+        IReadOnlySet<JogadorId> jogamJunto)
     {
         _times = partida.Jogadores.ToDictionary(j => j.Id, j => j.Time);
         _roundsJogados = partida.Rounds
@@ -28,6 +33,7 @@ public sealed class PartidaDoHistorico
         Elo = eu.Elo;
         Venceu = partida.Vencedor == _times[jogador];
         Empatou = partida.Vencedor is null;
+        Sessao = sessao;
         _posicoes = posicoes;
         _desconhecidos = [.. partida.Jogadores.Select(j => j.Id != jogador && !jogamJunto.Contains(j.Id))];
     }
@@ -51,6 +57,9 @@ public sealed class PartidaDoHistorico
     /// transforma a terceira partida do dia em primeira.
     /// </summary>
     public int PosicaoNaSessao => PosicaoCom(Historico.PausaEntreSessoes);
+
+    /// <summary>Igual nas partidas da mesma sessão. Cresce com o tempo.</summary>
+    internal int Sessao { get; }
 
     /// <summary>A posição se a sessão só recomeçasse depois de outra pausa, uma das <see cref="Historico.OutrasPausas"/>.</summary>
     internal int PosicaoCom(TimeSpan pausa) => _posicoes[pausa];

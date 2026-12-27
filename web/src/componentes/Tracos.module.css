@@ -1,0 +1,25 @@
+.tracos {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.eixo {
+  fill: none;
+  stroke: var(--cor-apagado);
+  stroke-width: 0.7;
+}
+
+.ganhos {
+  fill: var(--cor-texto);
+}
+
+.perdidos {
+  fill: var(--cor-acao);
+}
+
+@media (forced-colors: active) {
+  .tracos {
+    forced-color-adjust: none;
+  }
+}

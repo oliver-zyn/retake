@@ -1,7 +1,7 @@
 .linha {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) 4.5rem;
-  gap: var(--e-3);
+  gap: 12px;
   align-items: center;
   min-height: 44px;
   padding: 4px 0;
@@ -30,8 +30,7 @@
   top: 50%;
   height: 18px;
   margin-top: -9px;
-  border: var(--borda-da-barra, 0);
-  background: var(--cor-outros);
+  background: var(--cor-apagado);
 }
 
 .destaque {
@@ -75,13 +74,12 @@
   top: -4px;
   bottom: -4px;
   width: 1px;
-  background: var(--cor-contorno);
+  background: var(--cor-apagado);
 }
 
 .valor {
-  font-family: var(--fonte-titulo);
   font-size: 1.5rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   text-align: right;
   white-space: nowrap;

@@ -25,7 +25,7 @@ const PERMITIDOS = [
   /^app\/Retake\.Api(\.(deps|runtimeconfig|staticwebassets\.endpoints)\.json)?$/,
   /^app\/web\.config$/,
   /^app\/wwwroot\/(index\.html|icone\.svg)$/,
-  /^app\/wwwroot\/assets\/[\w-]+\.(js|css|woff2)$/,
+  /^app\/wwwroot\/assets\/[\w-]+\.(js|css|woff2|webp)$/,
   /^app\/wwwroot\/licencas\/OFL-\w+\.txt$/,
 ];
 

@@ -120,13 +120,15 @@ public sealed class Historico
         var jogamJunto = QuemJogaJunto([.. emOrdem.Where(p => p.Ranked)]);
         TimeSpan[] pausas = [PausaEntreSessoes, .. OutrasPausas];
         var posicoes = pausas.ToDictionary(p => p, _ => 0);
+        var sessao = 0;
         DateTimeOffset? fimDaAnterior = null;
         foreach (var partida in emOrdem)
         {
             var parado = partida.Inicio - fimDaAnterior;
             posicoes = posicoes.ToDictionary(p => p.Key, p => parado < p.Key ? p.Value + 1 : 1);
+            sessao += posicoes[PausaEntreSessoes] == 1 ? 1 : 0;
             fimDaAnterior = partida.Inicio + partida.Duracao;
-            yield return new PartidaDoHistorico(partida, jogador, posicoes, jogamJunto);
+            yield return new PartidaDoHistorico(partida, jogador, posicoes, sessao, jogamJunto);
         }
     }
 

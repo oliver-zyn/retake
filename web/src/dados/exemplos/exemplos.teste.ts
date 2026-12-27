@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { alongar, comTextoLongo } from './estados';
+import { alongar, comTextoLongo, oitoPartidas } from './estados';
 import { completo, parcial, poucas } from './relatorio';
 
 it('os mapas somam as partidas e as vitórias da amostra', () => {
@@ -44,4 +44,12 @@ it('o texto longo tem pelo menos 50% a mais e não mexe em id nem número', () =
   expect(longo.consertar[0]?.id).toBe('primeira-da-sessao');
   expect(longo.amostra).toEqual(completo.amostra);
   expect(longo.consertar[0]?.titulo).not.toBe(completo.consertar[0]?.titulo);
+  expect(longo.ultimaSessao).toEqual(completo.ultimaSessao);
+});
+
+it('cada partida da sessão tem um round para cada ponto do placar', () => {
+  for (const { ganhos, perdidos, rounds } of [...completo.ultimaSessao.partidas, ...oitoPartidas]) {
+    expect(rounds.filter(r => r.ganhou)).toHaveLength(ganhos);
+    expect(rounds).toHaveLength(ganhos + perdidos);
+  }
 });

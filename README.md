@@ -18,8 +18,9 @@ Uma régua só engana. Usar menos habilidades que os outros parece defeito até 
 agente.
 
 O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, os números principais,
-os duelos e o HS% de cada arma, se você ganha mais de perto ou de longe e as vitórias por mapa. Cada número se explica ali
-mesmo, com um exemplo feito do seu. Quando há um lugar do mapa em que você morre fora do normal, ele aparece com o
+os duelos e o HS% de cada arma, se você ganha mais de perto ou de longe e as vitórias por mapa. No alto fica a última
+sessão, partida por partida, com quem ganhou cada round. Cada ponto e cada número abre com a frase inteira, o quanto ele é
+certo e um exemplo feito do seu. Quando há um lugar do mapa em que você morre fora do normal, ele aparece com o
 desenho das mortes ali. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e
 diz o que melhorou ou piorou.
 

@@ -3,7 +3,7 @@
   z-index: 20;
   max-width: 250px;
   padding: 8px 12px;
-  background: var(--cor-dica, var(--cor-texto));
+  background: var(--cor-texto);
   color: var(--cor-fundo);
   font-size: 0.875rem;
   line-height: 1.35;

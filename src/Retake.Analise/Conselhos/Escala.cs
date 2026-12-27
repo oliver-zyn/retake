@@ -58,6 +58,16 @@ internal static class Escala
         var inteiros => $"cerca de {Numero(inteiros, 0)} rounds",
     };
 
+    /// <summary>"7 rounds", para a frase curta.</summary>
+    public static string RoundsEmPoucasPalavras(double quantos) => Rounds(quantos).Replace("cerca de ", "", StringComparison.Ordinal);
+
+    /// <summary>Sem a casa decimal do porcento, a não ser que os dois fiquem iguais sem ela.</summary>
+    public static (string Valor, string Referencia) EscreverCurto(this UnidadeNaTela unidade, double valor, double referencia)
+    {
+        var (a, b) = (Numero(valor, 0), Numero(referencia, 0));
+        return unidade == UnidadeNaTela.Porcento && a != b ? (a + "%", b + "%") : (unidade.Escrever(valor), unidade.Escrever(referencia));
+    }
+
     /// <summary>"1,1 kill", "2,0 kills".</summary>
     public static string Contar(double quantos, string singular, string plural) =>
         $"{Numero(quantos, 1)} {(Math.Abs(quantos) < 1.95 ? singular : plural)}";

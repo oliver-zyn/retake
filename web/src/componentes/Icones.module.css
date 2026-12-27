@@ -1,49 +1,18 @@
 .marca {
-  display: inline-block;
   flex: none;
   width: 14px;
   height: 14px;
-  vertical-align: -1px;
 }
 
 .forte {
-  color: var(--cor-forte);
+  color: var(--cor-texto);
 }
 
 .fraco {
-  color: var(--cor-fraco);
+  color: var(--cor-acao);
 }
 
 .incerto,
 .igual {
-  color: var(--cor-incerto);
-}
-
-h3 .marca {
-  width: 18px;
-  height: 18px;
-  margin-right: 4px;
-  vertical-align: 0.06em;
-}
-
-.selo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-}
-
-.selo svg {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-
-.certeza[open] {
-  flex: 1 0 100%;
-}
-
-.certeza p {
-  max-width: 62ch;
-  padding-bottom: var(--e-3);
+  color: var(--cor-texto-2);
 }

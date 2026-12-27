@@ -1,80 +1,84 @@
-import type { Numero } from '../dados';
+import type { Numero, Sinal } from '../dados';
 import { valor } from '../formato';
+import { Abre } from './Detalhe';
 import { useExplicacao } from './Explica';
-import { Marca } from './Icones';
 import { Regua } from './Regua';
-import { Secao } from './Secao';
 import estilo from './Numeros.module.css';
+
+/** O veredito inteiro, que vem da análise, está no detalhe. */
+const PALAVRA: Record<Sinal, string> = {
+  forte: 'acima',
+  fraco: 'abaixo',
+  incerto: 'sem certeza',
+  igual: 'na média',
+};
+
+/** Em FD, "abaixo" soaria como defeito num número que é bom quando é baixo. */
+const AO_CONTRARIO: Partial<Record<Sinal, string>> = { forte: 'melhor', fraco: 'pior' };
+
+export const palavraDo = (sinal: Sinal, maiorEMelhor = true) =>
+  (maiorEMelhor ? undefined : AO_CONTRARIO[sinal]) ?? PALAVRA[sinal];
+
+const nomeCurto = ({ id, nome }: Numero) => (id === 'trades' ? 'Trades' : nome);
 
 interface Props {
   titulo: string;
-  nota?: string;
   numeros: Numero[];
   /** Quais ficaram sem amostra, em uma frase. */
   faltam?: string | null;
+  /** Ao lado do título. */
+  filtro?: React.ReactNode;
+  /** De que partidas são, e o que mudou nelas. */
+  nota?: React.ReactNode;
 }
 
-/** Você contra os outros nove: em cada linha, o veredito em palavras. Ela abre com a explicação e a margem de erro. */
-export function Numeros({ titulo, nota = '', numeros, faltam = null }: Props) {
-  if (numeros.length === 0 && !faltam) return null;
+/** Você e os outros nove. Cada número abre com o que ele quer dizer e a margem de erro. */
+export function Numeros({ titulo, numeros, faltam = null, filtro, nota }: Props) {
+  if (numeros.length === 0 && !faltam && !filtro) return null;
   return (
-    <Secao
-      titulo={titulo}
-      nota={`${nota} “Outros” é a média dos outros nove. Abra uma linha para ver o que o número quer dizer.`.trim()}
-    >
+    <section className={`secao ${estilo.numeros}`} aria-label={titulo}>
+      <div className={estilo.cabeca}>
+        <h2>{titulo}</h2>
+        {filtro}
+      </div>
+      {nota}
       {numeros.length > 0 && (
-        <ul className={estilo.lista} style={{ '--linhas': Math.ceil(numeros.length / 2) } as React.CSSProperties}>
+        <ul>
           {numeros.map(numero => (
-            <Linha key={numero.id} numero={numero} />
+            <li key={numero.id}>
+              <Abre
+                titulo={`${numero.nome}: ${valor(numero.valor, numero.unidade)}`}
+                detalhe={<DetalheDoNumero numero={numero} />}
+              >
+                <strong>{valor(numero.valor, numero.unidade)}</strong> <span>{nomeCurto(numero)}</span>{' '}
+                <small>outros {valor(numero.outros, numero.unidade)}</small>{' '}
+                <small>{palavraDo(numero.sinal, numero.maiorEMelhor)}</small>
+              </Abre>
+            </li>
           ))}
         </ul>
       )}
-      {faltam && <p className="apoio">{faltam}</p>}
-    </Secao>
+      {faltam && <p className="apoio respiro">{faltam}</p>}
+    </section>
   );
 }
 
-function Linha({ numero }: { numero: Numero }) {
-  const { id, nome, significado, outros, unidade, maiorEMelhor, sinal, veredito, detalhe, sempre } = numero;
+function DetalheDoNumero({ numero }: { numero: Numero }) {
+  const { id, significado, outros, unidade, maiorEMelhor, sinal, veredito, detalhe, sempre } = numero;
   const explicacao = useExplicacao(id);
   return (
-    <li>
-      <details>
-        <summary className={estilo.linha}>
-          {/* O nome vem antes para quem ouve; na tela, o número fica à esquerda. */}
-          <span className={estilo.nome}>
-            <b>{nome}</b>
-            <span>
-              <Marca sinal={sinal} decorativa /> {veredito}
-            </span>
-            <small>{significado}</small>
-          </span>
-          <span className={estilo.numero}>
-            <b>{valor(numero.valor, unidade)}</b>
-            <small>outros {valor(outros, unidade)}</small>
-          </span>
-          {sempre && (
-            <span className={estilo.sempre}>
-              <span>{valor(sempre.valor, unidade)} em todas</span>
-              <span>
-                <Marca sinal={sempre.sinal} decorativa /> {sempre.veredito}
-              </span>
-            </span>
-          )}
-        </summary>
-        <div className={estilo.aberta}>
-          {explicacao && (
-            <p>
-              {explicacao.oQueE} {explicacao.exemplo}
-            </p>
-          )}
-          <Regua diferenca={numero.valor - outros} margem={numero.margemDaDiferenca} {...{ sinal, maiorEMelhor }} />
-          <p className="apoio menor">
-            {sempre && `${sempre.detalhe} `}
-            {detalhe} No desenho, o traço do meio é a média, e à direita dele é melhor.
-          </p>
-        </div>
-      </details>
-    </li>
+    <>
+      <p className="lead">
+        {veredito}. A média dos outros nove da partida é {valor(outros, unidade)}.
+      </p>
+      <p>{explicacao ? `${explicacao.oQueE} ${explicacao.exemplo}` : significado}</p>
+      {sempre && (
+        <p>
+          Em todas as partidas: {valor(sempre.valor, unidade)}. {sempre.veredito}. {sempre.detalhe}
+        </p>
+      )}
+      <Regua diferenca={numero.valor - outros} margem={numero.margemDaDiferenca} {...{ sinal, maiorEMelhor }} />
+      <p>{detalhe} No desenho, o traço do meio é a média, e à direita dele é melhor.</p>
+    </>
   );
 }

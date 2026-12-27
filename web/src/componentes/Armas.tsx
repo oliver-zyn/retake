@@ -1,110 +1,125 @@
+import { useState } from 'react';
 import type { MelhorArma, Mira } from '../dados';
 import { contagem, valor, valorCurto } from '../formato';
-import { Marca } from './Icones';
+import { imagemDaArma } from './arte';
+import { Abre } from './Detalhe';
+import { palavraDo } from './Numeros';
 import { alcanceDe, Regua } from './Regua';
-import { Secao } from './Secao';
 import estilo from './Armas.module.css';
 
 type Duelos = MelhorArma['armas'][number];
 type Hs = Mira['armas'][number];
 
-interface Props {
-  escolha: MelhorArma;
-  mira: Mira;
-  nota?: string;
-}
-
-interface PropsDaArma {
-  duelos: Duelos;
-  hs?: Hs | undefined;
-  recomendada: boolean;
-}
-
-/**
- * Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Embaixo, se ele ganha mais de perto ou de longe.
- * Não entra na ordem do que consertar.
- */
-export function Armas({ escolha, mira, nota = '' }: Props) {
+/** Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Não entra na ordem do que consertar. */
+export function Armas({ escolha, mira }: { escolha: MelhorArma; mira: Mira }) {
+  const { titulo, recomendada, armas, distancia } = escolha;
   const alcance = alcanceDe(mira.armas.map(a => a.margemDaDiferenca));
   return (
-    <Secao titulo="Armas" nota={nota}>
-      <h3>Vandal ou Phantom? {escolha.titulo}</h3>
-      <p className={`lead ${estilo.frase}`}>{escolha.frase}</p>
-      <ul className={estilo.armas}>
-        {escolha.armas.map(duelos => {
-          const hs = mira.armas.find(a => a.arma === duelos.arma);
-          const recomendada = duelos.arma === escolha.recomendada;
-          return (
-            <li key={duelos.arma}>
-              {hs ? (
-                <details>
-                  <summary className={estilo.linha}>
-                    <Arma {...{ duelos, hs, recomendada }} />
-                  </summary>
-                  <div className={estilo.aberta}>
-                    <Regua
-                      diferenca={hs.valor - hs.media}
-                      margem={hs.margemDaDiferenca}
-                      sinal={hs.sinal}
-                      alcance={alcance}
-                    />
-                    <p className="apoio menor">
-                      HS% em {contagem(hs.kills, 'kill', 'kills')}. {hs.detalhe} No desenho, o traço do meio é a média,
-                      e à direita dele é melhor.
-                    </p>
-                  </div>
-                </details>
-              ) : (
-                <div className={estilo.linha}>
-                  <Arma {...{ duelos, recomendada }} />
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {escolha.distancia && <p className="respiro">{escolha.distancia.frase}</p>}
-      {mira.faltam && <p className="apoio respiro">{mira.faltam}</p>}
-      <details className={estilo.como}>
-        <summary>Como contamos</summary>
-        <p>{escolha.comoContamos}</p>
-        {escolha.conta && <p>{escolha.conta}</p>}
-        {escolha.distancia && <p>{escolha.distancia.conta}</p>}
-        {mira.armas.length > 0 && <p>{mira.comoContamos}</p>}
-      </details>
-    </Secao>
+    <section className={estilo.bloco} aria-label="Armas">
+      <h2>
+        <Abre titulo={`Vandal ou Phantom? ${titulo}`} detalhe={<ComoContamosAsArmas {...{ escolha, mira }} />}>
+          {recomendada ? titulo : 'Armas'}
+        </Abre>
+      </h2>
+      {!recomendada && <p className={estilo.semEscolha}>Vandal ou Phantom? {titulo}.</p>}
+      <table className={estilo.armas}>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="so-leitor">Arma</span>
+            </th>
+            <th scope="col">duelos</th>
+            <th scope="col">HS%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {armas.map(duelos => {
+            const hs = mira.armas.find(a => a.arma === duelos.arma);
+            return (
+              <tr key={duelos.arma}>
+                <th scope="row">
+                  <Abre
+                    titulo={duelos.arma}
+                    className={estilo.arma}
+                    detalhe={<DetalheDaArma {...{ duelos, hs, alcance }} />}
+                  >
+                    <Imagem arma={duelos.arma} />
+                    {duelos.arma}
+                  </Abre>
+                </th>
+                <td>{duelos.taxa === null ? <small>poucos</small> : valorCurto(duelos.taxa, 'porcento')}</td>
+                <td>
+                  {hs && (
+                    <>
+                      {valorCurto(hs.valor, 'porcento')} <small>{palavraDo(hs.sinal)}</small>
+                    </>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {distancia && (
+        <p className={estilo.distancia}>
+          <Abre
+            titulo="De perto ou de longe"
+            detalhe={
+              <>
+                <p className="lead">{distancia.frase}</p>
+                <p>{distancia.conta}</p>
+              </>
+            }
+          >
+            {distancia.curta}
+          </Abre>
+        </p>
+      )}
+      {mira.faltam && <p className="apoio">{mira.faltam}</p>}
+    </section>
   );
 }
 
-function Arma({ duelos: { arma, duelos, taxa, outros }, hs, recomendada }: PropsDaArma) {
+function Imagem({ arma }: { arma: string }) {
+  const [falhou, setFalhou] = useState(false);
+  const imagem = imagemDaArma(arma);
+  if (!imagem || falhou) return null;
+  return <img src={imagem} alt="" width="200" height="52" loading="lazy" onError={() => setFalhou(true)} />;
+}
+
+/** Como as duas contas são feitas e por que há, ou não há, uma arma recomendada. */
+export function ComoContamosAsArmas({ escolha, mira }: { escolha: MelhorArma; mira: Mira }) {
   return (
     <>
-      <span className={estilo.nome}>
-        <b>{arma}</b>
-        {recomendada && <small>recomendada</small>}
-        <small>{contagem(duelos, 'duelo', 'duelos')}</small>
-      </span>
-      <span className={estilo.medida}>
-        {taxa === null ? (
-          <small>poucos duelos ainda</small>
-        ) : (
-          <>
-            <b>{valorCurto(taxa, 'porcento')}</b>
-            <small>dos duelos</small>
-            {outros !== null && <small>outros {valorCurto(outros, 'porcento')}</small>}
-          </>
-        )}
-      </span>
+      <p className="lead">{escolha.frase}</p>
+      {escolha.conta && <p>{escolha.conta}</p>}
+      <p>{escolha.comoContamos}</p>
+      {mira.armas.length > 0 && <p>{mira.comoContamos}</p>}
+    </>
+  );
+}
+
+function DetalheDaArma({ duelos, hs, alcance }: { duelos: Duelos; hs: Hs | undefined; alcance: number }) {
+  const { taxa, outros } = duelos;
+  return (
+    <>
+      <p className="lead">
+        {taxa === null
+          ? `Só ${contagem(duelos.duelos, 'duelo', 'duelos')} contra arma forte: ainda é pouco para dizer.`
+          : `Você ganha ${valor(taxa, 'porcento')} dos duelos.${outros === null ? '' : ` Os outros com ela, ${valor(outros, 'porcento')}.`}`}
+      </p>
+      {taxa !== null && <p>São {contagem(duelos.duelos, 'duelo', 'duelos')} contra arma forte.</p>}
       {hs && (
         <>
-          <span className={estilo.medida}>
-            <b>{valor(hs.valor, 'porcento')}</b>
-            <small>de HS%</small>
-            <small>média {valor(hs.media, 'porcento')}</small>
-          </span>
-          <span className={estilo.veredito}>
-            <Marca sinal={hs.sinal} decorativa /> <small>HS%</small> {hs.veredito}
-          </span>
+          <h3>HS%: {valor(hs.valor, 'porcento')}</h3>
+          <p>
+            {hs.veredito}. A média é {valor(hs.media, 'porcento')}.
+          </p>
+          <Regua diferenca={hs.valor - hs.media} margem={hs.margemDaDiferenca} sinal={hs.sinal} alcance={alcance} />
+          <p>
+            Em {contagem(hs.kills, 'kill', 'kills')}. {hs.detalhe} No desenho, o traço do meio é a média, e à direita
+            dele é melhor.
+          </p>
         </>
       )}
     </>

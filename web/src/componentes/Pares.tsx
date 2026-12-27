@@ -4,7 +4,7 @@ import { useMarcas } from './useMarcas';
 import estilo from './Pares.module.css';
 
 /** Duas barras por linha, a do jogador e a dos outros, a partir do zero: o nome e o número ficam ao lado de cada uma. */
-export function Pares({ rotulo, barras, textos, unidade, prova }: PropsDaForma) {
+export function Pares({ rotulo, barras, textos, unidade }: PropsDaForma) {
   const { ativa, props, dica } = useMarcas(textos, 'y');
   const maior = Math.max(...barras.flatMap(({ taxas }) => (taxas ? [taxas.voce, taxas.outros] : []))) || 1;
 
@@ -18,7 +18,7 @@ export function Pares({ rotulo, barras, textos, unidade, prova }: PropsDaForma) 
             className={`${estilo.par} ${destaque ? estilo.doPonto : ''} ${ativa === i ? estilo.ativa : ''}`}
           >
             <p className={estilo.nome}>
-              <b>{nome}</b> {prova && partidas(b.partidas)}
+              <b>{nome}</b> {partidas(b.partidas)}
               {destaque && <span className="so-leitor"> É o deste ponto.</span>}
             </p>
             {taxas &&
@@ -34,11 +34,9 @@ export function Pares({ rotulo, barras, textos, unidade, prova }: PropsDaForma) 
                   <b>{valor(taxas[quem], unidade)}</b>
                 </p>
               ))}
-            {prova && (
-              <p className={estilo.conta}>
-                Diferença de {diferenca(b.valor, unidade)}, com margem {margemDaDiferenca(b.margem, unidade)}.
-              </p>
-            )}
+            <p className={estilo.conta}>
+              Diferença de {diferenca(b.valor, unidade)}, com margem {margemDaDiferenca(b.margem, unidade)}.
+            </p>
           </div>
         ))}
       </div>

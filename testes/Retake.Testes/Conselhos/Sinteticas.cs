@@ -20,8 +20,8 @@ internal static class Sinteticas
         Metrica = Metricas.Adr,
         Regua = Regua.Partida,
         Peso = _ => 0.01,
-        Fraco = _ => new Conserto("Cause mais dano", "", "o dano", "", new Treino("", "", "")),
-        Forte = _ => new Elogio("Continue causando dano", "", "o dano"),
+        Fraco = _ => new Conserto("Cause mais dano", "", "", "o dano", "", new Treino("", "", "")),
+        Forte = _ => new Elogio("Continue causando dano", "", "", "o dano"),
     };
 
     public static readonly Candidato NaPrimeira = Adr with

@@ -312,6 +312,8 @@ public class DistanciaDoRifleTestes
             "Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: 400 de perto e 400 de longe. "
             + "De perto menos de longe fica entre -20,0 e -20,0 pontos.",
             LinhaDe(PiorDePerto)!.Conta);
+        Assert.Equal("De rifle, você ganha mais de longe: 60%, contra 40% de perto.", LinhaDe(PiorDePerto)!.Curta);
+        Assert.Equal("De rifle, você ganha mais de perto: 60%, contra 40% de longe.", LinhaDe(PiorDeLonge)!.Curta);
     }
 
     [Fact]
@@ -323,6 +325,7 @@ public class DistanciaDoRifleTestes
         Assert.Equal(
             "Você ganha 51% dos duelos de perto, até 10 m, e 60% de longe, a mais de 25 m. A diferença pode ser acaso.",
             LinhaDe(historico)!.Frase);
+        Assert.Equal("De rifle, 51% de perto e 60% de longe: pode ser acaso.", LinhaDe(historico)!.Curta);
     }
 
     [Theory]
