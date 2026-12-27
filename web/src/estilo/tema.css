@@ -116,6 +116,7 @@
   .branca {
     color-scheme: light dark;
 
+    --cor-branca: Canvas;
     --cor-fundo: Canvas;
     --cor-painel: Canvas;
     --cor-retrato: Canvas;
