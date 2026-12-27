@@ -36,7 +36,7 @@ function Nada({ relatorio: { resumo, lugares } }: { relatorio: Dados }) {
       <p>{resumo}</p>
       <p className="apoio">
         {lugares.length > 0
-          ? 'Não é elogio: nenhum conselho se separou do acaso. O que vale rever é só o lugar do mapa, mais abaixo.'
+          ? `Não é elogio: nenhum conselho se separou do acaso. O que vale rever ${lugares.length > 1 ? 'são só os lugares' : 'é só o lugar'} do mapa, mais abaixo.`
           : 'Não é elogio: nada se separou do acaso o bastante para virar conselho. Jogue mais umas 20 e a gente olha de novo.'}
       </p>
     </>

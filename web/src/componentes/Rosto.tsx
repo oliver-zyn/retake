@@ -4,9 +4,9 @@ import estilo from './Rosto.module.css';
 
 /** Só ilustra: o nome do agente está sempre escrito ao lado. */
 export function Rosto({ agente, className = '' }: { agente: string | null; className?: string | undefined }) {
-  const [falhou, setFalhou] = useState(false);
+  const [falhou, setFalhou] = useState<string>();
   const retrato = agente ? retratoDe(agente) : undefined;
-  if (retrato && !falhou) {
+  if (retrato && retrato !== falhou) {
     return (
       <img
         className={`${estilo.rosto} ${className}`}
@@ -15,7 +15,7 @@ export function Rosto({ agente, className = '' }: { agente: string | null; class
         width="168"
         height="168"
         loading="lazy"
-        onError={() => setFalhou(true)}
+        onError={() => setFalhou(retrato)}
       />
     );
   }

@@ -39,6 +39,13 @@ it('retrato que não carrega também vira silhueta', () => {
   expect(container.querySelector('svg text')?.textContent).toBe('Yo');
 });
 
+it('o retrato que falhou não esconde o do agente seguinte no mesmo lugar', () => {
+  const { container, rerender } = render(<Rosto agente="Yoru" />);
+  fireEvent.error(container.querySelector('img') as HTMLImageElement);
+  rerender(<Rosto agente="Jett" />);
+  expect(container.querySelector('img')).toHaveAttribute('src', '/Jett.webp');
+});
+
 it('as imagens só ilustram, reservam o lugar e só baixam perto da tela', () => {
   const { container } = render(<Corpo relatorio={completo}>.</Corpo>);
   const imagens = [...container.querySelectorAll('img')];
