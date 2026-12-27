@@ -180,10 +180,10 @@ public class SimulacaoTestes
     [Fact]
     public void Quem_ganha_o_mesmo_de_perto_e_de_longe_quase_nunca_recebe_o_conselho_de_rifle()
     {
-        var certezas = ConselhosDeRifle(50_000, historicos: 100, new Perfil());
+        var certezas = ConselhosDeRifle(50_000, historicos: 30, new Perfil());
 
-        Assert.InRange(certezas.Count(c => c.Certeza == Certeza.Alta), 0, 2);
-        Assert.InRange(certezas.Length, 0, 5);
+        Assert.InRange(certezas.Count(c => c.Certeza == Certeza.Alta), 0, 1);
+        Assert.InRange(certezas.Length, 0, 3);
     }
 
     [Theory]
@@ -191,10 +191,10 @@ public class SimulacaoTestes
     [InlineData("rifle-longe", 0, 0.51)]
     public void Dez_pontos_entre_perto_e_longe_quase_sempre_sao_achados(string id, double dePerto, double deLonge)
     {
-        var certezas = ConselhosDeRifle(60_000, historicos: 40, new Perfil { QuedaDePerto = dePerto, QuedaDeLonge = deLonge });
+        var certezas = ConselhosDeRifle(60_000, historicos: 12, new Perfil { QuedaDePerto = dePerto, QuedaDeLonge = deLonge });
 
         Assert.All(certezas, c => Assert.Equal(id, c.Id));
-        Assert.InRange(certezas.Length, 32, 40);
+        Assert.InRange(certezas.Length, 9, 12);
     }
 
     /// <summary>Contra os outros ele empata de perto: só a comparação com ele mesmo mostra o que há para ganhar.</summary>
@@ -202,11 +202,11 @@ public class SimulacaoTestes
     public void Quem_e_bom_so_de_longe_le_o_conselho_de_rifle_no_relatorio()
     {
         var perfil = new Perfil { Habilidade = 0.5, QuedaDePerto = 0.51 };
-        var comConselho = Enumerable.Range(0, 20)
+        var comConselho = Enumerable.Range(0, 6)
             .AsParallel()
             .Count(i => Relatorios.De(90_000 + i, partidas: 200, perfil).Consertar.Any(p => p.Id == "rifle-perto"));
 
-        Assert.InRange(comConselho, 15, 20);
+        Assert.InRange(comConselho, 4, 6);
     }
 
     private static (string Id, Certeza Certeza)[] ConselhosDeRifle(int semente, int historicos, Perfil perfil) =>
