@@ -20,7 +20,10 @@ interface PropsDaArma {
   recomendada: boolean;
 }
 
-/** Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Não entra na ordem do que consertar. */
+/**
+ * Uma linha por arma: quantos duelos ele ganha com ela e como está a mira. Embaixo, se ele ganha mais de perto ou de longe.
+ * Não entra na ordem do que consertar.
+ */
 export function Armas({ escolha, mira, nota = '' }: Props) {
   const alcance = alcanceDe(mira.armas.map(a => a.margemDaDiferenca));
   return (
@@ -60,11 +63,13 @@ export function Armas({ escolha, mira, nota = '' }: Props) {
           );
         })}
       </ul>
+      {escolha.distancia && <p className="respiro">{escolha.distancia.frase}</p>}
       {mira.faltam && <p className="apoio respiro">{mira.faltam}</p>}
       <details className={estilo.como}>
         <summary>Como contamos</summary>
         <p>{escolha.comoContamos}</p>
         {escolha.conta && <p>{escolha.conta}</p>}
+        {escolha.distancia && <p>{escolha.distancia.conta}</p>}
         {mira.armas.length > 0 && <p>{mira.comoContamos}</p>}
       </details>
     </Secao>

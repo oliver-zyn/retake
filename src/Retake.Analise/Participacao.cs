@@ -1,5 +1,11 @@
 namespace Retake.Analise;
 
+/// <param name="Venceu">Se quem matou foi ele.</param>
+/// <param name="Distancia">Entre os dois, em metros.</param>
+/// <param name="Arma">A dele.</param>
+/// <param name="DoOutro">A do inimigo.</param>
+internal readonly record struct DueloDeRifle(bool Venceu, double Distancia, string Arma, string DoOutro);
+
 /// <summary>
 /// Um jogador em um round, com o que as métricas precisam saber dele. Quem estava AFK no round não tem participação.
 /// </summary>
@@ -30,6 +36,7 @@ internal sealed class Participacao
         RecebeuTrade = Morte is { } morte && round.TradeDe(morte) is not null;
         DistanciaDoAliadoAoMorrer = MedirDistanciaDoAliado();
         Duelos = [.. ListarDuelos()];
+        DuelosDeRifle = [.. ListarDuelosDeRifle()];
         SaldoDasKills = Kills.Sum(Mudanca);
         Saldo = SaldoDasKills + (Morte is null ? 0 : Mudanca(Morte));
         CompraMediaDosAliados = CompraMedia(a => a.Jogador != Jogador.Id && Partida.TimeDe(a.Jogador) == Jogador.Time);
@@ -59,8 +66,10 @@ internal sealed class Participacao
         k.Autor == Jogador.Id && k.Arma == arma && Partida.TimeDe(k.Vitima) is { } time && time != Jogador.Time);
 
     /// <summary>Verdadeiro também para quem não matou. A kill sem arma conhecida não conta contra.</summary>
-    public bool SoMatouCom(string arma) =>
-        _round.Round.Kills.All(k => k.Autor != Jogador.Id || k.Arma is null || k.Arma == arma);
+    public bool SoMatouCom(string arma) => SoMatouCom(Jogador.Id, arma);
+
+    private bool SoMatouCom(JogadorId jogador, string arma) =>
+        _round.Round.Kills.All(k => k.Autor != jogador || k.Arma is null || k.Arma == arma);
 
     /// <summary>
     /// Os duelos que acabaram em kill com a arma ou em morte com ela na mão, contra arma forte. A API só diz a arma da compra:
@@ -105,6 +114,13 @@ internal sealed class Participacao
     /// <summary>Os duelos que terminaram em kill, dele ou do inimigo, com a distância entre os dois.</summary>
     public IReadOnlyList<(bool Venceu, double Distancia)> Duelos { get; }
 
+    /// <summary>
+    /// Os duelos em que os dois compraram Vandal ou Phantom e a kill foi com uma delas. Quem matou com outra arma no round
+    /// trocou no meio dele, e não dá para saber com qual estava. Como a regra é a mesma para quem ganha e para quem perde, os
+    /// dez juntos ganham sempre metade.
+    /// </summary>
+    public IReadOnlyList<DueloDeRifle> DuelosDeRifle { get; }
+
     private double? MedirDistanciaDoAliado()
     {
         if (Morte is not { PorInimigo: true, Kill: { LocalDaVitima: { } local } kill })
@@ -126,6 +142,30 @@ internal sealed class Participacao
                 yield return (autor == Jogador.Id, posicao.DistanciaAte(local));
             }
         }
+    }
+
+    private IEnumerable<DueloDeRifle> ListarDuelosDeRifle()
+    {
+        if (RifleDe(Jogador.Id) is not { } dele)
+            yield break;
+
+        var baixas = Morte is { PorInimigo: true } morte ? Kills.Append(morte) : Kills;
+        foreach (var baixa in baixas)
+        {
+            if (baixa.Kill is { Arma: Armas.Vandal or Armas.Phantom, LocalDaVitima: { } local, Autor: { } autor } kill
+                && kill.Posicoes.TryGetValue(autor, out var posicao)
+                && RifleDe(autor == Jogador.Id ? kill.Vitima : autor) is { } doOutro)
+            {
+                yield return new DueloDeRifle(autor == Jogador.Id, posicao.DistanciaAte(local), dele, doOutro);
+            }
+        }
+    }
+
+    /// <returns>Nulo para quem não comprou um rifle ou matou com outra arma no round.</returns>
+    private string? RifleDe(JogadorId jogador)
+    {
+        var arma = _round.Round.Atuacoes.FirstOrDefault(a => a.Jogador == jogador)?.Arma;
+        return arma is not null && Armas.Rifles.Contains(arma) && SoMatouCom(jogador, arma) ? arma : null;
     }
 
     /// <summary>Quanto as kills e a morte dele mudaram a chance de o time vencer o round.</summary>

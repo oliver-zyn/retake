@@ -508,6 +508,18 @@ describe('armas', () => {
     expect(como).toHaveTextContent(completo.mira.comoContamos);
   });
 
+  it('diz em uma linha se ele ganha mais de perto ou de longe, e some quando não há duelos bastantes', async () => {
+    const distancia = completo.melhorArma.distancia;
+    await abrirEm('/relatorio', fonteCom(pronta(completo)));
+    expect(secao().getByText(distancia?.frase ?? '?')).toBeVisible();
+    expect(secao().getByText('Como contamos').parentElement).toHaveTextContent(distancia?.conta ?? '?');
+
+    // Nas últimas 20 faltam duelos
+    await userEvent.click(screen.getByRole('radio', { name: 'Últimas 20' }));
+    expect(secao().queryByText(/até 10 m/)).not.toBeInTheDocument();
+    expect(secao().queryByText(/Na distância/)).not.toBeInTheDocument();
+  });
+
   it('cada arma tem uma linha só, e o HS% vem com o veredito e abre a margem', async () => {
     await abrirEm('/relatorio', fonteCom(pronta(completo)));
     const nomes = secao()
@@ -681,6 +693,26 @@ describe('prova de um ponto', () => {
     const relatorio = { ...completo, consertar: [{ ...primeiraDaSessao, grafico: null }] };
     await abrirEm('/ponto/primeira-da-sessao', fonteCom(pronta(relatorio)));
     expect(screen.getByText(/^Em rounds a cada 10 partidas\. Com a margem de erro/)).toBeVisible();
+  });
+
+  it('de perto contra de longe, a prova traz as duas taxas dele e a margem entre elas', async () => {
+    const rifle = {
+      ...primeiraDaSessao,
+      id: 'rifle-perto',
+      unidade: 'porcento' as const,
+      valor: 50.1,
+      referencia: 60,
+      rotuloValor: 'de perto',
+      rotuloReferencia: 'de longe',
+      margemDaDiferenca: [-15.2, -4.3] as [number, number],
+      grafico: null,
+      apoio: [],
+    };
+    await abrirEm('/ponto/rifle-perto', fonteCom(pronta({ ...completo, consertar: [rifle] })));
+    const prova = within(screen.getByRole('region', { name: 'A prova' }));
+    expect(prova.getByText('50,1%').parentElement).toHaveTextContent('50,1% de perto');
+    expect(prova.getByText('60,0%').parentElement).toHaveTextContent('60,0% de longe');
+    expect(prova.getByText(/a diferença vai de −15,2 a −4,3/)).toBeVisible();
   });
 
   it('número por partida sem gráfico diz que é por partida', async () => {

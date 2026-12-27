@@ -49,8 +49,8 @@ internal static class Tentativas
         var c = avaliacao.Candidato;
         var partidas = banca.PartidasCom(c.Metrica, c.Recorte);
         var corte = partidas[partidas.Length / 2];
-        var antiga = banca.CompararSo(i => i < corte, c.Metrica, c.Recorte, avaliacao.Regua)?.Diferenca;
-        var nova = banca.CompararSo(i => i >= corte, c.Metrica, c.Recorte, avaliacao.Regua)?.Diferenca;
+        var antiga = banca.CompararSo(i => i < corte, c.Metrica, c.Recorte, avaliacao.Regua, c.Contra)?.Diferenca;
+        var nova = banca.CompararSo(i => i >= corte, c.Metrica, c.Recorte, avaliacao.Regua, c.Contra)?.Diferenca;
         if (antiga is not { } a || nova is not { } n)
         {
             return new ResultadoDaTentativa(
@@ -81,7 +81,7 @@ internal static class Tentativas
         if (avaliacao.Regua == Regua.SiMesmo && c.Recorte.Dimensao != Dimensao.Agente)
             return EntreIguais(banca, avaliacao, teste, "com o mesmo agente", "parte da diferença pode ser do agente", p => p.Agente);
 
-        if (banca.Comparar(c.Metrica, c.Recorte, Regua.Agente) is not { Margem: { } margem } contraOAgente)
+        if (banca.Comparar(c.Metrica, c.Recorte, Regua.Agente, c.Contra) is not { Margem: { } margem } contraOAgente)
         {
             return new ResultadoDaTentativa(
                 teste, "Não há gente bastante com os mesmos agentes para comparar.", Desfecho.NaoFechou, "falta gente com os mesmos agentes para comparar");
@@ -92,6 +92,15 @@ internal static class Tentativas
         // Ir melhor que os outros com o agente não muda que ele rende menos que os seus: só tira a certeza
         if (desfecho == Desfecho.Derrubou && c.Recorte.Dimensao == Dimensao.Agente)
             desfecho = Desfecho.NaoFechou;
+
+        if (c.Contra is not null)
+        {
+            return new ResultadoDaTentativa(
+                teste,
+                $"Comparando só duelos com o mesmo agente, e tirando o que também muda para quem joga com ele, {Sobra(avaliacao, contraOAgente)}",
+                desfecho,
+                "parte da diferença pode ser do agente");
+        }
 
         return new ResultadoDaTentativa(
             teste,
@@ -106,11 +115,15 @@ internal static class Tentativas
     public static ResultadoDaTentativa Sorte(Banca banca, Avaliacao avaliacao)
     {
         var c = avaliacao.Candidato;
-        var chance = avaliacao.Regua == Regua.SiMesmo
-            ? Embaralhamento.ChanceTrocandoAsPartidas(
-                Vantagens(banca, avaliacao), DoRecorte(banca, avaliacao), _ => null, VezesContraASorte).Chance
-            : banca.Embaralhamento.ChanceTrocandoOJogador(
-                banca.Serie(c.Metrica, c.Recorte)!, avaliacao.Regua, VezesContraASorte);
+        var chance = avaliacao.Regua switch
+        {
+            Regua.SiMesmo => Embaralhamento.ChanceTrocandoAsPartidas(
+                Vantagens(banca, avaliacao), DoRecorte(banca, avaliacao), _ => null, VezesContraASorte).Chance,
+            Regua.OutraSituacao => Embaralhamento.ChanceTrocandoAsSituacoes(
+                banca.Serie(c.Metrica, c.Recorte)!.Jogador, banca.Serie(c.Contra!, c.Recorte)!.Jogador, VezesContraASorte),
+            _ => banca.Embaralhamento.ChanceTrocandoOJogador(
+                banca.Serie(c.Metrica, c.Recorte)!, avaliacao.Regua, VezesContraASorte),
+        };
 
         var descontada = Math.Min(1, chance * avaliacao.Testados);
         var desfecho = descontada <= ChanceAceita ? Desfecho.Resistiu
@@ -123,6 +136,32 @@ internal static class Tentativas
             desfecho,
             $"testamos {avaliacao.Testados} pontos, e uma diferença assim ainda {(desfecho == Desfecho.QuaseCaiu ? "sai fácil" : "pode sair")} por sorte");
     }
+
+    /// <summary>Quem defende mais, ou segura ângulo longo em um mapa só, pode ganhar mais de longe sem ter nada de errado de perto.</summary>
+    public static ResultadoDaTentativa MesmoLadoDoMapa(Banca banca, Avaliacao avaliacao)
+    {
+        var c = avaliacao.Candidato;
+        return EntreCasosIguais(
+            avaliacao,
+            banca.CompararDentro(
+                from mapa in banca.Historico.Partidas.Select(p => p.Mapa).Distinct()
+                from lado in Enum.GetValues<Lado>()
+                let recorte = Recorte.NoMapa(mapa, lado)
+                select (banca.Serie(c.Metrica, recorte), banca.Serie(c.Contra!, recorte))),
+            "É o lado ou o mapa?",
+            "do mesmo lado do mesmo mapa",
+            "parte da diferença pode ser do lado ou do mapa");
+    }
+
+    /// <summary>A Vandal mata com menos tiros de longe, e a Phantom atira mais rápido de perto.</summary>
+    /// <param name="porArmas">As duas situações em cada par de armas, a dele e a do inimigo.</param>
+    public static Tentativa MesmasArmas(IEnumerable<(Metrica Uma, Metrica Contra)> porArmas) => (banca, avaliacao) =>
+        EntreCasosIguais(
+            avaliacao,
+            banca.CompararDentro(porArmas.Select(m => (banca.Serie(m.Uma, Recorte.Geral), banca.Serie(m.Contra, Recorte.Geral)))),
+            "É a arma?",
+            "com as mesmas duas armas, a sua e a do inimigo",
+            "parte da diferença pode ser da arma");
 
     public static ResultadoDaTentativa OutrasPausas(Banca banca, Avaliacao avaliacao)
     {
@@ -221,6 +260,21 @@ internal static class Tentativas
             Pesar(avaliacao, resta, chance < ChanceAceita),
             falta);
     }
+
+    /// <summary>O mesmo, para o que muda dentro da partida: em vez de partidas parecidas, duelos parecidos.</summary>
+    private static ResultadoDaTentativa EntreCasosIguais(
+        Avaliacao avaliacao, Comparacao? dentro, string teste, string quais, string falta) =>
+        dentro is not { Margem: { } margem }
+            ? new ResultadoDaTentativa(teste, $"Não há duelos bastantes {quais} para comparar.", Desfecho.NaoFechou, falta)
+            : new ResultadoDaTentativa(
+                teste,
+                $"Comparando só duelos {quais}, {Sobra(avaliacao, dentro)}",
+                Pesar(avaliacao, dentro.Diferenca, margem.SeparaDoAcaso),
+                falta);
+
+    private static string Sobra(Avaliacao avaliacao, Comparacao comparacao) =>
+        $"sobra uma diferença de {Escrever(avaliacao, comparacao.Diferenca)}, com margem de "
+        + $"{Escrever(avaliacao, comparacao.Margem!.Value.De)} a {Escrever(avaliacao, comparacao.Margem.Value.Ate)}.";
 
     private static Desfecho Pesar(Avaliacao avaliacao, double sobrou, bool separaDoAcaso)
     {

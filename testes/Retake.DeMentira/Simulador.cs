@@ -30,6 +30,9 @@ public sealed record Perfil
 
     public double QuedaDeLonge { get; init; }
 
+    /// <summary>Em duelo até 10 m. 0,51 leva um duelo igual para 40%.</summary>
+    public double QuedaDePerto { get; init; }
+
     /// <summary>Soma-se à chance de comprar mal com o time em full buy.</summary>
     public double CompraFracaAMais { get; init; }
 
@@ -303,6 +306,7 @@ public sealed class Simulador
         {
             forca -= plantado && b.Time != ataque ? _perfil.QuedaNoRetake : 0;
             forca -= distancia >= 25 ? _perfil.QuedaDeLonge : 0;
+            forca -= distancia < 10 ? _perfil.QuedaDePerto : 0;
             forca -= b.NoLugarRuim ? QuedaNoLugarRuim : 0;
         }
 

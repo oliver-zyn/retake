@@ -22,7 +22,7 @@ internal sealed class Avaliador(Banca banca)
     private Avaliacao? Medir(Candidato candidato)
     {
         var regua = banca.ReguaPara(candidato);
-        if (banca.Comparar(candidato.Metrica, candidato.Recorte, regua) is not { Margem: { } margem } comparacao)
+        if (banca.Comparar(candidato.Metrica, candidato.Recorte, regua, candidato.Contra) is not { Margem: { } margem } comparacao)
             return null;
 
         return new Avaliacao

@@ -153,6 +153,21 @@ public static class Metricas
         arma => arma,
         arma => SoNoGeral($"Duelos ganhos com {arma} contra arma forte", p => p.DuelosContraArmaForte(arma)));
 
+    internal static readonly Metrica RiflePerto = RifleEntre("Duelo de rifle ganho perto (até 10 m)", 0, MetrosDeDueloMedio);
+
+    internal static readonly Metrica RifleLonge =
+        RifleEntre("Duelo de rifle ganho longe (25 m ou mais)", MetrosDeDueloLongo, double.PositiveInfinity);
+
+    /// <summary>Os duelos de perto e de longe em cada par de armas: a dele e a do inimigo.</summary>
+    internal static readonly IReadOnlyList<(Metrica Perto, Metrica Longe)> RiflesPorArmas =
+    [
+        .. from arma in Armas.Rifles
+           from doOutro in Armas.Rifles
+           select (
+               RifleEntre($"{arma} contra {doOutro}, perto", 0, MetrosDeDueloMedio, soNoGeral: true, (arma, doOutro)),
+               RifleEntre($"{arma} contra {doOutro}, longe", MetrosDeDueloLongo, double.PositiveInfinity, soNoGeral: true, (arma, doOutro))),
+    ];
+
     internal static IReadOnlyList<Metrica> Auxiliares { get; } =
     [
         ValorDaKill,
@@ -166,6 +181,9 @@ public static class Metricas
         .. RoundsComArma.Values,
         .. KillsComArma.Values,
         .. DuelosPorArma.Values,
+        RiflePerto,
+        RifleLonge,
+        .. RiflesPorArmas.SelectMany(m => new[] { m.Perto, m.Longe }),
     ];
 
     public static IReadOnlyList<Metrica> Todas { get; } =
@@ -211,4 +229,19 @@ public static class Metricas
 
     private static Metrica DueloEntre(string nome, double de, double ate) => new(nome, Unidade.Fracao, p =>
         Razao.De(p.Duelos.Where(d => d.Distancia >= de && d.Distancia < ate), d => d.Venceu));
+
+    /// <param name="nome">O da métrica.</param>
+    /// <param name="de">Em metros, contando este.</param>
+    /// <param name="ate">Em metros, sem contar este.</param>
+    /// <param name="soNoGeral">Falso para poder comparar dentro do mesmo lado do mesmo mapa.</param>
+    /// <param name="armas">A dele e a do inimigo. Nulas para todas.</param>
+    private static Metrica RifleEntre(
+        string nome, double de, double ate, bool soNoGeral = false, (string Dele, string DoOutro)? armas = null) =>
+        new(nome, Unidade.Fracao, p => Razao.De(
+            p.DuelosDeRifle.Where(d =>
+                d.Distancia >= de && d.Distancia < ate && (armas is not { } a || a == (d.Arma, d.DoOutro))),
+            d => d.Venceu))
+        {
+            SoNoGeral = soNoGeral,
+        };
 }

@@ -18,10 +18,10 @@ Uma régua só engana. Usar menos habilidades que os outros parece defeito até 
 agente.
 
 O que resiste vira um relatório: até três pontos a consertar, com treino, até quatro a manter, os números principais,
-os duelos e o HS% de cada arma e as vitórias por mapa. Cada número se explica ali mesmo, com um
-exemplo feito do seu. Quando há um lugar do mapa em que você morre fora do normal, ele aparece com o desenho das mortes
-ali. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e diz o
-que melhorou ou piorou.
+os duelos e o HS% de cada arma, se você ganha mais de perto ou de longe e as vitórias por mapa. Cada número se explica ali
+mesmo, com um exemplo feito do seu. Quando há um lugar do mapa em que você morre fora do normal, ele aparece com o
+desenho das mortes ali. Um filtro mostra esses números só nas últimas 100, 50 ou 20 partidas, ao lado dos de sempre, e
+diz o que melhorou ou piorou.
 
 ## Rodar o site
 
@@ -201,6 +201,27 @@ média, a esta distância da taxa do histórico inteiro.
 
 Com 100 o erro médio cai abaixo de dez pontos. Pedir 200 tiraria só mais dois pontos e meio, e esconderia a arma de quem joga
 pouco com ela.
+
+### De perto ou de longe?
+
+Uma frase embaixo das armas diz se o jogador ganha mais duelos de perto, até 10 m, ou de longe, a mais de 25 m. Só entram
+duelos em que os dois compraram Vandal ou Phantom, nenhum matou com outra arma no round e a kill foi com uma delas. Assim
+nem eco nem Operator se passam por distância. São precisos 100 duelos em cada uma; sem isso, a frase não existe.
+
+A distância em que ele vai pior também é candidata a conselho, comparada com a outra distância dele mesmo, e não com os
+outros. Além das metades e da sorte, ela enfrenta três perguntas:
+
+- **o agente:** entre duelos com o mesmo agente, tirando o que também muda com a distância para quem joga com ele, sobra
+  diferença?
+- **o lado e o mapa:** e entre duelos do mesmo lado do mesmo mapa?
+- **a arma:** e entre duelos com as mesmas duas armas, a dele e a do inimigo?
+
+O conselho de duelo contra os outros da partida pode dizer o mesmo, ou o contrário. Só um dos dois aparece, o que mais
+custa. Como o dos outros conta todas as armas, quase sempre é ele: o de rifle sobra para quem está na média em uma distância
+e bem acima dela na outra.
+
+Em cem históricos inventados de 200 partidas sem diferença nenhuma, 1 recebe o conselho com certeza alta e 2 com baixa. Com
+dez pontos de diferença, a conta acha 89 quando ele vai pior de perto e 87 quando vai pior de longe.
 
 ### As últimas 100, 50 ou 20
 

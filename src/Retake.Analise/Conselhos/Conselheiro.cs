@@ -101,7 +101,7 @@ public static class Conselheiro
 
     internal static List<Avaliacao> EscolherOQueConsertar(IReadOnlyList<Avaliacao> avaliacoes)
     {
-        var fracos = UmPorHistoria(avaliacoes.Where(PodeConsertar), aCausaPuxa: true);
+        var fracos = SoOsQueCabemJuntos(UmPorHistoria(avaliacoes.Where(PodeConsertar), aCausaPuxa: true));
 
         // "Fique de olho" vai por último e uma vez só, por mais que custasse se fosse verdade
         var certos = fracos.Where(a => a.Certeza != Certeza.Baixa);
@@ -116,9 +116,23 @@ public static class Conselheiro
         var fortes = avaliacoes.Where(a =>
             PodeManter(a)
             && (a.Certeza == Certeza.Alta || !soCertezaAlta)
-            && (a.Candidato.PodeSeSeparar || !jaContadas.Contains(a.Candidato.Historia)));
+            && (a.Candidato.PodeSeSeparar || !jaContadas.Contains(a.Candidato.Historia))
+            && !consertar.Any(c => c.Candidato.NaoCabeCom(a)));
 
         return [.. UmPorHistoria(fortes, aCausaPuxa: false).Take(MaximoAManter)];
+    }
+
+    /// <summary>Tira o que repete ou desmente outro. Fica o que mais custa, e "fique de olho" perde para qualquer um.</summary>
+    private static List<Avaliacao> SoOsQueCabemJuntos(List<Avaliacao> doMaisCaro)
+    {
+        var ficam = new List<Avaliacao>();
+        foreach (var a in doMaisCaro.OrderBy(a => a.Certeza == Certeza.Baixa))
+        {
+            if (!ficam.Any(outro => outro.Candidato.NaoCabeCom(a) || a.Candidato.NaoCabeCom(outro)))
+                ficam.Add(a);
+        }
+
+        return ficam;
     }
 
     /// <summary>
@@ -186,6 +200,7 @@ public static class Conselheiro
             PorQueNaoMais = PorQueNaoMais(a.Tentativas.Where(t => t.Desfecho != Desfecho.Resistiu).Select(t => t.Falta)),
             Valor = a.Valor,
             Referencia = a.Referencia,
+            RotuloValor = a.RotuloDoValor,
             RotuloReferencia = a.RotuloDaReferencia,
             Unidade = a.Unidade,
             MargemDaDiferenca = a.MargemNaTela,

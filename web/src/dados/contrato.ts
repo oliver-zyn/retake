@@ -8,7 +8,7 @@ export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 6;
+  versao: 7;
   amostra: Amostra;
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
@@ -83,6 +83,7 @@ export interface Ponto {
   porQueNaoMais: string | null;
   valor: number;
   referencia: number;
+  rotuloValor: string; // "você", ou de que parte do jogo dele: "na primeira", "de perto"
   rotuloReferencia: string; // "nas outras", "mesma função"
   unidade: Unidade;
   margemDaDiferenca: Margem;
@@ -185,6 +186,8 @@ export interface MelhorArma {
   armas: { arma: string; duelos: number; taxa: number | null; outros: number | null }[];
   /** A diferença entre as duas e a margem dela. Nula com poucos duelos. */
   conta: string | null;
+  /** Se ele ganha mais de perto ou de longe com a Vandal e a Phantom. Nula com poucos duelos em uma das distâncias. */
+  distancia: { frase: string; conta: string } | null;
   comoContamos: string;
 }
 

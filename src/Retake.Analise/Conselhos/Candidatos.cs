@@ -10,6 +10,39 @@ internal static class Candidatos
     private const string Junto = "junto";
     private const string Duelo = "duelo";
 
+    private static readonly Distancia Perto = new(
+        "perto",
+        "de perto, até 10 m",
+        Metricas.DueloPerto,
+        "De perto, entre com a mira já no canto",
+        "Você entra correndo ou abre dois ângulos de uma vez, e o inimigo atira primeiro.",
+        new Treino(
+            "15 minutos de entrada de canto",
+            "10 minutos numa partida personalizada, entrando em cada site com a mira já no canto, um ângulo por vez. Depois 5 minutos de DM só de perto: pare, spray curto e reposiciona.",
+            "Entre nos sites com a mira já no canto. Depois, DM só de perto."));
+
+    private static readonly Distancia Media = new(
+        "medio",
+        "a média distância, de 10 a 25 m",
+        Metricas.DueloMedio,
+        "A média distância, pare antes de atirar",
+        "Você começa a atirar antes de parar de andar.",
+        new Treino(
+            "15 minutos de parar e atirar",
+            "5 minutos de bots no range andando de lado: pare e só então atire. Depois 10 minutos de DM com rajadas de dois ou três tiros, sempre parado.",
+            "Bots andando de lado: pare e só então atire. Depois, DM."));
+
+    private static readonly Distancia Longe = new(
+        "longe",
+        "de longe, a mais de 25 m",
+        Metricas.DueloLonge,
+        "De longe, atire de um em um e saia",
+        "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro.",
+        new Treino(
+            "15 minutos de duelo de longe",
+            "5 minutos de bots no range, na maior distância, um tiro por vez. Depois 10 minutos de DM só em ângulo longo: um ou dois tiros e volte para trás da parede.",
+            "Bots na maior distância, um tiro por vez. Depois, DM de longe."));
+
     /// <summary>Com tantas partidas com o agente, falta de prática já não explica ir mal com ele.</summary>
     private const int PartidasDeQuemTemPratica = 30;
 
@@ -37,24 +70,10 @@ internal static class Candidatos
         TradeFeito,
         TradeRecebido,
         MorteIsolada,
-        DueloA("perto", "de perto, até 10 m", Metricas.DueloPerto, "De perto, entre com a mira já no canto",
-            "Você entra correndo ou abre dois ângulos de uma vez, e o inimigo atira primeiro.",
-            new Treino(
-                "15 minutos de entrada de canto",
-                "10 minutos numa partida personalizada, entrando em cada site com a mira já no canto, um ângulo por vez. Depois 5 minutos de DM só de perto: pare, spray curto e reposiciona.",
-                "Entre nos sites com a mira já no canto. Depois, DM só de perto.")),
-        DueloA("medio", "a média distância, de 10 a 25 m", Metricas.DueloMedio, "A média distância, pare antes de atirar",
-            "Você começa a atirar antes de parar de andar.",
-            new Treino(
-                "15 minutos de parar e atirar",
-                "5 minutos de bots no range andando de lado: pare e só então atire. Depois 10 minutos de DM com rajadas de dois ou três tiros, sempre parado.",
-                "Bots andando de lado: pare e só então atire. Depois, DM.")),
-        DueloA("longe", "de longe, a mais de 25 m", Metricas.DueloLonge, "De longe, atire de um em um e saia",
-            "Você segura o spray a uma distância em que ele não acerta, ou fica no aberto depois do primeiro tiro.",
-            new Treino(
-                "15 minutos de duelo de longe",
-                "5 minutos de bots no range, na maior distância, um tiro por vez. Depois 10 minutos de DM só em ângulo longo: um ou dois tiros e volte para trás da parede.",
-                "Bots na maior distância, um tiro por vez. Depois, DM de longe.")),
+        DueloA(Perto),
+        DueloA(Media),
+        DueloA(Longe),
+        .. RifleNaPiorDistancia(historico),
         PosPlant,
         Retake,
         Clutch,
@@ -452,30 +471,71 @@ internal static class Candidatos
             $"a FB {No(lado)}"),
     };
 
-    private static Candidato DueloA(string id, string distancia, Metrica metrica, string titulo, string palpite, Treino treino) => new()
+    private static Candidato DueloA(Distancia distancia) => new()
     {
-        Id = "duelo-" + id,
-        Nome = $"Duelos ganhos {distancia}",
+        Id = "duelo-" + distancia.Id,
+        Nome = $"Duelos ganhos {distancia.Onde}",
         Historia = Duelo,
         PodeSeSeparar = true,
-        Metrica = metrica,
+        Metrica = distancia.Duelo,
         Regua = Regua.Partida,
-        Peso = c => c.CasosPorRound(metrica, Recorte.Geral) * c.Duelo,
+        Peso = c => c.CasosPorRound(distancia.Duelo, Recorte.Geral) * c.Duelo,
         Grafico = Graficos.DuasTaxas(
             "Duelos ganhos por distância",
             "De cada 100 duelos, quantos você ganha e quantos os outros nove da partida ganham.",
             [("Perto", Metricas.DueloPerto), ("Médio", Metricas.DueloMedio), ("Longe", Metricas.DueloLonge)]),
         Fraco = f => new Conserto(
-            titulo,
-            $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",
-            $"o duelo {distancia}",
-            palpite,
-            treino),
+            distancia.Titulo,
+            $"Você ganha {f.Valor} dos duelos {distancia.Onde}. Os outros da partida, {f.Referencia}.",
+            $"o duelo {distancia.Onde}",
+            distancia.Palpite,
+            distancia.Treino),
         Forte = f => new Elogio(
-            $"Procure o duelo {distancia}",
-            $"Você ganha {f.Valor} dos duelos {distancia}. Os outros da partida, {f.Referencia}.",
-            $"o duelo {distancia}"),
+            $"Procure o duelo {distancia.Onde}",
+            $"Você ganha {f.Valor} dos duelos {distancia.Onde}. Os outros da partida, {f.Referencia}.",
+            $"o duelo {distancia.Onde}"),
     };
+
+    /// <summary>
+    /// De perto contra de longe é uma pergunta só: entra um candidato, o da distância em que ele vai pior. Os dois lados dela
+    /// contariam em dobro no desconto por ter procurado muito.
+    /// </summary>
+    private static IEnumerable<Candidato> RifleNaPiorDistancia(Historico historico)
+    {
+        if (EscolhaDeArma.DuelosDeRifle(historico) is not { } duelos)
+            return [];
+
+        return duelos.Perto.Valor < duelos.Longe.Valor
+            ? [RifleA(Perto, Metricas.RiflePerto, Longe, Metricas.RifleLonge, Metricas.RiflesPorArmas)]
+            : [RifleA(Longe, Metricas.RifleLonge, Perto, Metricas.RiflePerto, Metricas.RiflesPorArmas.Select(m => (m.Longe, m.Perto)))];
+    }
+
+    private static Candidato RifleA(
+        Distancia pior, Metrica naPior, Distancia melhor, Metrica naMelhor, IEnumerable<(Metrica Pior, Metrica Melhor)> porArmas) => new()
+        {
+            Id = "rifle-" + pior.Id,
+            Nome = $"Duelos de Vandal e Phantom {pior.Onde}",
+            // Fora da história do duelo: mira ruim pesa em toda distância, e não explica ir pior em uma delas
+            Historia = "distancia",
+            NaoCabeCom = a => a.Candidato.Metrica == pior.Duelo || (!a.Forte && a.Candidato.Metrica == melhor.Duelo),
+            Metrica = naPior,
+            Contra = naMelhor,
+            Regua = Regua.OutraSituacao,
+            RotuloDoValor = NoComeco(pior),
+            RotuloDoResto = NoComeco(melhor),
+            Peso = c => c.CasosPorRound(naPior, Recorte.Geral) * c.Duelo,
+            OutrasTentativas = [Tentativas.MesmoLadoDoMapa, Tentativas.MesmasArmas(porArmas)],
+            // Sem gráfico, a prova mostra as duas taxas dele e a margem entre elas. As dos outros responderiam outra pergunta
+            Fraco = f => new Conserto(
+                pior.Titulo,
+                $"Com os dois de Vandal ou Phantom, você ganha {f.Valor} dos duelos {pior.Onde}, e {f.Referencia} {melhor.Onde}.",
+                $"o duelo de Vandal ou Phantom {pior.Onde}",
+                pior.Palpite,
+                pior.Treino),
+        };
+
+    /// <summary>"de perto, até 10 m" vira "de perto".</summary>
+    private static string NoComeco(Distancia distancia) => distancia.Onde.Split(',')[0];
 
     private static Candidato MiraCom(string arma) => new()
     {
@@ -523,4 +583,7 @@ internal static class Candidatos
     private static string NomeDo(Lado lado) => lado == Lado.Ataque ? "ataque" : "defesa";
 
     private static string No(Lado lado) => lado == Lado.Ataque ? "no ataque" : "na defesa";
+
+    /// <summary>Uma faixa de distância entre os dois do duelo, com o que dizer a quem perde nela.</summary>
+    private sealed record Distancia(string Id, string Onde, Metrica Duelo, string Titulo, string Palpite, Treino Treino);
 }

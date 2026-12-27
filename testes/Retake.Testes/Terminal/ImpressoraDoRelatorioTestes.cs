@@ -163,7 +163,7 @@ public class ImpressoraDoRelatorioTestes
         Assert.All(Frio.Mira.Armas, a => Assert.Contains(a.Detalhe, texto));
         Assert.All(Frio.Explicacoes, e => Assert.Contains($"{e.Nome}: {e.OQueE} {e.Exemplo}", texto));
         Assert.All(
-            (string[])[Frio.MelhorArma.Titulo, Frio.MelhorArma.Frase, Frio.MelhorArma.Conta!, Frio.MelhorArma.ComoContamos, Frio.Mira.ComoContamos],
+            (string[])[Frio.MelhorArma.Titulo, Frio.MelhorArma.Frase, Frio.MelhorArma.Conta!, Frio.MelhorArma.Distancia!.Frase, Frio.MelhorArma.Distancia.Conta, Frio.MelhorArma.ComoContamos, Frio.Mira.ComoContamos],
             t => Assert.Contains(t, texto));
     }
 

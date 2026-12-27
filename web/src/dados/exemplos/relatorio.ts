@@ -25,6 +25,7 @@ export const primeiraDaSessao: Ponto = {
   porQueNaoMais: null,
   valor: 0.4,
   referencia: 3.0,
+  rotuloValor: 'na primeira',
   rotuloReferencia: 'nas outras',
   unidade: 'saldo',
   margemDaDiferenca: [-4.4, -0.9],
@@ -91,6 +92,7 @@ export const agenteYoru: Ponto = {
     'São 16 partidas, e o Yoru foi escolhido entre 7 agentes: o pior de 7 sempre parece ruim. Por enquanto, prefira os outros.',
   valor: -3.1,
   referencia: 2.6,
+  rotuloValor: 'com o Yoru',
   rotuloReferencia: 'com os outros agentes',
   unidade: 'saldo',
   margemDaDiferenca: [-9.6, -1.8],
@@ -146,6 +148,7 @@ export const dueloDePerto: Ponto = {
   porQueNaoMais: null,
   valor: 44.6,
   referencia: 50.2,
+  rotuloValor: 'você',
   rotuloReferencia: 'os outros nove',
   unidade: 'porcento',
   margemDaDiferenca: [-9.1, -2.3],
@@ -208,6 +211,7 @@ const posPlant: Ponto = {
   porQueNaoMais: 'A diferença some quando se olha só a metade nova das partidas. Pode ser acaso.',
   valor: 61.5,
   referencia: 64.2,
+  rotuloValor: 'você',
   rotuloReferencia: 'mesma função',
   unidade: 'porcento',
   margemDaDiferenca: [-6.1, 0.8],
@@ -278,6 +282,7 @@ function forte(
     sinal: 'forte',
     porQueNaoMais:
       medida.certeza === 'alta' ? null : 'Foi o melhor entre 7 agentes, e o melhor de 7 sempre parece bom.',
+    rotuloValor: 'você',
     rotuloReferencia: medida.unidade === 'saldo' ? 'com os outros agentes' : 'os outros nove',
     custo: 0.6,
     efeito: 'Rende cerca de 1 round a cada 10 partidas.',
@@ -432,6 +437,11 @@ const melhorArma: MelhorArma = {
     { arma: 'Guardian', duelos: 58, taxa: null, outros: null },
   ],
   conta: 'A Vandal menos a Phantom fica entre +2,4 e +10,9 pontos. O zero fica de fora, e por isso dá para escolher.',
+  distancia: {
+    frase: 'Você ganha 47% dos duelos de perto, até 10 m, e 52% de longe, a mais de 25 m. A diferença pode ser acaso.',
+    conta:
+      'Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: 443 de perto e 630 de longe. De perto menos de longe fica entre -11,2 e +1,4 pontos.',
+  },
   comoContamos:
     'Duelo aqui é kill com a arma ou morte com ela na mão, contra quem estava de arma forte, como Vandal, Phantom ou Operator. A arma na mão é a que você comprou; o round em que você matou com outra não entra.',
 };
@@ -447,6 +457,7 @@ const poucosDuelos: MelhorArma = {
     { arma: 'Phantom', duelos: 64, taxa: null, outros: null },
   ],
   conta: null,
+  distancia: null,
 };
 
 const explicacoes: Explicacao[] = [
@@ -677,7 +688,7 @@ const NOTA_DO_FILTRO =
   'Vale daqui para baixo: números, armas e mapas. Os conselhos usam sempre todas as suas partidas.';
 
 export const completo: Relatorio = {
-  versao: 6,
+  versao: 7,
   amostra: {
     partidas: 180,
     rounds: 3874,
