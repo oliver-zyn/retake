@@ -13,6 +13,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Mais da metade do processador que os testes gastam está nesta classe. Um job roda só ela e o outro, todas menos ela: teste novo
+  # sempre cai em um dos dois. Se ela mudar de nome, o job dela falha por não achar teste nenhum.
+  SIMULACAO: Retake.Testes.Conselhos.SimulacaoTestes
+
 jobs:
   verificar:
     runs-on: ubuntu-latest
@@ -28,7 +33,20 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
       - name: Testes
-        run: dotnet test --no-build --configuration Release
+        run: dotnet test --no-build --configuration Release --filter-not-class "$SIMULACAO"
+
+  simulacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build --configuration Release
+      - name: Testes
+        run: dotnet test --no-build --configuration Release --filter-class "$SIMULACAO"
 
   # Memória, usuário, volume e o que há dentro da imagem só aparecem com o contêiner no ar.
   imagem:
