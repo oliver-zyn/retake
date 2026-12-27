@@ -146,7 +146,7 @@ public class ConselheiroTestes
     [Fact]
     public void Quem_rende_menos_le_a_menos_e_quem_rende_mais_le_a_mais()
     {
-        var fatos = new Fatos("1", "4", "cerca de 3 rounds", 3, 0, 40, 0.2, false, false, "");
+        var fatos = new Fatos("1", "4", "cerca de 3 rounds", 3, new Curtos("1", "4", "3 rounds"), 0, 40, 0.2, false, false, "");
         var comTamanho = Candidatos.Para(Simulador.Historico(1, 200))
             .Where(c => c.Fraco?.Invoke(fatos).Frase.Contains(fatos.Distancia, StringComparison.Ordinal) == true).ToArray();
 
@@ -781,7 +781,7 @@ public class ConselheiroTestes
 
     private static Relatorio Relatar(Historico historico) => Conselheiro.Relatar(historico, TimeZoneInfo.Utc);
 
-    private static readonly Fatos AlgunsFatos = new("1", "2", "1", 1, 5, 20, 0.2, true, false, "");
+    private static readonly Fatos AlgunsFatos = new("1", "2", "1", 1, new Curtos("1", "2", "1"), 5, 20, 0.2, true, false, "");
 
     private static Conserto ConsertoDe(string id) =>
         Candidatos.Para(PorDia(20, _ => 100)).Single(c => c.Id == id).Fraco!(AlgunsFatos);

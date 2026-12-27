@@ -83,6 +83,11 @@ internal static class EscolhaDeArma
                 : comparacao.Diferenca > 0
                     ? $"Você ganha mais duelos de perto: {perto} até 10 m, contra {longe} de longe, a mais de 25 m."
                     : $"Você ganha mais duelos de longe: {longe} a mais de 25 m, contra {perto} de perto, até 10 m.",
+            !margem.SeparaDoAcaso
+                ? $"De rifle, {perto} de perto e {longe} de longe: pode ser acaso."
+                : comparacao.Diferenca > 0
+                    ? $"De rifle, você ganha mais de perto: {perto}, contra {longe} de longe."
+                    : $"De rifle, você ganha mais de longe: {longe}, contra {perto} de perto.",
             "Na distância só entram duelos em que os dois estavam de Vandal ou Phantom: "
             + $"{Escala.Numero(duelos.Perto.Amostra, 0)} de perto e {Escala.Numero(duelos.Longe.Amostra, 0)} de longe. "
             + $"De perto menos de longe fica entre {Pontos(margem.De)} e {Pontos(margem.Ate)} pontos.");

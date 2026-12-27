@@ -8,13 +8,15 @@ export type Sinal = 'fraco' | 'forte' | 'incerto' | 'igual';
 export type Margem = [menor: number, maior: number]; // 95%
 
 export interface Relatorio {
-  versao: 7;
+  versao: 8;
   amostra: Amostra;
   /** numeros: de 20 a 99 partidas, sem conselho. completo: 100 ou mais. */
   fase: 'numeros' | 'completo';
   faltamParaConselhos: number;
   /** Duas frases. Com menos de 100 partidas, uma só: a do ponto forte. */
   resumo: string;
+  /** As ranked da última vez em que ele jogou. Não muda com o filtro. */
+  ultimaSessao: UltimaSessao;
   /** 0 a 3, o que mais custa primeiro. Vazio com fase completo = "nada a consertar". */
   consertar: Ponto[];
   /** 0 a 4. */
@@ -37,6 +39,25 @@ export interface Amostra {
   ate: string;
   eloMenor: string;
   eloMaior: string;
+}
+
+export interface UltimaSessao {
+  /** Quando começou a primeira das partidas. */
+  em: string;
+  /** Em ordem, uma pelo menos. */
+  partidas: PartidaDaSessao[];
+}
+
+export interface PartidaDaSessao {
+  mapa: string;
+  /** Nulo quando a fonte das partidas não diz. */
+  agente: string | null;
+  /** Quem se rende perde com o placar que estiver: nem sempre o maior placar é o de quem venceu. */
+  resultado: 'vitoria' | 'derrota' | 'empate';
+  ganhos: number;
+  perdidos: number;
+  /** Só os jogados, em ordem, do ponto de vista do time dele. */
+  rounds: { ganhou: boolean; lado: 'ataque' | 'defesa' }[];
 }
 
 /** Os números só das últimas partidas. Vêm todos com o relatório: trocar de corte não pede nada ao servidor. */
@@ -77,6 +98,10 @@ export interface Ponto {
   /** Ordem curta, no imperativo: "Aqueça antes da primeira". */
   titulo: string;
   frase: string;
+  /** O principal da frase, para ficar embaixo do título. */
+  curta: string;
+  /** De que agente ele fala. Nulo quando não é de um só. */
+  agente: string | null;
   sinal: Sinal;
   certeza: Certeza;
   /** Por que não é mais certo. Nulo na certeza alta. */
@@ -110,7 +135,11 @@ export interface Lugar {
   id: string;
   /** "A Main, no ataque da Abyss". */
   titulo: string;
+  /** O mesmo, como aviso: "Abyss, ataque: cuidado no A Main". */
+  chamada: string;
   frase: string;
+  /** O principal da frase, em casos em vez de taxas. */
+  curta: string;
   certeza: 'alta' | 'media';
   /** Nulo na certeza alta. */
   porQueNaoMais: string | null;
@@ -134,6 +163,8 @@ export interface Desenho {
   mortes: string;
   /** O mesmo, para as outras mortes dele no mesmo lado do mapa. */
   outras: string;
+  /** Onde fica o lugar de que a frase fala. */
+  lugar: { nome: string; x: number; y: number };
   /** Onde escrever a letra de cada site. */
   sites: { nome: string; x: number; y: number }[];
 }
@@ -187,7 +218,7 @@ export interface MelhorArma {
   /** A diferença entre as duas e a margem dela. Nula com poucos duelos. */
   conta: string | null;
   /** Se ele ganha mais de perto ou de longe com a Vandal e a Phantom. Nula com poucos duelos em uma das distâncias. */
-  distancia: { frase: string; conta: string } | null;
+  distancia: { frase: string; curta: string; conta: string } | null;
   comoContamos: string;
 }
 

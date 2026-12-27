@@ -19,6 +19,27 @@ internal static class Resumos
             elos.Maior);
     }
 
+    public static UltimaSessao DaUltimaSessao(Historico historico, TimeZoneInfo fuso)
+    {
+        var sessao = historico.Partidas[^1].Sessao;
+        PartidaDoHistorico[] partidas = [.. historico.Partidas.Where(p => p.Sessao == sessao)];
+        return new UltimaSessao(TimeZoneInfo.ConvertTime(partidas[0].Inicio, fuso), [.. partidas.Select(DaSessao)]);
+    }
+
+    private static PartidaDaSessao DaSessao(PartidaDoHistorico partida)
+    {
+        var time = partida.Dados.Jogadores[partida.Lugar].Time;
+        RoundDaPartida[] rounds = [.. partida.Dados.Rounds.Select(r => new RoundDaPartida(r.Vencedor == time, r.LadoDe(time)))];
+        var ganhos = rounds.Count(r => r.Ganhou);
+        return new PartidaDaSessao(
+            partida.Mapa,
+            partida.Agente,
+            partida.Empatou ? ResultadoDaPartida.Empate : partida.Venceu ? ResultadoDaPartida.Vitoria : ResultadoDaPartida.Derrota,
+            ganhos,
+            rounds.Length - ganhos,
+            rounds);
+    }
+
     /// <summary>
     /// O que consertar e o que manter. Sem partidas para os conselhos, só a segunda frase: quantas faltam está em
     /// <see cref="Relatorio.FaltamParaConselhos"/>, e quem mostra o relatório é que diz.

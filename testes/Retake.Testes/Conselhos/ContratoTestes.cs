@@ -54,6 +54,7 @@ public class ContratoTestes
     {
         var vazio = Cheio with
         {
+            UltimaSessao = Cheio.UltimaSessao with { Partidas = [Cheio.UltimaSessao.Partidas[0] with { Agente = null, Rounds = [] }] },
             Consertar = [Cheio.Consertar[0] with { PorQueNaoMais = null, Grafico = null, Causa = null, Treino = null, Apoio = [] }],
             Manter = [],
             Lugares = [],
@@ -87,6 +88,12 @@ public class ContratoTestes
             Assert.Empty(Conferir(Cheio with { Consertar = [Cheio.Consertar[0] with { Certeza = certeza }] }));
         foreach (var sinal in Enum.GetValues<Sinal>())
             Assert.Empty(Conferir(Cheio with { Numeros = [Cheio.Numeros[0] with { Sinal = sinal }] }));
+        foreach (var resultado in Enum.GetValues<ResultadoDaPartida>())
+        {
+            var partida = Cheio.UltimaSessao.Partidas[0] with { Resultado = resultado };
+            Assert.Empty(Conferir(Cheio with { UltimaSessao = Cheio.UltimaSessao with { Partidas = [partida] } }));
+        }
+
         foreach (var fase in Enum.GetValues<Fase>())
             Assert.Empty(Conferir(Cheio with { Fase = fase }));
 
@@ -102,7 +109,7 @@ public class ContratoTestes
         { "opcao", "Relatorio.fase não é nenhuma das opções" },
         { "margem", "Relatorio.numeros[0].margemDaDiferenca devia ter 2 valores" },
         { "dentro", "falta Relatorio.consertar[0].treino.titulo" },
-        { "versao", "Relatorio.versao devia ser 7" },
+        { "versao", "Relatorio.versao devia ser 8" },
     };
 
     [Theory]

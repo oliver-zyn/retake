@@ -35,6 +35,9 @@ internal sealed record Candidato
     /// <summary>Candidatos da mesma história não viram dois pontos: um puxa, os outros servem de apoio.</summary>
     public required string Historia { get; init; }
 
+    /// <summary>O agente de que este candidato fala. Nulo quando não é de um só.</summary>
+    public string? Agente { get; init; }
+
     /// <summary>Verdadeiro para a causa provável das outras da mesma história: ela puxa mesmo custando menos.</summary>
     public bool PuxaAHistoria { get; init; }
 
@@ -94,6 +97,7 @@ internal sealed record Candidato
 /// <param name="Referencia">O de quem serve de régua.</param>
 /// <param name="Distancia">A diferença entre os dois, sem sinal.</param>
 /// <param name="Tamanho">A distância entre os dois números como estão escritos, para quem conferir a conta.</param>
+/// <param name="Curtos">Os três primeiros, para a frase curta.</param>
 /// <param name="CasosPorPartida">Quantas vezes a situação aparece em uma partida dele. Só no que sai por partida; no resto, zero.</param>
 /// <param name="Partidas">Em quantas partidas a situação apareceu.</param>
 /// <param name="ParteDasPartidas">Que parte do histórico são essas partidas, de 0 a 1.</param>
@@ -105,6 +109,7 @@ internal sealed record Fatos(
     string Referencia,
     string Distancia,
     double Tamanho,
+    Curtos Curtos,
     double CasosPorPartida,
     int Partidas,
     double ParteDasPartidas,
@@ -112,10 +117,13 @@ internal sealed record Fatos(
     bool SoContraSiMesmo,
     string MesmoAssim);
 
+/// <summary>Os números sem a casa decimal, quando a diferença aparece sem ela.</summary>
+internal sealed record Curtos(string Valor, string Referencia, string Distancia);
+
 /// <summary>
 /// O que dizer de um ponto a consertar. <see cref="NoResumo"/> completa "o que mais custa rounds a você é ...".
 /// </summary>
-internal sealed record Conserto(string Titulo, string Frase, string NoResumo, string Palpite, Treino Treino)
+internal sealed record Conserto(string Titulo, string Frase, string Curta, string NoResumo, string Palpite, Treino Treino)
 {
     /// <summary>Quem mostra já diz que é palpite.</summary>
     public string Ressalva { get; init; } = "As partidas mostram o que acontece, não o motivo.";
@@ -124,7 +132,7 @@ internal sealed record Conserto(string Titulo, string Frase, string NoResumo, st
 /// <summary>
 /// O que dizer de um ponto a manter. <see cref="NoResumo"/> completa "o que você faz de melhor é ...".
 /// </summary>
-internal sealed record Elogio(string Titulo, string Frase, string NoResumo);
+internal sealed record Elogio(string Titulo, string Frase, string Curta, string NoResumo);
 
 /// <summary>Nulo quando o número não aponta para o mesmo lado do achado.</summary>
 internal delegate Apoio? ApoioDeclarado(Banca banca, Avaliacao achado);

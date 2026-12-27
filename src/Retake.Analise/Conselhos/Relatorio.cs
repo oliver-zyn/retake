@@ -54,7 +54,7 @@ public enum Fase
 
 public sealed record Relatorio
 {
-    public int Versao { get; } = 7;
+    public int Versao { get; } = 8;
 
     public required AmostraDoRelatorio Amostra { get; init; }
 
@@ -64,6 +64,9 @@ public sealed record Relatorio
 
     /// <summary>Duas frases, ou uma só, a do ponto forte, na fase dos números.</summary>
     public required string Resumo { get; init; }
+
+    /// <summary>As ranked da última vez em que ele jogou. Não muda com o filtro.</summary>
+    public required UltimaSessao UltimaSessao { get; init; }
 
     /// <summary>Até três, o que mais custa primeiro. Vazio na fase completa quer dizer nada a consertar.</summary>
     public required IReadOnlyList<Ponto> Consertar { get; init; }
@@ -127,6 +130,30 @@ public sealed record AmostraDoRelatorio(
     string EloMenor,
     string EloMaior);
 
+public enum ResultadoDaPartida
+{
+    Vitoria,
+    Derrota,
+    Empate,
+}
+
+/// <param name="Em">Quando começou a primeira das partidas.</param>
+/// <param name="Partidas">Em ordem. Sempre há uma, pelo menos.</param>
+public sealed record UltimaSessao(DateTimeOffset Em, IReadOnlyList<PartidaDaSessao> Partidas);
+
+/// <param name="Mapa">O nome dele.</param>
+/// <param name="Agente">O que ele jogou. Nulo quando a API não diz.</param>
+/// <param name="Resultado">Quem se rende perde com o placar que estiver.</param>
+/// <param name="Ganhos">Os rounds que o time dele ganhou jogando.</param>
+/// <param name="Perdidos">Os que perdeu.</param>
+/// <param name="Rounds">Só os jogados, em ordem.</param>
+public sealed record PartidaDaSessao(
+    string Mapa, string? Agente, ResultadoDaPartida Resultado, int Ganhos, int Perdidos, IReadOnlyList<RoundDaPartida> Rounds);
+
+/// <param name="Ganhou">Se foi do time dele.</param>
+/// <param name="Lado">O do time dele.</param>
+public sealed record RoundDaPartida(bool Ganhou, Lado Lado);
+
 public sealed record Ponto
 {
     /// <summary>O mesmo em todo relatório: serve de endereço.</summary>
@@ -135,6 +162,12 @@ public sealed record Ponto
     public required string Titulo { get; init; }
 
     public required string Frase { get; init; }
+
+    /// <summary>O principal da frase, para ficar embaixo do título.</summary>
+    public required string Curta { get; init; }
+
+    /// <summary>De que agente ele fala. Nulo quando não é de um só.</summary>
+    public required string? Agente { get; init; }
 
     public required Sinal Sinal { get; init; }
 
@@ -208,13 +241,23 @@ public sealed record Treino(string Titulo, string Frase, string Curta);
 /// <summary>Um lugar do mapa em que ele morre fora do normal. Fica fora do que consertar: vale para um lado de um mapa.</summary>
 /// <param name="Id">O mesmo em todo relatório: "abyss-ataque-a-main".</param>
 /// <param name="Titulo">Onde: "A Main, no ataque da Abyss".</param>
+/// <param name="Chamada">O mesmo, como aviso: "Abyss, ataque: cuidado no A Main".</param>
 /// <param name="Frase">O que acontece ali, com a taxa dele e a dos outros.</param>
+/// <param name="Curta">O principal da frase, em casos em vez de taxas.</param>
 /// <param name="Certeza">Alta ou média.</param>
 /// <param name="PorQueNaoMais">Nulo na certeza alta.</param>
 /// <param name="Rever">O que olhar no replay, com o palpite da causa.</param>
 /// <param name="Desenho">O mapa, com as mortes dele.</param>
 public sealed record LugarParaRever(
-    string Id, string Titulo, string Frase, Certeza Certeza, string? PorQueNaoMais, string Rever, DesenhoDoMapa Desenho);
+    string Id,
+    string Titulo,
+    string Chamada,
+    string Frase,
+    string Curta,
+    Certeza Certeza,
+    string? PorQueNaoMais,
+    string Rever,
+    DesenhoDoMapa Desenho);
 
 /// <summary>
 /// O mapa visto de cima, em traços de SVG já prontos: um só para cada parte, por mais mortes que haja. Dos outros jogadores só
@@ -227,6 +270,7 @@ public sealed record LugarParaRever(
 /// <param name="Chao">O contorno do mapa, para preencher.</param>
 /// <param name="Mortes">Um ponto em cada morte de que a frase fala.</param>
 /// <param name="Outras">Um ponto em cada outra morte dele no mesmo lado do mapa.</param>
+/// <param name="Lugar">Onde fica o lugar de que a frase fala.</param>
 /// <param name="Sites">Onde escrever as letras deles.</param>
 public sealed record DesenhoDoMapa(
     string Descricao,
@@ -236,9 +280,10 @@ public sealed record DesenhoDoMapa(
     string Chao,
     string Mortes,
     string Outras,
-    IReadOnlyList<SiteNoDesenho> Sites);
+    NomeNoDesenho Lugar,
+    IReadOnlyList<NomeNoDesenho> Sites);
 
-public sealed record SiteNoDesenho(string Nome, double X, double Y);
+public sealed record NomeNoDesenho(string Nome, double X, double Y);
 
 /// <param name="Id">Também o da explicação dele.</param>
 /// <param name="Nome">Como o jogo e os sites de stats o chamam.</param>
@@ -298,8 +343,9 @@ public sealed record MelhorArma(
 }
 
 /// <param name="Frase">As duas taxas. Só diz que uma distância está na frente quando a margem da diferença não passa pelo zero.</param>
+/// <param name="Curta">O principal da frase.</param>
 /// <param name="Conta">Que duelos entram, quantos são e a margem da diferença.</param>
-public sealed record DueloPorDistancia(string Frase, string Conta);
+public sealed record DueloPorDistancia(string Frase, string Curta, string Conta);
 
 /// <param name="Arma">O nome dela.</param>
 /// <param name="Duelos">Quantos ele teve contra arma forte.</param>

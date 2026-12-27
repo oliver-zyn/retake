@@ -82,12 +82,22 @@ internal sealed record Avaliacao
         Unidade.Escrever(Referencia),
         Unidade == UnidadeNaTela.Saldo ? Escala.Rounds(Valor - Referencia) : Unidade.Escrever(Math.Abs(Valor - Referencia)),
         Math.Abs(Unidade.Arredondar(Valor) - Unidade.Arredondar(Referencia)),
+        Curtos,
         Unidade == UnidadeNaTela.PorPartida ? Fator : 0,
         Partidas,
         (double)Partidas / PartidasDoHistorico,
         Regua == Regua.MesmoElo,
         SoContraSiMesmo,
         !SoContraSiMesmo ? "" : $", mas ainda {(Valor > 0 ? "acima" : "abaixo")} dos outros da partida");
+
+    private Curtos Curtos
+    {
+        get
+        {
+            var (valor, referencia) = Unidade.EscreverCurto(Valor, Referencia);
+            return new Curtos(valor, referencia, Escala.RoundsEmPoucasPalavras(Valor - Referencia));
+        }
+    }
 
     /// <summary>O custo, ou o ganho, dito em uma frase.</summary>
     public string Efeito

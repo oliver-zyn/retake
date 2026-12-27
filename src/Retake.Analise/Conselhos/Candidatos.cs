@@ -91,6 +91,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Aqueça antes da primeira",
             $"Na primeira partida da sessão você rende menos que nas outras: {f.Distancia} a menos a cada 10 primeiras partidas{f.MesmoAssim}.",
+            NasPrimeiras(f, "a menos"),
             "a primeira partida da sessão",
             "Falta de aquecimento: você entra frio e só engrena depois.",
             new Treino(
@@ -103,6 +104,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Mantenha o que você faz antes da primeira",
             $"Na primeira partida da sessão você rende mais que nas outras: {f.Distancia} a mais a cada 10 primeiras partidas{f.MesmoAssim}.",
+            NasPrimeiras(f, "a mais"),
             "a primeira partida da sessão"),
     };
 
@@ -114,6 +116,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Pare depois da terceira",
             $"Da quarta partida seguida em diante você rende menos que antes: {f.Distancia} a menos a cada 10 dessas partidas{f.MesmoAssim}.",
+            DaQuarta(f, "a menos"),
             "o que vem depois da terceira partida seguida",
             "Cansaço: a atenção cai antes de você perceber.",
             new Treino(
@@ -123,6 +126,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Deixe tempo para mais de três partidas",
             $"Da quarta partida seguida em diante você rende mais que antes: {f.Distancia} a mais a cada 10 dessas partidas{f.MesmoAssim}.",
+            DaQuarta(f, "a mais"),
             "o fim das sessões longas"),
     };
 
@@ -138,6 +142,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Mire em quem acabou de matar seu aliado",
             $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            TradesFeitos(f),
             "o trade que você não faz",
             "Você está perto, mas olhando para outro lado, ou recua quando o aliado cai.",
             new Treino(
@@ -147,6 +152,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue entrando junto para fazer o trade",
             $"Quando um aliado morre perto, você faz o trade em {f.Valor} das vezes. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            TradesFeitos(f),
             "fazer o trade"),
     };
 
@@ -162,6 +168,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Só dê peek com alguém para fazer o trade",
             $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
+            MortesComTrade(f),
             "a morte sem trade",
             "Você briga onde o time não enxerga, ou antes de ele chegar.",
             new Treino(
@@ -171,6 +178,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue brigando onde o time alcança",
             $"Das suas mortes, {f.Valor} têm trade. De quem joga com os mesmos agentes, {f.Referencia}.",
+            MortesComTrade(f),
             "morrer com trade"),
     };
 
@@ -187,6 +195,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Chegue perto do time antes do duelo",
             $"Em {f.Valor} das suas mortes o aliado mais perto estava a 25 m ou mais. Com os mesmos agentes, o normal é {f.Referencia}.",
+            $"{f.Curtos.Valor} das suas mortes são longe do time. O normal: {f.Curtos.Referencia}.",
             "a morte longe do time",
             "Lurk ou rotação longa demais: quando o duelo começa, ninguém chega a tempo.",
             new Treino(
@@ -196,6 +205,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue jogando perto do time",
             $"Só {f.Valor} das suas mortes são a 25 m ou mais de um aliado. Com os mesmos agentes, o normal é {f.Referencia}.",
+            $"Só {f.Curtos.Valor} das suas mortes são longe do time. O normal: {f.Curtos.Referencia}.",
             "jogar perto do time"),
     };
 
@@ -211,6 +221,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "No pós-plant, deixe o defuse vir até você",
             "No ataque, com a spike plantada, você rende menos que os outros da partida.",
+            "No ataque, com a spike plantada, você rende menos que os outros.",
             "o pós-plant",
             "Você sai para caçar kill quando o tempo já joga a seu favor.",
             new Treino(
@@ -220,6 +231,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue jogando o pós-plant com calma",
             "No ataque, com a spike plantada, você rende mais que os outros da partida.",
+            "No ataque, com a spike plantada, você rende mais que os outros.",
             "o pós-plant"),
     };
 
@@ -235,6 +247,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "No retake, espere o time para entrar",
             "Na defesa, com a spike plantada, você rende menos que os outros da partida.",
+            "Na defesa, com a spike plantada, você rende menos que os outros.",
             "o retake",
             "Você entra sozinho, um de cada vez, em vez de junto com o time.",
             new Treino(
@@ -244,6 +257,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue indo para o retake",
             "Na defesa, com a spike plantada, você rende mais que os outros da partida.",
+            "Na defesa, com a spike plantada, você rende mais que os outros.",
             "o retake"),
     };
 
@@ -258,6 +272,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "No clutch, pegue um duelo de cada vez",
             "Sozinho contra um ou mais, você ganha menos rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
+            "Sozinho contra um ou mais, você ganha menos que os outros.",
             "o clutch",
             "Pressa: você se mostra para dois inimigos ao mesmo tempo.",
             new Treino(
@@ -267,6 +282,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue jogando o clutch sem pressa",
             "Sozinho contra um ou mais, você ganha mais rounds do que os outros da partida, já descontada a chance que havia em cada clutch.",
+            "Sozinho contra um ou mais, você ganha mais que os outros.",
             "o clutch"),
     };
 
@@ -282,6 +298,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Compre junto com o time",
             $"Com o time em full buy, você entra com compra fraca em {f.Valor} dos rounds. Os outros da partida, em {f.Referencia}.",
+            $"Time em full buy, e você com compra fraca em {f.Curtos.Valor} dos rounds. Os outros, {f.Curtos.Referencia}.",
             "a compra fora do time",
             "Você força sozinho num round e fica sem dinheiro no seguinte.",
             new Treino(
@@ -291,6 +308,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue comprando junto com o time",
             $"Com o time em full buy, você entra com compra fraca em só {f.Valor} dos rounds. Os outros da partida, em {f.Referencia}.",
+            $"Compra fraca em só {f.Curtos.Valor} dos rounds de full buy. Os outros, {f.Curtos.Referencia}.",
             "comprar junto com o time"),
     };
 
@@ -305,6 +323,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "No eco, espere o inimigo chegar perto",
             KillsEmEco(f, "a menos"),
+            PorPartida("Kills em eco", f),
             "o eco",
             "Você aceita duelo de longe, onde a arma barata perde para o rifle.",
             new Treino(
@@ -314,6 +333,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue arrancando kill no eco",
             KillsEmEco(f, "a mais"),
+            PorPartida("Kills em eco", f),
             "o eco"),
     };
 
@@ -329,6 +349,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             "Gaste as habilidades antes do duelo",
             HabilidadesUsadas(f, "a menos"),
+            PorPartida("Habilidades", f),
             "a habilidade que sobra no fim do round",
             "Você guarda para depois, e o round acaba com elas na mão.",
             new Treino(
@@ -338,6 +359,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             "Continue gastando as habilidades",
             HabilidadesUsadas(f, "a mais"),
+            PorPartida("Habilidades", f),
             "o uso das habilidades"),
     };
 
@@ -361,6 +383,7 @@ internal static class Candidatos
     {
         Id = "agente-" + ParaEndereco(agente),
         Nome = $"Saldo com {agente}",
+        Agente = agente,
         Historia = "agente-" + ParaEndereco(agente),
         Metrica = Metricas.Saldo,
         Recorte = Recorte.ComAgente(agente),
@@ -379,6 +402,7 @@ internal static class Candidatos
                 : f.ParteDasPartidas >= 0.5 ? $"Continue escolhendo {agente}"
                 : $"Escolha {agente} sempre que der",
             $"Em {f.Partidas} partidas com {agente}, você rendeu mais que com os seus outros agentes: {f.Distancia} a mais a cada 10 dessas partidas{f.MesmoAssim}.",
+            DezCom(agente, f, "a mais"),
             $"jogar com {agente}"),
     };
 
@@ -395,6 +419,7 @@ internal static class Candidatos
         // Quem ainda vai melhor que a partida não precisa largar o agente
         f.SoContraSiMesmo ? TrocarQuandoDer(agente) : $"Tire {agente} da ranked por enquanto",
         RendeMenos(agente, f),
+        DezCom(agente, f, "a menos"),
         $"jogar com {agente}",
         "Pouca prática recente com o kit: a cabeça fica nas habilidades e não no duelo.",
         new Treino(
@@ -405,12 +430,37 @@ internal static class Candidatos
     private static Conserto ComPratica(string agente, Fatos f) => new(
         TrocarQuandoDer(agente),
         RendeMenos(agente, f),
+        DezCom(agente, f, "a menos"),
         $"jogar com {agente}",
         $"Com {f.Partidas} partidas, falta de prática não explica. O que {agente} pede no round talvez não combine com o seu jeito de jogar.",
         new Treino(
             $"15 minutos revendo uma derrota com {agente}",
             "Olhe só as suas mortes: onde você estava e que habilidade ainda tinha. Escolha uma coisa para mudar na próxima.",
             "Olhe só as suas mortes e escolha uma coisa para mudar."));
+
+    private static string DezCom(string agente, Fatos f, string lado) =>
+        $"A cada 10 partidas de {agente}, {f.Curtos.Distancia} {lado}{(f.SoContraSiMesmo ? " que com os outros agentes" : "")}.";
+
+    private static string NasPrimeiras(Fatos f, string lado) =>
+        $"A cada 10 primeiras partidas, {f.Curtos.Distancia} {lado} que nas outras.";
+
+    private static string DaQuarta(Fatos f, string lado) =>
+        $"A cada 10 partidas da quarta em diante, {f.Curtos.Distancia} {lado} que antes.";
+
+    private static string TradesFeitos(Fatos f) => $"Trade em {f.Curtos.Valor} das vezes. Os outros, {f.Curtos.Referencia}.";
+
+    private static string MortesComTrade(Fatos f) => $"{f.Curtos.Valor} das suas mortes têm trade. As dos outros, {f.Curtos.Referencia}.";
+
+    private static string PorPartida(string oQue, Fatos f) => $"{oQue} por partida: {f.Curtos.Valor}. Os outros, {f.Curtos.Referencia}.";
+
+    private static string FirstBloods(Fatos f, Lado lado) =>
+        $"FB em {f.Curtos.Valor} dos rounds de {NomeDo(lado)}. Os outros, {f.Curtos.Referencia}.";
+
+    private static string DuelosGanhos(Distancia distancia, Fatos f) =>
+        $"Você ganha {f.Curtos.Valor} {NoComeco(distancia)}. Os outros, {f.Curtos.Referencia}.";
+
+    private static string Headshots(Fatos f) =>
+        $"Seu HS% é {f.Curtos.Valor}. {(f.MesmoElo ? "No seu elo" : "Os outros")}, {f.Curtos.Referencia}.";
 
     private static string TrocarQuandoDer(string agente) => $"Troque {agente} por outro agente quando der";
 
@@ -434,12 +484,14 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             titulo,
             $"Você toma a FD em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            $"FD em {f.Curtos.Valor} dos rounds de {NomeDo(lado)}. Os outros, {f.Curtos.Referencia}.",
             $"a FD {No(lado)}",
             palpite,
             treino),
         Forte = f => new Elogio(
             lado == Lado.Ataque ? "Continue entrando na hora certa no ataque" : "Continue segurando vivo o começo da defesa",
             $"Você toma a FD em só {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            $"FD em só {f.Curtos.Valor} dos rounds de {NomeDo(lado)}. Os outros, {f.Curtos.Referencia}.",
             $"não tomar a FD {No(lado)}"),
     };
 
@@ -459,6 +511,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             titulo,
             $"Você faz a FB em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            FirstBloods(f, lado),
             $"a FB que falta {No(lado)}",
             palpite,
             new Treino(
@@ -468,6 +521,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             $"Continue abrindo o round {No(lado)}",
             $"Você faz a FB em {f.Valor} dos rounds de {NomeDo(lado)}. Quem joga com os mesmos agentes, em {f.Referencia}.",
+            FirstBloods(f, lado),
             $"a FB {No(lado)}"),
     };
 
@@ -487,12 +541,14 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             distancia.Titulo,
             $"Você ganha {f.Valor} dos duelos {distancia.Onde}. Os outros da partida, {f.Referencia}.",
+            DuelosGanhos(distancia, f),
             $"o duelo {distancia.Onde}",
             distancia.Palpite,
             distancia.Treino),
         Forte = f => new Elogio(
             $"Procure o duelo {distancia.Onde}",
             $"Você ganha {f.Valor} dos duelos {distancia.Onde}. Os outros da partida, {f.Referencia}.",
+            DuelosGanhos(distancia, f),
             $"o duelo {distancia.Onde}"),
     };
 
@@ -529,6 +585,7 @@ internal static class Candidatos
             Fraco = f => new Conserto(
                 pior.Titulo,
                 $"Com os dois de Vandal ou Phantom, você ganha {f.Valor} dos duelos {pior.Onde}, e {f.Referencia} {melhor.Onde}.",
+                $"De rifle, você ganha {f.Curtos.Valor} {NoComeco(pior)} e {f.Curtos.Referencia} {NoComeco(melhor)}.",
                 $"o duelo de Vandal ou Phantom {pior.Onde}",
                 pior.Palpite,
                 pior.Treino),
@@ -553,6 +610,7 @@ internal static class Candidatos
         Fraco = f => new Conserto(
             $"Treine a mira com a {arma}",
             $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",
+            Headshots(f),
             $"a mira com a {arma}",
             "A mira anda baixa entre um duelo e outro, e o primeiro tiro sai no peito.",
             new Treino(
@@ -562,6 +620,7 @@ internal static class Candidatos
         Forte = f => new Elogio(
             $"Compre a {arma} sempre que der",
             $"Seu HS% de {arma} é {f.Valor}. A média {(f.MesmoElo ? "de quem estava no seu elo" : "dos outros da partida")} é {f.Referencia}.",
+            Headshots(f),
             $"a mira com a {arma}"),
     };
 

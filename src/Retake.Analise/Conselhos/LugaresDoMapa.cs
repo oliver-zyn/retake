@@ -21,7 +21,9 @@ internal static class LugaresDoMapa
         return new LugarParaRever(
             $"{mapa} {NomeDo(lado)} {nome}".ToLowerInvariant().Replace(' ', '-'),
             $"{nome}, {NoLado(lado)} da {mapa}",
+            $"{mapa}, {NomeDo(lado)}: cuidado no {nome}",
             Frase(achado),
+            Curta(achado),
             achado.Certeza,
             Conselheiro.PorQueNaoMais(achado.Faltas),
             Rever(achado.Medida, lado),
@@ -40,6 +42,19 @@ internal static class LugaresDoMapa
             Medida.SemTrade => $"{onde}, {dele}% das suas mortes no {nome} ficam sem trade. As dos outros ali, {outros}%.",
             _ => $"{onde}, você morre no {nome} {QuantasVezesMais(achado)} que os outros: a cada 100 kills com você ali, "
                 + $"em {dele} quem morre é você. Com os outros ali, em {outros}.",
+        };
+    }
+
+    /// <summary>Os casos dele, e quantos seriam com a taxa dos outros.</summary>
+    internal static string Curta(Achado achado)
+    {
+        var (dele, casos) = (Escala.Numero(achado.Jogador.Soma, 0), Escala.Numero(achado.Jogador.Amostra, 0));
+        var normal = $"O normal: {Escala.Numero(achado.Jogador.Amostra * achado.Outros.Valor, 0)}.";
+        return achado.Medida switch
+        {
+            Medida.FirstDeath => $"Você é o FD em {dele} de {casos} rounds ali. {normal}",
+            Medida.SemTrade => $"{dele} das suas {casos} mortes ali ficam sem trade. {normal}",
+            _ => $"Em {dele} de {casos} kills ali, quem morre é você. {normal}",
         };
     }
 
@@ -86,6 +101,13 @@ internal static class LugaresDoMapa
             _ => true,
         });
 
+        NomeNoDesenho Nome(Callout callout, string texto)
+        {
+            var (x, y) = planta.Ponto(callout.Centro);
+            return new NomeNoDesenho(texto, x, y);
+        }
+
+        var callouts = Callouts.De(mapa);
         var quais = achado.Medida switch
         {
             Medida.FirstDeath => "first deaths",
@@ -100,13 +122,8 @@ internal static class LugaresDoMapa
             planta.Contorno(),
             planta.Pontos(mortes[true].Select(m => m.Onde)),
             planta.Pontos(mortes[false].Select(m => m.Onde)),
-            [
-                .. Callouts.De(mapa).Where(c => c.Nome.EndsWith(Site, StringComparison.Ordinal)).Select(c =>
-                {
-                    var (x, y) = planta.Ponto(c.Centro);
-                    return new SiteNoDesenho(c.Nome[..^Site.Length], x, y);
-                }),
-            ]);
+            Nome(callouts.Single(c => c.Nome == nome), nome),
+            [.. callouts.Where(c => c.Nome.EndsWith(Site, StringComparison.Ordinal)).Select(c => Nome(c, c.Nome[..^Site.Length]))]);
     }
 
     private static int Inteiro(Razao razao) => (int)Math.Round(100 * razao.Valor, MidpointRounding.AwayFromZero);
