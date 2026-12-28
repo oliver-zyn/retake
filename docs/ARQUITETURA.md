@@ -105,7 +105,7 @@ em 100. A partida cujos rounds não batem com o placar fica de fora, com aviso.
 
 ## Publicar
 
-Cada merge na `main` publica o site. O `deploy.yml` roda os testes da API, das telas e da imagem, a imagem
+Cada merge na `main` publica o site. O `deploy.yml` roda os testes da API, das telas e da imagem, manda a imagem
 para `ghcr.io/oliver-zyn/retake` e pede ao servidor, por SSH, que troque de versão. Se a nova não responder em `/saude`, o
 servidor volta para a anterior. Para desfazer uma versão ruim, reverta o commit na `main`.
 
