@@ -32,7 +32,16 @@ public class BuscaTestes
     {
         await using var servidor = await Servidor.Abrir(limites: l => l with { Partidas = 160 });
         var jogador = servidor.Henrik.Criar(Fulano, 170, Relatorios.FrioNaPrimeira);
-        servidor.Henrik.Demora = TimeSpan.FromMilliseconds(150);
+
+        // Com a máquina ocupada, a busca acabaria antes da primeira análise, e o parcial não apareceria nunca
+        var parcialVisto = new TaskCompletionSource();
+        servidor.Henrik.Interferir = async (contexto, consulta) =>
+        {
+            if (consulta is { Tipo: "partidas", Inicio: >= 60 })
+                await parcialVisto.Task.WaitAsync(contexto.RequestAborted);
+
+            return false;
+        };
         var navegador = servidor.Navegador();
         await navegador.Analisar(Fulano);
 
@@ -41,6 +50,7 @@ public class BuscaTestes
         Assert.Equal("numeros", buscando.Ler<string>("consulta.progresso.parcial.fase"));
         Assert.Equal(160, buscando.Ler<int>("consulta.progresso.limite"));
         Assert.InRange(buscando.Ler<double>("consulta.progresso.segundosPorPartida"), 0.001, 1);
+        parcialVisto.SetResult();
 
         var pronto = await navegador.EsperarPronto(Fulano);
         Conferir(pronto);

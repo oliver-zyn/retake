@@ -1,8 +1,8 @@
 namespace Retake.Analise;
 
 /// <summary>
-/// As partidas ranked de um jogador, já somadas por métrica, recorte e partida. A leitura acontece uma vez só;
-/// <see cref="Analisar"/> pode ser repetido com quantos subconjuntos se quiser.
+/// As partidas ranked de um jogador, somadas por métrica, recorte e partida. A soma acontece uma vez só, quando alguém a
+/// pede; <see cref="Analisar"/> pode ser repetido com quantos subconjuntos se quiser.
 /// </summary>
 public sealed class Historico
 {
@@ -25,7 +25,9 @@ public sealed class Historico
 
     private readonly JogadorId _jogador;
     private readonly PartidaDoHistorico[] _partidas;
-    private readonly Dictionary<Recorte, Serie?[]> _series = [];
+
+    /// <summary>É a parte cara, e os lugares do mapa não a usam. No que é só o fim de outro, são as do inteiro.</summary>
+    private readonly Lazy<Dictionary<Recorte, Serie?[]>> _series;
 
     /// <summary>De onde saem as somas, quando este é só o fim de outro.</summary>
     private readonly Historico? _inteiro;
@@ -42,13 +44,20 @@ public sealed class Historico
         Lugares = _partidas.Select(p => p.Dados.Jogadores.Count).DefaultIfEmpty().Max();
         Chances = new TabelaDeChances(linhas.SelectMany(l => l));
 
-        for (var i = 0; i < _partidas.Length; i++)
-            Somar(i, linhas[i]);
+        _series = new(() =>
+        {
+            var series = new Dictionary<Recorte, Serie?[]>();
+            for (var i = 0; i < _partidas.Length; i++)
+                Somar(series, i, linhas[i]);
+
+            return series;
+        });
     }
 
     private Historico(Historico inteiro, int ultimas)
     {
         _inteiro = inteiro;
+        _series = inteiro._series;
         _jogador = inteiro._jogador;
         _partidas = inteiro._partidas[^ultimas..];
         Lugares = inteiro.Lugares;
@@ -92,7 +101,7 @@ public sealed class Historico
         int[] escolhidas = [.. Enumerable.Range(0, _partidas.Length).Where(i => filtro is null || filtro(_partidas[i]))];
         var reguas = new Reguas(_partidas, new Sorteio(escolhidas, _partidas.Length));
 
-        var medicoes = (_inteiro ?? this)._series.Keys
+        var medicoes = _series.Value.Keys
             .SelectMany(recorte => Metricas.Todas.Select(m => (Recorte: recorte, Metrica: m, Serie: SerieDe(m, recorte))))
             .Where(x => x.Serie is not null)
             .AsParallel()
@@ -106,7 +115,7 @@ public sealed class Historico
 
     /// <summary>Nula quando ninguém tem amostra dessa métrica nesse recorte.</summary>
     internal Serie? SerieDe(Metrica metrica, Recorte recorte) => _inteiro is null
-        ? _series.GetValueOrDefault(recorte)?[IndiceDaMedida[metrica]]
+        ? _series.Value.GetValueOrDefault(recorte)?[IndiceDaMedida[metrica]]
         : _inteiro.SerieDe(metrica, recorte)?.Ultimas(_partidas.Length);
 
     private static HashSet<JogadorId> QuemJogaJunto(IReadOnlyCollection<Partida> ranked)
@@ -159,7 +168,7 @@ public sealed class Historico
         };
     }
 
-    private void Somar(int indice, LinhaDoTempo[] linhas)
+    private void Somar(Dictionary<Recorte, Serie?[]> porRecorte, int indice, LinhaDoTempo[] linhas)
     {
         var partida = _partidas[indice];
         var lugares = partida.Dados.Jogadores.Index().ToDictionary(j => j.Item.Id, j => (j.Index, j.Item));
@@ -175,22 +184,22 @@ public sealed class Historico
                 var (indiceDoLugar, jogador) = lugar;
 
                 var vantagem = jogador.Time == Time.Red ? vantagemDoRed : -vantagemDoRed;
-                Somar(indice, indiceDoLugar, new Participacao(partida, jogador, atuacao, linha, Chances, vantagem));
+                Somar(porRecorte, indice, indiceDoLugar, new Participacao(partida, jogador, atuacao, linha, Chances, vantagem));
             }
 
             vantagemDoRed += linha.Round.Vencedor == Time.Red ? 1 : -1;
         }
     }
 
-    private void Somar(int indice, int lugar, Participacao participacao)
+    private void Somar(Dictionary<Recorte, Serie?[]> porRecorte, int indice, int lugar, Participacao participacao)
     {
         var jogador = participacao.Jogador;
         var mesmoElo = _partidas[indice].EDesconhecidoDoMesmoElo(lugar);
         var razoes = Array.ConvertAll(Medidas, m => m.Medir(participacao));
         foreach (var recorte in Recorte.De(participacao))
         {
-            if (!_series.TryGetValue(recorte, out var series))
-                _series[recorte] = series = new Serie?[Medidas.Length];
+            if (!porRecorte.TryGetValue(recorte, out var series))
+                porRecorte[recorte] = series = new Serie?[Medidas.Length];
 
             for (var m = 0; m < Medidas.Length; m++)
             {
