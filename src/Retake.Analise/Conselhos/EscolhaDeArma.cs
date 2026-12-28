@@ -7,7 +7,7 @@ namespace Retake.Analise.Conselhos;
 /// </summary>
 internal static class EscolhaDeArma
 {
-    /// <summary>Com cem duelos, a taxa fica a menos de dez pontos da verdadeira em 95% das vezes. Está medido no README.</summary>
+    /// <summary>Com cem duelos, a taxa fica a menos de dez pontos da verdadeira em 95% das vezes. Está medido em docs/ALGORITMO.md.</summary>
     public const int MinimoDeDuelos = 100;
 
     /// <param name="banca">De onde saem os duelos.</param>
