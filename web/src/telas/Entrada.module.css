@@ -3,8 +3,6 @@
   grid-template-columns: 7fr 5fr;
   gap: 5vw;
   align-items: end;
-  /* Sem nada branco embaixo, a faixa preta encostaria no rodapé. */
-  margin-bottom: 40px;
   padding: 16px var(--margem) var(--folga-do-canto);
 }
 
@@ -143,7 +141,7 @@
   .chamada {
     gap: 20px;
     padding: 16px var(--margem) var(--folga-do-canto);
-    background: var(--corte-embaixo);
+    background: var(--corte-embaixo) var(--cor-fundo);
   }
 
   .formulario {

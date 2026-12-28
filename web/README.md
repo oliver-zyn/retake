@@ -84,7 +84,8 @@ Número chega cru e sai formatado por `src/formato.ts`. Frase vem pronta da aná
 
 A página alterna faixas pretas e brancas. Cada bloco dentro do `main` é uma `.faixa`; com `.preta` ele troca as cores do
 tema, e o que está dentro só usa as variáveis, sem saber em qual está. O canto cortado aparece sozinho onde a cor troca, e
-faixas seguidas da mesma cor viram uma só. Os painéis são sempre brancos. Variável nova que dependa de uma cor precisa ser
+faixas seguidas da mesma cor viram uma só. O rodapé é preto, então a página que termina em faixa preta ganha um espaço branco
+antes dele. Os painéis são sempre brancos. Variável nova que dependa de uma cor precisa ser
 refeita em cada faixa, como `--foco`. No alto contraste, todas viram as cores do aparelho.
 
 ## Letra

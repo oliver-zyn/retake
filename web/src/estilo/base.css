@@ -186,9 +186,9 @@ main {
   padding-top: var(--folga-do-canto);
 }
 
-/* Sozinha na tela, a abertura segura o lugar do relatório que vem vindo. */
-.abertura:only-child {
-  min-height: 70dvh;
+/* O rodapé também é preto: sem branco no meio, os dois se juntariam e o canto cortado ficaria solto. */
+:where(main > .preta:last-child) {
+  margin-bottom: 40px;
 }
 
 .lead {
