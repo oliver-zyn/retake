@@ -11,7 +11,8 @@ const LARGURAS = [360, 390, 620, 768, 1000, 1001, 1280, 1920];
 async function abrir(page: Page, endereco: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(endereco);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // Enquanto o relatório abre, ainda não há título
+  await expect(page.locator('h1, main p').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -81,21 +82,26 @@ function contrasteBaixo(): string[] {
     });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  // Cor do sistema pode vir translúcida: no Linux, Highlight tem 80%
+  const sobre = (cor: number[], fundo: number[]) => {
+    const alfa = cor[3] ?? 1;
+    return [0, 1, 2].map(i => (cor[i] ?? 0) * alfa + (fundo[i] ?? 0) * (1 - alfa));
+  };
   const fundoDe = (e: Element | null): number[] => {
     for (let atual = e; atual; atual = atual.parentElement) {
       // Linha de grade, com o rótulo ao lado: não é o fundo do texto.
       if (atual.clientHeight <= 2 && getComputedStyle(atual).position === 'absolute') continue;
       const estilo = getComputedStyle(atual);
       const cor = numeros(estilo.backgroundColor);
-      if (cor.length === 3 || cor[3] === 1) return cor;
+      if (cor[3] !== 0) return sobre(cor, cor.length === 3 ? [] : fundoDe(atual.parentElement));
       // Botão pinta o fundo com degradê por causa do corte: a cor cheia é a última.
       const degrade = estilo.backgroundImage.match(/rgb\([^)]*\)/g)?.at(-1);
       if (degrade) return numeros(degrade);
     }
     return numeros(getComputedStyle(document.documentElement).backgroundColor);
   };
-  const razaoEntre = (uma: number[], outra: number[]) => {
-    const [a, b] = [luz(uma), luz(outra)];
+  const razaoEntre = (cor: number[], fundo: number[]) => {
+    const [a, b] = [luz(sobre(cor, fundo)), luz(fundo)];
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   };
   const baixos: string[] = [];
@@ -128,6 +134,20 @@ function contrasteBaixo(): string[] {
     }
   }
 
+  // A trilha é pintada com degradê no computador e com cor cheia no celular
+  const tinta = (e: Element) => {
+    const { backgroundColor, backgroundImage } = getComputedStyle(e);
+    return numeros(backgroundImage.match(/rgb\([^)]*\)/)?.[0] ?? backgroundColor);
+  };
+  for (const trilha of raiz.querySelectorAll('[role="progressbar"]')) {
+    const { borderTopWidth, borderTopColor } = getComputedStyle(trilha);
+    const contorno = borderTopWidth === '0px' ? tinta(trilha) : numeros(borderTopColor);
+    const vazia = razaoEntre(contorno, fundoDe(trilha.parentElement));
+    if (vazia < 3) baixos.push(`${vazia.toFixed(2)} trilha`);
+    const feita = trilha.firstElementChild && razaoEntre(tinta(trilha.firstElementChild), tinta(trilha));
+    if (feita && feita < 3) baixos.push(`${feita.toFixed(2)} parte feita da trilha`);
+  }
+
   // O contorno de foco é desenhado em volta do controle, sobre o fundo de quem o contém
   const amostra = document.createElement('i');
   amostra.style.outline = 'var(--foco)';
@@ -139,6 +159,16 @@ function contrasteBaixo(): string[] {
   }
   amostra.remove();
   return [...new Set(baixos)];
+}
+
+/** Quanto branco separa a última faixa preta do rodapé: sem ele, os dois cantos cortados ficam soltos no preto. */
+function brancoAntesDoRodape(): number {
+  const ultima = [...document.querySelectorAll('main > .preta')].at(-1);
+  const rodape = document.querySelector('footer');
+  if (!ultima || !rodape) return 0;
+  // Empilhada, a entrada termina no formulário, que já é branco
+  const fim = ultima.querySelector(':scope > .branca') && innerWidth <= 1000 ? ultima.firstElementChild : ultima;
+  return rodape.getBoundingClientRect().top - (fim?.getBoundingClientRect().bottom ?? 0);
 }
 
 /** O que encosta no canto cortado de uma faixa: texto, imagem, desenho, cartão ou o contorno de foco de um controle. */
@@ -184,7 +214,10 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
       expect.soft(await page.evaluate(problemasDeLayout), `${width} px`).toEqual([]);
       expect.soft(await page.evaluate(noCanto), `${width} px, no canto cortado`).toEqual([]);
     }
-    expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await page.evaluate(contrasteBaixo), `${width} px, contraste`).toEqual([]);
+    }
     // De novo, com tudo o que abre aberto.
     await page.evaluate(() => document.querySelectorAll('details').forEach(d => (d.open = true)));
     for (const width of LARGURAS) {
@@ -192,6 +225,18 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
       expect.soft(await page.evaluate(problemasDeLayout), `${width} px, aberto`).toEqual([]);
     }
     expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 800],
+      // Numa janela baixa não sobra altura, e o branco só vem da própria página
+      [390, 240],
+      [1280, 240],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      expect
+        .soft(await page.evaluate(brancoAntesDoRodape), `${width}×${height}, branco antes do rodapé`)
+        .toBeGreaterThanOrEqual(32);
+    }
     // Numa janela mais alta que a página, o rodapé vai até o fim dela
     await page.setViewportSize({ width: 1280, height: 6000 });
     const sobra = () =>
@@ -257,8 +302,8 @@ for (const tela of ['relatorio', 'relatorio-longo', 'relatorio-api-fora', 'pouca
       for (const width of [360, 1280]) {
         await page.setViewportSize({ width, height: 800 });
         expect.soft(await page.evaluate(problemasDeLayout), `${nome}, ${width} px`).toEqual([]);
+        expect.soft(await page.evaluate(contrasteBaixo), `${nome}, ${width} px`).toEqual([]);
       }
-      expect.soft(await page.evaluate(contrasteBaixo), nome).toEqual([]);
       fundos.add(await painel(page).evaluate(e => getComputedStyle(e).backgroundColor));
       await page.keyboard.press('Escape');
       await expect(painel(page), nome).toBeHidden();
@@ -305,8 +350,18 @@ for (const colorScheme of ['dark', 'light'] as const) {
       await expect(arma).toHaveCSS('filter', colorScheme === 'dark' ? 'none' : 'brightness(0)');
     await page.getByRole('button', { name: /ADR/ }).click();
     expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    // Sem fundo próprio, é a borda que separa o painel da página
+    await expect(painel(page)).toHaveCSS('border-left-style', 'solid');
   });
 }
+
+test('no fundo branco, as armas da Riot, que são brancas, ficam pretas', async ({ page }) => {
+  test.skip(!existsSync('src/arte'), 'sem a pasta da arte não há arma desenhada');
+  await abrir(page, TELAS.relatorio);
+  const armas = page.getByRole('region', { name: 'Armas' }).locator('img');
+  await expect(armas).toHaveCount(completo.melhorArma.armas.length);
+  for (const arma of await armas.all()) await expect(arma).toHaveCSS('filter', 'brightness(0)');
+});
 
 const MODOS: Record<string, { acionar: (alvo: Locator) => Promise<void> }> = {
   mouse: { acionar: alvo => alvo.click() },

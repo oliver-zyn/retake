@@ -2,6 +2,7 @@
 export const TELAS = {
   entrada: '/',
   'nao-encontrado': '/relatorio?estado=nao-encontrado',
+  abrindo: '/relatorio?estado=abrindo',
   carregando: '/relatorio?estado=carregando',
   'carregando-inicio': '/relatorio?estado=carregando-inicio',
   'carregando-100': '/relatorio?estado=carregando-100',

@@ -150,6 +150,8 @@ export const oitoPartidas = [
 ];
 
 const ESTADOS: Record<string, () => Painel | Promise<never>> = {
+  // Sem resposta do servidor, como na hora em que a página abre
+  abrindo: () => new Promise<never>(() => {}),
   carregando: () => buscando(64, parcial),
   'carregando-inicio': () => buscando(3, null),
   'carregando-100': () =>
