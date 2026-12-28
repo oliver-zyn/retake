@@ -98,6 +98,9 @@ internal sealed class Atendimento(
         var jogador = Exigir(nick, navegador);
         lock (jogador.Trava)
         {
+            if (jogador.Apagado)
+                throw RecusaException.SemAutorizacao();
+
             if (fila.De(jogador) is null)
             {
                 if (!BuscaLigada)
