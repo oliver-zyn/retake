@@ -78,8 +78,7 @@ Cada merge na `main` publica em <https://retake.oliverzyn.com>. O `deploy.yml` r
 imagem, manda a imagem para `ghcr.io/oliver-zyn/retake` e pede ao servidor, por SSH, que troque de versão. Se a nova não
 responder em `/saude`, o servidor volta para a anterior. Para desfazer uma versão ruim, reverta o commit na `main`.
 
-A imagem é pública, e o repositório, não: só entra nela o que o `.dockerignore` libera. A chave da HenrikDev fica no
-`.env` do servidor.
+A imagem é pública: só entra nela o que o `.dockerignore` libera. A chave da HenrikDev fica no `.env` do servidor.
 
 O contêiner escuta em `PORT` (8080), guarda tudo em `/data` e roda com o usuário 1000, que precisa ser o dono dessa pasta.
 Ele foi medido com 384 MB e um processador. Para conferir isso no Docker local, com partidas de mentira:

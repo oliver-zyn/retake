@@ -1,4 +1,4 @@
-# Nada entra no build, fora o que está liberado aqui: a imagem é pública, e o repositório não.
+# Nada entra no build, fora o que está liberado aqui: a imagem é pública.
 *
 !.editorconfig
 !Directory.Build.props
