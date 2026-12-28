@@ -221,12 +221,15 @@ public class EspacoTestes
         Assert.Equal([Fulano], Guardados(servidor));
     }
 
-    [Fact]
-    public async Task Quem_volta_enquanto_se_decide_nao_e_apagado()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Quem_volta_enquanto_se_decide_nao_e_apagado(bool fichaEncolhe)
     {
         await using var servidor = await Abrir();
         await Chegar(servidor, Fulano);
         await NoTeto(servidor);
+        servidor.Relogio.SemFracao = fichaEncolhe;
         servidor.Relogio.Pular(TimeSpan.FromDays(2));
         var espaco = servidor.Servico<Espaco>();
         var jogador = servidor.Servico<Registro>().Todos[0];
@@ -238,11 +241,12 @@ public class EspacoTestes
             if (Environment.CurrentManagedThreadId == linha && ++perguntas == 2)
                 jogador.Mudar(f => f.Visitada(agora));
         };
-        Assert.False(espaco.Abrir());
+        var coube = espaco.Abrir();
         servidor.Relogio.AoPerguntarem = null;
 
         Assert.Equal([Fulano], Guardados(servidor));
         Assert.Equal(3, servidor.Salvas());
+        Assert.False(coube);
     }
 
     [Fact]
