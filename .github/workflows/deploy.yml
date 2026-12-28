@@ -8,7 +8,7 @@
 #
 # No servidor, a chave só roda o deploy deste app com a tag recebida: não abre shell, não faz túnel e não faz deploy
 # de outro app. Sem pull_request: o código de um PR nunca chega aos segredos nem ao packages: write.
-# O repositório é privado e a imagem, pública: o .dockerignore diz o que entra nela.
+# A imagem é pública: o .dockerignore diz o que entra nela.
 name: deploy
 
 on:
