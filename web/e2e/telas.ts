@@ -2,6 +2,7 @@
 export const TELAS = {
   entrada: '/',
   'nao-encontrado': '/relatorio?estado=nao-encontrado',
+  abrindo: '/relatorio?estado=abrindo',
   carregando: '/relatorio?estado=carregando',
   'carregando-inicio': '/relatorio?estado=carregando-inicio',
   'carregando-100': '/relatorio?estado=carregando-100',
@@ -29,6 +30,9 @@ export const TELAS = {
   'menos-de-20': '/relatorio?estado=menos-de-20',
   nada: '/relatorio?estado=nada',
   'nada-com-lugar': '/relatorio?estado=nada-com-lugar',
+  'nada-so-lugares': '/relatorio?estado=nada-so-lugares',
+  'ponto-que-sumiu': '/ponto/outro?estado=relatorio',
+  'pagina-que-nao-existe': '/outra?estado=relatorio',
   'api-fora': '/relatorio?estado=api-fora',
   'sem-resposta': '/relatorio?estado=falha',
 } as const;

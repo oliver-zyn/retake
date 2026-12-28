@@ -10,7 +10,7 @@ export const COMO_CONTAMOS_OS_LUGARES =
 /** Sem nenhum, a seção não existe: nem título, nem aviso. */
 export function Lugares({ lugares }: { lugares: Lugar[] }) {
   return lugares.map(lugar => (
-    <section key={lugar.id} className={`secao ${estilo.lugar}`} aria-label={lugar.titulo}>
+    <section key={lugar.id} className={`faixa preta ${estilo.lugar}`} aria-label={lugar.titulo}>
       <div className={estilo.texto}>
         <h2>
           <Abre

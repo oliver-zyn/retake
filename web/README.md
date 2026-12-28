@@ -36,6 +36,7 @@ Só no `npm run dev`: junte `?estado=` ao endereço. O estado vale até recarreg
 | `relatorio-so-de-olho`                              | `/relatorio`                | só um ponto, de certeza baixa                 |
 | `nada`, `nada-vazio`                                | `/relatorio`                | nada a consertar                              |
 | `nada-com-lugar`                                    | `/relatorio`                | nada a consertar, com um lugar para rever     |
+| `nada-so-lugares`                                   | `/relatorio`                | dois lugares logo depois da abertura          |
 | `atualizando`, `relatorio-api-fora`                 | `/relatorio`                | partidas novas chegando; a fonte fora         |
 | `poucas`, `menos-de-20`                             | `/relatorio`                | ainda sem conselho; ainda sem números         |
 | `carregando`, `carregando-inicio`, `carregando-100` | `/relatorio`                | busca parada em 64, 3 e 120 partidas          |
@@ -73,10 +74,19 @@ passar de 16 KB ou se um exemplo for parar no pacote.
 | `src/dados/exemplos`           | os exemplos e os estados do desenvolvimento                     |
 | `src/filtro.ts`                | a escolha das últimas partidas, guardada na aba                 |
 | `src/estilo/tema.css`          | cores, tamanhos e espaços; nenhuma cor aparece solta fora daqui |
+| `src/estilo/base.css`          | as faixas da página, com o canto cortado, e o que toda tela usa |
 | `src/arte`                     | os retratos e as armas da Riot, e mais nada                     |
 | `src/componentes`, `src/telas` | as peças e as páginas, cada uma com o seu CSS                   |
 
 Número chega cru e sai formatado por `src/formato.ts`. Frase vem pronta da análise: a tela não escreve conselho.
+
+## Faixas
+
+A página alterna faixas pretas e brancas. Cada bloco dentro do `main` é uma `.faixa`; com `.preta` ele troca as cores do
+tema, e o que está dentro só usa as variáveis, sem saber em qual está. O canto cortado aparece sozinho onde a cor troca, e
+faixas seguidas da mesma cor viram uma só. O rodapé é preto, então a página que termina em faixa preta ganha um espaço branco
+antes dele. Os painéis são sempre brancos. Variável nova que dependa de uma cor precisa ser
+refeita em cada faixa, como `--foco`. No alto contraste, todas viram as cores do aparelho.
 
 ## Letra
 

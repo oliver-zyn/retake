@@ -64,7 +64,7 @@ export function Entrada(props: Props) {
   }
 
   return (
-    <div className={estilo.entrada}>
+    <div className={`preta ${estilo.entrada}`}>
       <div className={estilo.chamada}>
         <Logo />
         <div>
@@ -96,7 +96,7 @@ export function Entrada(props: Props) {
           )}
         </div>
       </div>
-      <form className={estilo.formulario} onSubmit={evento => void enviar(evento)} noValidate>
+      <form className={`branca ${estilo.formulario}`} onSubmit={evento => void enviar(evento)} noValidate>
         <label htmlFor="nick">Seu nick e tag</label>
         <input
           ref={campoNick}

@@ -96,7 +96,7 @@
 }
 
 @media (forced-colors: active) {
-  .barra {
+  .colunas {
     forced-color-adjust: none;
   }
 }

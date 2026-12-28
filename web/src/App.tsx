@@ -75,7 +75,7 @@ export function App({ fonte }: { fonte: Fonte }) {
       {!naEntrada && conta && (
         <Topo {...{ conta, relatorio, atualizacao }} aviso={avisoDoTopo(retake)} aoBuscar={retake.atualizar} />
       )}
-      <main id="conteudo" ref={principal} tabIndex={-1}>
+      <main id="conteudo" className="branca" ref={principal} tabIndex={-1}>
         {tela.conteudo}
       </main>
       <Rodape
@@ -107,14 +107,16 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
     return {
       titulo: 'Página não encontrada',
       conteudo: (
-        <div className="dentro abertura">
-          <h1>Essa página não existe</h1>
-          <div className="acoes">
+        <>
+          <div className="faixa preta abertura">
+            <h1>Essa página não existe</h1>
+          </div>
+          <div className="faixa">
             <LinkBotao tipo="secundario" href="/">
               Ir para o começo
             </LinkBotao>
           </div>
-        </div>
+        </>
       ),
     };
   }
@@ -134,7 +136,14 @@ function montarTela(rota: ReturnType<typeof lerRota>, retake: Retake): Tela {
             />
           ),
         }
-      : { titulo: ABRINDO, conteudo: <p className="dentro abertura lead">Abrindo seu relatório…</p> };
+      : {
+          titulo: ABRINDO,
+          conteudo: (
+            <div className="faixa preta abertura">
+              <p className="lead">Abrindo seu relatório…</p>
+            </div>
+          ),
+        };
   }
 
   const { consulta } = painel;
@@ -205,7 +214,7 @@ function AvisoDeProvisorio({ retake: { painel, relatorio, abrirRelatorio } }: { 
   if (!painel || !relatorio) return null;
   const { consulta } = painel;
   return (
-    <div className="dentro abertura">
+    <div className="faixa preta abertura">
       <p role="status">
         {consulta.situacao === 'buscando'
           ? `Relatório com ${partidas(relatorio.amostra.partidas)}. A busca continua: ${consulta.progresso.baixadas} de ${consulta.progresso.limite}.`

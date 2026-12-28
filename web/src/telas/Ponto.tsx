@@ -16,7 +16,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
   const { grafico, apoio, tentativas, causa, treino } = ponto;
   return (
     <>
-      <div className={`dentro abertura ${estilo.abertura}`}>
+      <div className={`faixa preta abertura ${estilo.abertura}`}>
         <VoltarAoRelatorio />
         <h1>{ponto.titulo}</h1>
         <p className="lead">
@@ -24,7 +24,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
         </p>
       </div>
 
-      <section className={`secao ${grafico ? estilo.provas : ''}`} aria-label="A prova">
+      <section className={`faixa ${grafico ? estilo.provas : ''}`} aria-label="A prova">
         {grafico && <Grafico grafico={grafico} sinal={ponto.sinal} />}
         {(!grafico || apoio.length > 0) && (
           <ul className={estilo.fatos}>
@@ -41,7 +41,7 @@ export function Ponto({ ponto }: { ponto: Dados }) {
         )}
       </section>
 
-      <div className={`secao ${estilo.duplo}`}>
+      <div className={`faixa ${estilo.duplo}`}>
         {treino && (
           <section aria-labelledby="treino">
             <h2 id="treino" className="marcado">
@@ -107,13 +107,15 @@ function Fato({ frase, valor: v, referencia, rotuloValor, rotuloReferencia, unid
 
 export function PontoSumiu() {
   return (
-    <div className="dentro abertura">
-      <h1>Esse ponto saiu do relatório</h1>
-      <p className="lead respiro">Com as partidas novas ele deixou de se sustentar, ou o endereço está errado.</p>
-      <div className="acoes">
+    <>
+      <div className="faixa preta abertura">
+        <h1>Esse ponto saiu do relatório</h1>
+        <p className="lead respiro">Com as partidas novas ele deixou de se sustentar, ou o endereço está errado.</p>
+      </div>
+      <div className="faixa">
         <VoltarAoRelatorio />
       </div>
-    </div>
+    </>
   );
 }
 

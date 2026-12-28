@@ -86,7 +86,7 @@
 }
 
 @media (forced-colors: active) {
-  .barra {
+  .trilho {
     forced-color-adjust: none;
   }
 }

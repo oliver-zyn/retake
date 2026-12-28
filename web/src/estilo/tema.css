@@ -1,10 +1,15 @@
-/* Nenhuma cor aparece solta nos componentes; medida de texto só quando é de uma peça só. */
-:root {
+/*
+ * Nenhuma cor aparece solta nos componentes; medida de texto só quando é de uma peça só.
+ * Cada faixa troca as cores, e o que está dentro não sabe em qual delas está. A página começa na preta.
+ */
+:root,
+.preta {
+  color-scheme: dark;
+
   /* superfícies */
   --cor-fundo: #0a0a0a;
   --cor-painel: #171616;
   --cor-retrato: #242221;
-  --cor-veu: rgb(0 0 0 / 0.6);
 
   /* texto. O apagado não chega ao contraste de texto: é só de desenho e de contorno */
   --cor-texto: #f7f5f3;
@@ -23,6 +28,46 @@
   --cor-ombro: #4a4643;
   --cor-luz: #625d59;
 
+  /* as armas da Riot são brancas */
+  --filtro-da-arma: none;
+}
+
+.branca {
+  color-scheme: light;
+
+  --cor-fundo: var(--cor-branca);
+  --cor-painel: #fff;
+  --cor-retrato: #d8d8dc;
+
+  --cor-texto: #111112;
+  --cor-texto-2: #55555a;
+  --cor-apagado: #838388;
+  --cor-linha: #d0d0d5;
+
+  --cor-acao: #cf1f2c;
+  --cor-acao-forte: #a81520;
+  --cor-sobre-acao: #fff;
+
+  --cor-chao: #dcdce0;
+  --cor-parede: #68686d;
+  --cor-ombro: #aeaeb4;
+  --cor-luz: #c6c6cb;
+
+  --filtro-da-arma: brightness(0);
+}
+
+/* Uma variável feita de outra guarda a cor de onde foi escrita: esta precisa ser refeita em cada faixa. */
+:root,
+.preta,
+.branca {
+  --foco: 3px solid var(--cor-texto);
+}
+
+:root {
+  /* o fundo da faixa branca, que também aparece no canto cortado da preta */
+  --cor-branca: #f5f5f6;
+  --cor-veu: rgb(0 0 0 / 0.6);
+
   /* tipografia: 600 em título e destaque, 400 no resto e nos números */
   --fonte: 'Barlow Semi Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
   --t-gigante: clamp(2.875rem, 5.4vw, 6.5rem);
@@ -35,14 +80,17 @@
 
   /* espaço */
   --margem: max(5vw, (100vw - 1760px) / 2);
-  --e-secao: 88px;
+  --e-secao: 75px;
   --e-topo: 28px;
 
   /* o canto cortado dos retratos e dos painéis */
   --corte: 28px;
 
+  /* o mesmo canto no tamanho da faixa. A folga afasta dele o conteúdo, com o contorno de foco */
+  --canto: clamp(40px, 8.5vw, 150px);
+  --folga-do-canto: max(var(--e-secao), calc(var(--canto) + 24px - var(--margem)));
+
   /* foco e movimento */
-  --foco: 3px solid var(--cor-texto);
   --foco-folga: 4px;
   --tempo-entra: 220ms;
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -56,7 +104,41 @@
     --t-lead: 1.125rem;
     --t-texto: 1.0625rem;
     --margem: 20px;
-    --e-secao: 38px;
+    --e-secao: 32px;
     --e-topo: 8px;
+  }
+}
+
+/* No alto contraste valem as cores do aparelho, também no que se desenha sem passar pelo navegador. */
+@media (forced-colors: active) {
+  :root,
+  .preta,
+  .branca {
+    color-scheme: light dark;
+
+    --cor-branca: Canvas;
+    --cor-fundo: Canvas;
+    --cor-painel: Canvas;
+    --cor-retrato: Canvas;
+    --cor-texto: CanvasText;
+    --cor-texto-2: CanvasText;
+    --cor-apagado: GrayText;
+    --cor-linha: GrayText;
+    --cor-acao: Highlight;
+    --cor-acao-forte: Highlight;
+    --cor-sobre-acao: HighlightText;
+    --cor-chao: Canvas;
+    --cor-parede: CanvasText;
+    --cor-ombro: Canvas;
+    --cor-luz: Canvas;
+    --filtro-da-arma: brightness(0);
+  }
+}
+
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  :root,
+  .preta,
+  .branca {
+    --filtro-da-arma: none;
   }
 }

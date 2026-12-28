@@ -4,7 +4,9 @@
   text-underline-offset: 0.18em;
 }
 
+/* Sempre branco, aberto de qualquer faixa: é aqui que se lê mais. */
 .painel {
+  --cor-fundo: var(--cor-painel);
   position: fixed;
   inset: 0 0 0 auto;
   width: min(480px, 100vw);
@@ -14,8 +16,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--cor-painel);
-  color: var(--cor-texto);
   font-size: 1.0625rem;
   line-height: 1.5;
   overflow: auto;
@@ -67,6 +67,12 @@
 
   .dentro {
     padding: 16px 20px 36px;
+  }
+}
+
+@media (forced-colors: active) {
+  .painel {
+    border: 2px solid CanvasText;
   }
 }
 

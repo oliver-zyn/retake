@@ -20,7 +20,7 @@ interface Props {
 export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
   const faltam = relatorio?.faltamParaConselhos ?? PARA_CONSELHO - jogadas;
 
-  const chamada = (
+  const dizer = (
     <>
       <h1>Ainda não dá para dar conselho</h1>
       <p>
@@ -34,6 +34,10 @@ export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
       {atualizacao && (
         <p className="apoio">{relatorio?.resumo ?? `Com ${PARA_NUMEROS} partidas aparecem os primeiros números.`}</p>
       )}
+    </>
+  );
+  const fazer = (
+    <>
       {atualizacao && <BuscarNovas {...{ jogadas, atualizacao, aoBuscar }} />}
       <Trilha rotulo="Partidas para o primeiro conselho" valor={jogadas} maximo={PARA_CONSELHO} />
       <p className="apoio menor respiro">
@@ -42,10 +46,18 @@ export function Poucas({ jogadas, relatorio, atualizacao, aoBuscar }: Props) {
     </>
   );
 
-  if (!relatorio) return <div className={`dentro abertura ${estilo.sozinha}`}>{chamada}</div>;
+  if (!relatorio) {
+    return (
+      <>
+        <div className={`faixa preta abertura ${estilo.sozinha}`}>{dizer}</div>
+        <div className="faixa">{fazer}</div>
+      </>
+    );
+  }
   return (
     <Corpo relatorio={relatorio} tituloDoManter="O que já aparece">
-      {chamada}
+      {dizer}
+      {fazer}
     </Corpo>
   );
 }

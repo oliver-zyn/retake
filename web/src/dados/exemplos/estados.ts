@@ -150,6 +150,8 @@ export const oitoPartidas = [
 ];
 
 const ESTADOS: Record<string, () => Painel | Promise<never>> = {
+  // Sem resposta do servidor, como na hora em que a página abre
+  abrindo: () => new Promise<never>(() => {}),
   carregando: () => buscando(64, parcial),
   'carregando-inicio': () => buscando(3, null),
   'carregando-100': () =>
@@ -189,6 +191,7 @@ const ESTADOS: Record<string, () => Painel | Promise<never>> = {
   nada: () => pronta(semDefeito),
   'nada-com-lugar': () => pronta({ ...semDefeito, lugares: completo.lugares.slice(0, 1) }),
   'nada-com-lugares': () => pronta({ ...semDefeito, lugares: completo.lugares.slice(0, 2) }),
+  'nada-so-lugares': () => pronta({ ...vazio, consertar: [], lugares: completo.lugares.slice(0, 2) }),
   'nada-vazio': () => pronta({ ...vazio, consertar: [], manter: manter.slice(0, 0) }),
   'nao-encontrado': () => ({ consulta: { situacao: 'naoEncontrado' } }),
   'api-fora': () => foraDoAr({ em: haHoras(24), relatorio: completo }),

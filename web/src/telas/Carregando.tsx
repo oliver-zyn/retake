@@ -39,20 +39,20 @@ export function Carregando({ progresso, semResposta, aoAbrir }: Props) {
 
   return (
     <>
-      <div className="dentro">
-        <div className={estilo.conta}>
-          <p className={estilo.grande} aria-hidden="true">
-            {baixadas}
+      <div className={`faixa preta abertura ${estilo.conta}`}>
+        <p className={estilo.grande} aria-hidden="true">
+          {baixadas}
+        </p>
+        <div>
+          <h1>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</h1>
+          <p className="lead respiro">
+            {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada. Pode fechar a página:</strong> a busca
+            continua, e o relatório fica salvo.
+            {prazo}
           </p>
-          <div>
-            <h1>{semConselho ? 'Baixando suas partidas' : 'Já dá para montar os conselhos'}</h1>
-            <p className="lead respiro">
-              {jaBaixadas} <strong>Por enquanto, você não precisa fazer nada. Pode fechar a página:</strong> a busca
-              continua, e o relatório fica salvo.
-              {prazo}
-            </p>
-          </div>
         </div>
+      </div>
+      <div className="faixa">
         <Trilha rotulo="Partidas baixadas" valor={baixadas} maximo={limite} />
         <ul className={estilo.etapas}>
           {etapas.map(({ em, nome, pronto }) => (

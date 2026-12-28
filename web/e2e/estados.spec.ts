@@ -11,7 +11,8 @@ const LARGURAS = [360, 390, 620, 768, 1000, 1001, 1280, 1920];
 async function abrir(page: Page, endereco: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(endereco);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // Enquanto o relatório abre, ainda não há título
+  await expect(page.locator('h1, main p').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -70,8 +71,9 @@ function problemasDeLayout(): string[] {
   return [...new Set(problemas)];
 }
 
-/** Textos com contraste abaixo de 4,5:1 contra o fundo mais próximo. */
+/** Texto abaixo de 4,5:1 contra o fundo mais próximo, e contorno de controle ou desenho que informa abaixo de 3:1. */
 function contrasteBaixo(): string[] {
+  const raiz = document.querySelector('dialog[open]') ?? document.body;
   const numeros = (cor: string) => (cor.match(/[\d.]+/g) ?? []).map(Number);
   const luz = (cor: number[]) => {
     const [r = 0, g = 0, b = 0] = cor.slice(0, 3).map(c => {
@@ -80,33 +82,128 @@ function contrasteBaixo(): string[] {
     });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  // Cor do sistema pode vir translúcida: no Linux, Highlight tem 80%
+  const sobre = (cor: number[], fundo: number[]) => {
+    const alfa = cor[3] ?? 1;
+    return [0, 1, 2].map(i => (cor[i] ?? 0) * alfa + (fundo[i] ?? 0) * (1 - alfa));
+  };
   const fundoDe = (e: Element | null): number[] => {
     for (let atual = e; atual; atual = atual.parentElement) {
       // Linha de grade, com o rótulo ao lado: não é o fundo do texto.
       if (atual.clientHeight <= 2 && getComputedStyle(atual).position === 'absolute') continue;
       const estilo = getComputedStyle(atual);
+      const cor = numeros(estilo.backgroundColor);
+      if (cor[3] !== 0) return sobre(cor, cor.length === 3 ? [] : fundoDe(atual.parentElement));
       // Botão pinta o fundo com degradê por causa do corte: a cor cheia é a última.
       const degrade = estilo.backgroundImage.match(/rgb\([^)]*\)/g)?.at(-1);
       if (degrade) return numeros(degrade);
-      const cor = numeros(estilo.backgroundColor);
-      if (cor.length === 3 || cor[3] === 1) return cor;
     }
     return numeros(getComputedStyle(document.documentElement).backgroundColor);
   };
+  const razaoEntre = (cor: number[], fundo: number[]) => {
+    const [a, b] = [luz(sobre(cor, fundo)), luz(fundo)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
   const baixos: string[] = [];
-  const andar = document.createTreeWalker(
-    document.querySelector('dialog[open]') ?? document.body,
-    NodeFilter.SHOW_TEXT,
-  );
+  const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   while (andar.nextNode()) {
     const pai = andar.currentNode.parentElement;
     const texto = andar.currentNode.textContent?.trim();
     if (!pai || !texto || !pai.checkVisibility() || pai.closest('.so-leitor, .pular, script')) continue;
-    const [a, b] = [luz(numeros(getComputedStyle(pai).color)), luz(fundoDe(pai))];
-    const razao = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const razao = razaoEntre(numeros(getComputedStyle(pai).color), fundoDe(pai));
     if (razao < 4.5) baixos.push(`${razao.toFixed(2)} "${texto.slice(0, 40)}"`);
   }
-  return baixos;
+
+  const DESENHOS: [string, 'fill' | 'stroke' | 'backgroundColor' | 'borderTopColor' | 'color'][] = [
+    ['path[class*="_ganhos"], path[class*="_perdidos"]', 'fill'],
+    ['circle[class*="_vitoria"], circle[class*="_derrota"]', 'fill'],
+    ['circle[class*="_empate"], path[class*="_chao"], path[class*="_outras"], path[class*="_mortes"]', 'stroke'],
+    ['i[class*="_barra"], i[class*="_haste"], i[class*="_voce"], i[class*="_outros"]', 'backgroundColor'],
+    ['i[class*="_meio"], i[class*="_faixa"]:not([class*="_aberta"])', 'backgroundColor'],
+    ['svg[class*="_marca"]', 'color'],
+    ['input:not([type="radio"]), button[class*="_secundario"], a[class*="_secundario"]', 'borderTopColor'],
+  ];
+  for (const [quais, propriedade] of DESENHOS) {
+    for (const e of raiz.querySelectorAll(quais)) {
+      if (!e.checkVisibility()) continue;
+      const chao =
+        e.matches('[class*="_outras"], [class*="_mortes"]') && e.parentElement?.querySelector('[class*="_chao"]');
+      const fundo = chao ? numeros(getComputedStyle(chao).fill) : fundoDe(e.parentElement);
+      const razao = razaoEntre(numeros(getComputedStyle(e)[propriedade]), fundo);
+      if (razao < 3) baixos.push(`${razao.toFixed(2)} ${e.getAttribute('class') ?? e.id}`);
+    }
+  }
+
+  // A trilha é pintada com degradê no computador e com cor cheia no celular
+  const tinta = (e: Element) => {
+    const { backgroundColor, backgroundImage } = getComputedStyle(e);
+    return numeros(backgroundImage.match(/rgb\([^)]*\)/)?.[0] ?? backgroundColor);
+  };
+  for (const trilha of raiz.querySelectorAll('[role="progressbar"]')) {
+    const { borderTopWidth, borderTopColor } = getComputedStyle(trilha);
+    const contorno = borderTopWidth === '0px' ? tinta(trilha) : numeros(borderTopColor);
+    const vazia = razaoEntre(contorno, fundoDe(trilha.parentElement));
+    if (vazia < 3) baixos.push(`${vazia.toFixed(2)} trilha`);
+    const feita = trilha.firstElementChild && razaoEntre(tinta(trilha.firstElementChild), tinta(trilha));
+    if (feita && feita < 3) baixos.push(`${feita.toFixed(2)} parte feita da trilha`);
+  }
+
+  // O contorno de foco é desenhado em volta do controle, sobre o fundo de quem o contém
+  const amostra = document.createElement('i');
+  amostra.style.outline = 'var(--foco)';
+  for (const e of raiz.querySelectorAll('a:not(.pular), button, input, summary, [tabindex="0"]')) {
+    if (!e.parentElement || !e.checkVisibility()) continue;
+    e.parentElement.append(amostra);
+    const razao = razaoEntre(numeros(getComputedStyle(amostra).outlineColor), fundoDe(e.parentElement));
+    if (razao < 3) baixos.push(`${razao.toFixed(2)} foco: ${(e.textContent ?? '').slice(0, 40)}`);
+  }
+  amostra.remove();
+  return [...new Set(baixos)];
+}
+
+/** Quanto branco separa a última faixa preta do rodapé: sem ele, os dois cantos cortados ficam soltos no preto. */
+function brancoAntesDoRodape(): number {
+  const ultima = [...document.querySelectorAll('main > .preta')].at(-1);
+  const rodape = document.querySelector('footer');
+  if (!ultima || !rodape) return 0;
+  // Empilhada, a entrada termina no formulário, que já é branco
+  const fim = ultima.querySelector(':scope > .branca') && innerWidth <= 1000 ? ultima.firstElementChild : ultima;
+  return rodape.getBoundingClientRect().top - (fim?.getBoundingClientRect().bottom ?? 0);
+}
+
+/** O que encosta no canto cortado de uma faixa: texto, imagem, desenho, cartão ou o contorno de foco de um controle. */
+function noCanto(): string[] {
+  const regua = document.createElement('i');
+  regua.style.cssText = 'position:absolute;width:var(--canto)';
+  document.body.append(regua);
+  const canto = regua.getBoundingClientRect().width;
+  regua.remove();
+  const encostam: string[] = [];
+  for (const faixa of document.querySelectorAll('.preta, .preta > div')) {
+    const pintura = getComputedStyle(faixa).backgroundImage;
+    const [noAlto, embaixo] = [pintura.includes('(135deg'), pintura.includes('(-45deg')];
+    if (!noAlto && !embaixo) continue;
+    const f = faixa.getBoundingClientRect();
+    const conferir = (quem: string, { left, top, right, bottom }: DOMRect, folga = 0) => {
+      const doAlto = left - f.left + top - f.top - 2 * folga;
+      const deBaixo = f.right - right + f.bottom - bottom - 2 * folga;
+      if ((noAlto && doAlto < canto) || (embaixo && deBaixo < canto)) encostam.push(quem);
+    };
+    for (const e of faixa.querySelectorAll('*')) {
+      if (e.closest('.so-leitor') || !e.checkVisibility()) continue;
+      const quem = `${e.tagName} ${(e.textContent ?? '').trim().slice(0, 30)}`;
+      if (e.matches('img, form, path, text')) conferir(quem, e.getBoundingClientRect());
+      // 3 px de contorno a 4 px do controle
+      if (e.matches('a, button, input')) conferir(`foco: ${quem}`, e.getBoundingClientRect(), 7);
+      for (const no of e.childNodes) {
+        if (no.nodeType !== Node.TEXT_NODE || !no.textContent?.trim()) continue;
+        const trecho = document.createRange();
+        trecho.selectNodeContents(no);
+        for (const caixa of trecho.getClientRects()) conferir(quem, caixa);
+      }
+    }
+  }
+  return [...new Set(encostam)];
 }
 
 for (const [tela, endereco] of Object.entries(TELAS)) {
@@ -115,8 +212,12 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
     for (const width of LARGURAS) {
       await page.setViewportSize({ width, height: 900 });
       expect.soft(await page.evaluate(problemasDeLayout), `${width} px`).toEqual([]);
+      expect.soft(await page.evaluate(noCanto), `${width} px, no canto cortado`).toEqual([]);
     }
-    expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await page.evaluate(contrasteBaixo), `${width} px, contraste`).toEqual([]);
+    }
     // De novo, com tudo o que abre aberto.
     await page.evaluate(() => document.querySelectorAll('details').forEach(d => (d.open = true)));
     for (const width of LARGURAS) {
@@ -124,6 +225,23 @@ for (const [tela, endereco] of Object.entries(TELAS)) {
       expect.soft(await page.evaluate(problemasDeLayout), `${width} px, aberto`).toEqual([]);
     }
     expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    for (const [width, height] of [
+      [390, 844],
+      [1280, 800],
+      // Numa janela baixa não sobra altura, e o branco só vem da própria página
+      [390, 240],
+      [1280, 240],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      expect
+        .soft(await page.evaluate(brancoAntesDoRodape), `${width}×${height}, branco antes do rodapé`)
+        .toBeGreaterThanOrEqual(32);
+    }
+    // Numa janela mais alta que a página, o rodapé vai até o fim dela
+    await page.setViewportSize({ width: 1280, height: 6000 });
+    const sobra = () =>
+      page.evaluate(() => innerHeight - (document.querySelector('footer')?.getBoundingClientRect().bottom ?? 0));
+    await expect.poll(sobra).toBeCloseTo(0, 0);
   });
 
   test(`${tela}: teclado passa por todos os controles, com foco visível e alvo de 44 px`, async ({ page }) => {
@@ -174,6 +292,7 @@ for (const tela of ['relatorio', 'relatorio-longo', 'relatorio-api-fora', 'pouca
     const botoes = page.locator('button[aria-haspopup="dialog"]');
     const total = await botoes.count();
     expect(total).toBeGreaterThan(10);
+    const fundos = new Set<string>();
     for (let i = 0; i < total; i++) {
       const botao = botoes.nth(i);
       const nome = await botao.innerText();
@@ -183,14 +302,66 @@ for (const tela of ['relatorio', 'relatorio-longo', 'relatorio-api-fora', 'pouca
       for (const width of [360, 1280]) {
         await page.setViewportSize({ width, height: 800 });
         expect.soft(await page.evaluate(problemasDeLayout), `${nome}, ${width} px`).toEqual([]);
+        expect.soft(await page.evaluate(contrasteBaixo), `${nome}, ${width} px`).toEqual([]);
       }
-      expect.soft(await page.evaluate(contrasteBaixo), nome).toEqual([]);
+      fundos.add(await painel(page).evaluate(e => getComputedStyle(e).backgroundColor));
       await page.keyboard.press('Escape');
       await expect(painel(page), nome).toBeHidden();
       await expect(botao, nome).toBeFocused();
     }
+    // Um fundo só, aberto da faixa preta ou da branca
+    expect([...fundos]).toEqual(['rgb(255, 255, 255)']);
   });
 }
+
+for (const [tela, cortes] of [
+  // Abertura, lugar, lugar e rodapé: dois lugares seguidos são uma faixa só
+  ['relatorio', ['embaixo', 'no alto', 'embaixo', 'no alto']],
+  ['relatorio-um-lugar', ['embaixo', 'no alto e embaixo', 'no alto']],
+  ['nada-so-lugares', ['', '', 'embaixo', 'no alto']],
+  ['relatorio-vazio', ['embaixo', 'no alto']],
+] as const) {
+  test(`${tela}: o canto cortado só aparece onde a cor da faixa troca`, async ({ page }) => {
+    await abrir(page, TELAS[tela]);
+    const achados = await page.locator('.preta').evaluateAll(faixas =>
+      faixas.map(faixa => {
+        const pintura = getComputedStyle(faixa).backgroundImage;
+        return [pintura.includes('(135deg') && 'no alto', pintura.includes('(-45deg') && 'embaixo']
+          .filter(Boolean)
+          .join(' e ');
+      }),
+    );
+    expect(achados).toEqual(cortes);
+  });
+}
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`no alto contraste ${colorScheme === 'dark' ? 'escuro' : 'claro'}, texto, controles e desenhos se enxergam`, async ({
+    page,
+  }) => {
+    for (const tela of ['entrada', 'carregando', 'relatorio', 'ponto', 'ponto-agente', 'ponto-duelos'] as const) {
+      await abrir(page, TELAS[tela]);
+      await page.emulateMedia({ forcedColors: 'active', colorScheme });
+      expect.soft(await page.evaluate(contrasteBaixo), tela).toEqual([]);
+    }
+    await abrir(page, TELAS.relatorio);
+    // As armas da Riot são brancas: no fundo claro, ficam pretas
+    for (const arma of await page.getByRole('region', { name: 'Armas' }).locator('img').all())
+      await expect(arma).toHaveCSS('filter', colorScheme === 'dark' ? 'none' : 'brightness(0)');
+    await page.getByRole('button', { name: /ADR/ }).click();
+    expect(await page.evaluate(contrasteBaixo)).toEqual([]);
+    // Sem fundo próprio, é a borda que separa o painel da página
+    await expect(painel(page)).toHaveCSS('border-left-style', 'solid');
+  });
+}
+
+test('no fundo branco, as armas da Riot, que são brancas, ficam pretas', async ({ page }) => {
+  test.skip(!existsSync('src/arte'), 'sem a pasta da arte não há arma desenhada');
+  await abrir(page, TELAS.relatorio);
+  const armas = page.getByRole('region', { name: 'Armas' }).locator('img');
+  await expect(armas).toHaveCount(completo.melhorArma.armas.length);
+  for (const arma of await armas.all()) await expect(arma).toHaveCSS('filter', 'brightness(0)');
+});
 
 const MODOS: Record<string, { acionar: (alvo: Locator) => Promise<void> }> = {
   mouse: { acionar: alvo => alvo.click() },
@@ -507,5 +678,6 @@ test('texto a 200% continua cabendo no celular e no computador', async ({ page }
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect.soft(await page.evaluate(problemasDeLayout), `${width} px`).toEqual([]);
+    expect.soft(await page.evaluate(noCanto), `${width} px, no canto cortado`).toEqual([]);
   }
 });

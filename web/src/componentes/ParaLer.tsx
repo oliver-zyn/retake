@@ -42,7 +42,7 @@ export function ParaLer({ relatorio }: { relatorio: Relatorio }) {
           </div>
         }
       />
-      <div className={`secao ${estilo.tabelas}`}>
+      <div className={`faixa ${estilo.tabelas}`}>
         <Armas escolha={melhorArma} mira={mira} />
         <Mapas mapas={mapas} />
       </div>

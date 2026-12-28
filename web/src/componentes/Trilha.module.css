@@ -1,5 +1,5 @@
 .trilha {
-  --fundo: var(--cor-linha);
+  --fundo: var(--cor-apagado);
   position: relative;
   height: 28px;
   margin-top: 32px;
@@ -27,5 +27,14 @@
   .trilha,
   .trilha i {
     background: var(--fundo);
+  }
+}
+
+@media (forced-colors: active) {
+  /* O cinza do aparelho fica perto demais da cor do texto: a parte que falta vira só contorno. */
+  .trilha {
+    --fundo: var(--cor-fundo);
+    border: 1px solid var(--cor-texto);
+    forced-color-adjust: none;
   }
 }
