@@ -13,22 +13,9 @@ public class FaxinaTestes
     public async Task Quem_volta_durante_a_limpeza_nao_e_apagado()
     {
         await using var servidor = await Servidor.Abrir();
-        foreach (var nick in (string[])[Fulano, Beltrano])
-        {
-            servidor.Henrik.CriarOco(nick, 3);
-            await servidor.Navegador().AnalisarAteOFim(nick);
-        }
-
+        var (sumido, voltou) = await DoisSumidos(servidor);
         var (registro, fila) = (servidor.Servico<Registro>(), servidor.Servico<Fila>());
-        await Espera.Ate(() => fila.Quantas == 0 && !servidor.Servico<Analista>().Ocupado, "a busca e a análise acabarem");
-
-        // Sem adiantar o relógio, que dispararia também a faxina de hora em hora
         var agora = servidor.Relogio.GetUtcNow();
-        foreach (var jogador in registro.Todos)
-            jogador.Mudar(f => f with { VisitadoEm = agora.AddDays(-31) });
-
-        // A limpeza segue a ordem desta lista, e avisa o fim do primeiro antes de chegar ao segundo
-        var (sumido, voltou) = (registro.Todos[0], registro.Todos[1]);
         servidor.Henrik.ForaDoAr = true;
         using var aviso = sumido.Fim.Token.Register(() =>
         {
@@ -43,6 +30,27 @@ public class FaxinaTestes
         Assert.Single(servidor.Pastas);
         Assert.Equal(3, servidor.Salvas());
         Assert.NotNull(fila.De(voltou));
+        Assert.Contains(servidor.Log, l => l.Contains(" 1 jogadores sem visita", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Quem_sai_por_outro_caminho_e_volta_durante_a_limpeza_nao_perde_os_dados_novos()
+    {
+        await using var servidor = await Servidor.Abrir();
+        var (sumido, voltou) = await DoisSumidos(servidor);
+        var registro = servidor.Servico<Registro>();
+        Acompanhado? novo = null;
+        using var aviso = sumido.Fim.Token.Register(() =>
+        {
+            var conta = voltou.Ficha.Conta;
+            Assert.True(registro.Apagar(voltou));
+            novo = registro.Registrar(conta, conta.Nick, new Dictionary<string, DateTimeOffset>());
+        });
+
+        servidor.Servico<Faxina>().Limpar();
+
+        Assert.Same(novo, Assert.Single(registro.Todos));
+        Assert.Single(servidor.Pastas);
         Assert.Contains(servidor.Log, l => l.Contains(" 1 jogadores sem visita", StringComparison.Ordinal));
     }
 
@@ -71,6 +79,27 @@ public class FaxinaTestes
         Assert.True(jogador.Apagado);
         Assert.Equal("semAutorizacao", resposta.Erro);
         Assert.Equal(0, fila.Quantas);
+    }
+
+    /// <returns>Os dois na ordem em que a limpeza os vê.</returns>
+    private static async Task<(Acompanhado, Acompanhado)> DoisSumidos(Servidor servidor)
+    {
+        foreach (var nick in (string[])[Fulano, Beltrano])
+        {
+            servidor.Henrik.CriarOco(nick, 3);
+            await servidor.Navegador().AnalisarAteOFim(nick);
+        }
+
+        await Espera.Ate(
+            () => servidor.Servico<Fila>().Quantas == 0 && !servidor.Servico<Analista>().Ocupado, "a busca e a análise acabarem");
+
+        // Sem adiantar o relógio, que dispararia também a faxina de hora em hora
+        var todos = servidor.Servico<Registro>().Todos;
+        var agora = servidor.Relogio.GetUtcNow();
+        foreach (var jogador in todos)
+            jogador.Mudar(f => f with { VisitadoEm = agora.AddDays(-31) });
+
+        return (todos[0], todos[1]);
     }
 
     /// <summary>Roda o gancho uma vez, quando alguém acaba de percorrer a lista.</summary>

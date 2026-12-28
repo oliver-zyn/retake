@@ -123,14 +123,15 @@ internal sealed partial class Registro(Disco disco, TimeProvider relogio, ILogge
     /// </summary>
     /// <param name="jogador">Quem apagar.</param>
     /// <param name="seAinda">Perguntado com a trava dele: quem voltou enquanto se decidia não sai.</param>
-    /// <returns>Falso quando não era mais para apagar.</returns>
+    /// <returns>Falso quando não era mais para apagar, ou já estava apagado.</returns>
     public bool Apagar(Acompanhado jogador, Func<Acompanhado, bool>? seAinda = null)
     {
         lock (_trava)
         {
             lock (jogador.Trava)
             {
-                if (seAinda?.Invoke(jogador) == false)
+                // Quem já saiu pode ter voltado com o mesmo Id e a mesma pasta, que agora são de outro
+                if (jogador.Apagado || seAinda?.Invoke(jogador) == false)
                     return false;
 
                 jogador.Apagar();
