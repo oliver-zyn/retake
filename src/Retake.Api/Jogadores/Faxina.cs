@@ -18,10 +18,15 @@ internal sealed partial class Faxina(
     public void Limpar()
     {
         var limite = relogio.GetUtcNow().AddDays(-configuracao.Limites.DiasSemVisita);
-        var sumidos = registro.Todos.Where(j => j.Ficha.VisitadoEm < limite).ToArray();
-        foreach (var jogador in sumidos)
+        bool Sumiu(Acompanhado jogador) => jogador.Ficha.VisitadoEm < limite;
+        var apagados = 0;
+        foreach (var jogador in registro.Todos.Where(Sumiu).ToArray())
         {
-            registro.Apagar(jogador);
+            // Quem voltou depois da lista não sai
+            if (!registro.Apagar(jogador, Sumiu))
+                continue;
+
+            apagados++;
             if (fila.De(jogador) is { } busca)
                 fila.Tirar(busca);
         }
@@ -30,8 +35,8 @@ internal sealed partial class Faxina(
         atendimento.NicksNovos.Limpar();
         atendimento.Autorizacoes.Limpar();
         buscador.SemConta.Limpar();
-        if (sumidos.Length + soltas > 0)
-            Limpou(sumidos.Length + soltas, disco.Usado / Limites.Mega);
+        if (apagados + soltas > 0)
+            Limpou(apagados + soltas, disco.Usado / Limites.Mega);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
