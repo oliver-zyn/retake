@@ -31,7 +31,10 @@
 }
 
 @media (forced-colors: active) {
+  /* O cinza do aparelho fica perto demais da cor do texto: a parte que falta vira só contorno. */
   .trilha {
+    --fundo: var(--cor-fundo);
+    border: 1px solid var(--cor-texto);
     forced-color-adjust: none;
   }
 }
